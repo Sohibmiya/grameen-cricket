@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Camera control</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;font:16px sans-serif;overflow:hidden}
+#stage,#stage iframe,#catch{position:fixed;inset:0;width:100%;height:100%;border:0}
+#stage iframe{visibility:hidden}#stage iframe.on{visibility:visible}
+#bar{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;z-index:3}
+button{font:inherit;font-weight:700;padding:10px 14px;border-radius:8px;border:0;background:#fffd;color:#000}
+button.on{background:#f2c14e}
+#score{position:fixed;left:3%;right:3%;bottom:4%;background:#14633aee;border-radius:10px;padding:8px 14px;z-index:2;pointer-events:none;display:none}
+#score div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#score b{font-size:1.3em}#info{color:#f2c14e}
+#set{position:fixed;inset:0;background:#0d1710;overflow:auto;padding:16px;z-index:4;display:grid;gap:10px;align-content:start}
+#set input{font:inherit;padding:10px;width:100%;box-sizing:border-box}label{display:grid;gap:4px}
+</style></head><body>
+<div id="stage"></div>
+<div id="catch"></div>
+<div id="bar" hidden></div>
+<div id="score"><div><b id="title"></b><b id="sc"></b></div><div><span id="batters"></span><span id="bowler"></span></div><div><span id="balls"></span><span id="info"></span></div></div>
+<form id="set">
+<button type="button" id="lang"></button>
+<b data-t="Camera control|ক্যামেরা কন্ট্রোল"></b>
+<label>Firebase Database URL<input id="db"></label>
+<label><span data-t="Match code|ম্যাচ কোড"></span><input id="code"></label>
+<label><span data-t="Secret camera name (letters and numbers)|ক্যামেরার গোপন নাম (ইংরেজি অক্ষর ও সংখ্যা)"></span><input id="cam" required minlength="6"></label>
+<div id="links" style="word-break:break-all"></div>
+<button data-t="Start|শুরু করুন"></button>
+</form>
+<script>
+const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);
+let lang='en';try{if(localStorage.getItem('gramLang')==='bn')lang='bn'}catch(e){}
+const L=(en,bn)=>lang==='en'?en:bn;
+let cfg={db:'',code:'',cam:''};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('gramCam'))||{})}catch(e){}
+for(const k of ['db','code'])if(q.get(k))cfg[k]=q.get(k);
+if(!cfg.cam)cfg.cam='gram'+Math.random().toString(36).slice(2,8);
+for(const k in cfg)$(k).value=cfg[k];
+const name=()=>$('cam').value.replace(/[^a-zA-Z0-9]/g,'');
+const links=()=>{$('links').innerHTML='<b>'+L('Open these links on the camera phones:','ক্যামেরা ফোনগুলোতে এই লিংক খুলুন:')+'</b>'+[1,2,3,4].map(n=>`<p>${L('Cam','ক্যাম')} ${n}: https://vdo.ninja/?push=${name()}c${n}&webcam&quality=1</p>`).join('')};
+const paint=()=>{document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L(...e.dataset.t.split('|')));$('lang').textContent=L('বাংলা','English');links()};
+$('lang').onclick=()=>{lang=L('bn','en');try{localStorage.setItem('gramLang',lang)}catch(e){}paint()};
+$('cam').oninput=links;paint();
+let timer,frames=[];
+function show(){$('bar').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('bar').hidden=true,3000)}
+function pick(n){frames.forEach((f,i)=>f.classList.toggle('on',i===n));[...$('bar').children].forEach((b,i)=>b.classList.toggle('on',i===n));show()}
+function btn(t,fn){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;$('bar').appendChild(b)}
+$('set').onsubmit=e=>{
+  e.preventDefault();
+  cfg={db:$('db').value.trim().replace(/\/+$/,''),code:$('code').value.trim(),cam:name()};
+  try{localStorage.setItem('gramCam',JSON.stringify(cfg))}catch(x){}
+  frames=[1,2,3,4].map(n=>{const f=document.createElement('iframe');f.allow='autoplay; fullscreen';
+    /* sound comes from camera 1 only */
+    f.src=`https://vdo.ninja/?view=${cfg.cam}c${n}&cleanoutput&autoplay`+(n>1?'&noaudio':'');$('stage').appendChild(f);return f});
+  [1,2,3,4].forEach((n,i)=>btn(L('Cam','ক্যাম')+' '+n,()=>pick(i)));
+  btn(L('Touch video','ভিডিওতে চাপ দিন'),()=>{$('catch').hidden=true;$('bar').hidden=true;setTimeout(()=>$('catch').hidden=false,6000)});
+  btn(L('Full screen','ফুল স্ক্রিন'),()=>document.documentElement.requestFullscreen?.().catch(()=>{}));
+  $('set').style.display='none';pick(0);
+  navigator.wakeLock?.request('screen').catch(()=>{});
+  if(cfg.db&&cfg.code){
+    const es=new EventSource(`${cfg.db}/live/${cfg.code}.json`);
+    es.addEventListener('put',ev=>{const m=JSON.parse(ev.data);if(m.path!=='/'||!m.data)return;const d=m.data;
+      for(const [id,k] of [['title','title'],['sc','score'],['batters','batters'],['bowler','bowler'],['balls','balls'],['info','info']])$(id).textContent=d[k]||'';
+      $('score').style.display='block'});
+  }
+};
+$('catch').onclick=show;
+</script></body></html>

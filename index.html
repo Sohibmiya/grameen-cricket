@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}</style>
+<title>গ্রাম ক্রিকেট স্কোরার</title>
+<meta name="claude:search" content="Bengali mobile cricket scoring panel. A scorer enters runs, wides, no balls, byes and wickets and sees a live score strip and full scorecard. Overs, squad size and player names are editable.">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* phone-first: score strip, tabs, then big thumb buttons */
+:root{--bg:#eef3ee;--card:#fff;--fg:#132419;--mut:#5b6e61;--line:#cfdcd1;--pitch:#14633a;--on:#fff;--ball:#b3262d;--gold:#f2c14e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1710;--card:#16251b;--fg:#e7f0e9;--mut:#93a89a;--line:#2a3f31;--pitch:#1d7a49;--ball:#d1454c;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0d1710;--card:#16251b;--fg:#e7f0e9;--mut:#93a89a;--line:#2a3f31;--pitch:#1d7a49;--ball:#d1454c;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 'Hind Siliguri',sans-serif}
+main{max-width:520px;margin:auto;padding-block:12px 40px;padding-inline:16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.strip{background:var(--pitch);color:var(--on);border-radius:10px;padding:12px 14px}
+.strip b.sc{font-size:2rem;font-variant-numeric:tabular-nums}
+.strip .r{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gold{color:var(--gold);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:10px;min-width:0}
+.g{display:grid;gap:8px;grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}
+button,select,input,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 6px;min-width:0;width:100%}
+button{cursor:pointer;font-weight:600}button:focus-visible{outline:3px solid var(--gold)}
+.run{font-size:1.4rem;min-height:56px}.sel,.main{background:var(--pitch);color:var(--on)}.red{background:var(--ball);color:#fff}
+label{display:grid;gap:4px;color:var(--mut);font-size:.9rem}
+.balls{display:flex;gap:6px;flex-wrap:wrap}.balls span{border:1px solid var(--line);border-radius:20px;padding:0 9px;min-width:30px;text-align:center}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:right}td:first-child,th:first-child{text-align:left}
+small{color:var(--mut)}h3{margin:0;font-size:1.05rem}
+</style>
+</head><body>
+<main>
+<button id="lang" data-a="lang" style="width:auto;justify-self:end"></button>
+<div class="strip" id="strip"></div>
+<div class="g g3" id="tabs"></div>
+<div id="view" style="display:grid;gap:12px;min-width:0"></div>
+</main>
+<script>
+const KEY='gramCricket1';
+let lang='en';
+try{if(localStorage.getItem('gramLang')==='bn')lang='bn'}catch(e){}
+const L=(en,bn)=>lang==='en'?en:bn;
+const fresh=()=>({cfg:{names:['',''],squads:['',''],overs:10,size:11,first:0,freeHit:true,max:0},inns:[],cur:0});
+let M=fresh(),hist=[],tab='score',sheet=null,arm=false,msg='';
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.cfg)M=s}catch(e){}
+const SK='gramSync';
+let sync={db:'',code:''},net='',busy=false,dirty=false;
+try{Object.assign(sync,JSON.parse(localStorage.getItem(SK))||{})}catch(e){}
+if(!sync.code)sync.code='m'+Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>(x%36).toString(36)).join('');
+const keep=()=>{try{localStorage.setItem(SK,JSON.stringify(sync))}catch(e){}};keep();
+const plain=t=>String(t).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&');
+function summary(){
+  const I=inn();
+  if(!I)return {title:plain(tname(0)+' '+L('vs','বনাম')+' '+tname(1)),score:'',batters:'',bowler:'',info:L(M.cfg.overs+' over match',M.cfg.overs+' ওভারের ম্যাচ'),balls:''};
+  const p=(i,star)=>i===null?'':pname(I.bat,i)+star+' '+(I.bats[i]?I.bats[i].r:0)+'('+(I.bats[i]?I.bats[i].b:0)+')';
+  const bw=I.bw!==null?I.bw:I.last,B=I.bowl[bw],t=target();
+  return {title:plain(tname(I.bat)),score:I.runs+'/'+I.wk+' ('+ov(I.legal)+'/'+M.cfg.overs+')',
+    batters:plain([p(I.s,'*'),p(I.n,'')].filter(Boolean).join('   ')),
+    bowler:plain(B?pname(1-I.bat,bw)+' '+B.w+'/'+B.r:''),
+    info:plain(result()||(t?L('Need '+Math.max(0,t-I.runs)+' runs from '+(M.cfg.overs*6-I.legal)+' balls','জিততে '+(M.cfg.overs*6-I.legal)+' বলে '+Math.max(0,t-I.runs)+' রান'):I.fh?L('Free hit','ফ্রি হিট'):'')),
+    balls:I.over.join('  ')};
+}
+const showNet=()=>{const e=document.getElementById('net');if(e)e.textContent=net};
+async function push(){
+  if(!sync.db)return;
+  if(busy){dirty=true;return}
+  busy=true;dirty=false;
+  try{const r=await fetch(sync.db.replace(/\/+$/,'')+'/live/'+sync.code+'.json',{method:'PUT',body:JSON.stringify(summary())});
+    if(!r.ok)throw 0;net=L('✓ Score sent','✓ স্কোর পাঠানো হয়েছে')}
+  catch(e){net=L('✗ Score not sent. Check internet and the Firebase URL','✗ স্কোর যায়নি। ইন্টারনেট ও Firebase ঠিকানা দেখুন');dirty=true}
+  busy=false;showNet();
+  if(dirty)setTimeout(push,3000);
+}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}push()};
+const newInn=bat=>({bat,runs:0,wk:0,legal:0,ex:{wd:0,nb:0,b:0,lb:0},bats:{},order:[],bowl:{},bo:[],s:null,n:null,bw:null,last:null,over:[],overR:0,overBy:[],fow:[],fh:false,closed:false});
+const teamDef=t=>L(['Red team','Green team'][t],['লাল দল','সবুজ দল'][t]);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pname=(team,i)=>esc((M.cfg.squads[team].split('\n')[i]||'').trim()||L(['Red','Green'][team]+' player ','লাল,সবুজ'.split(',')[team]+' খেলোয়াড় ')+(i+1));
+const tname=t=>esc(M.cfg.names[t]||teamDef(t));
+const inn=()=>M.inns[M.cur];
+const ov=b=>Math.floor(b/6)+'.'+b%6;
+const bat=(I,i)=>{if(!I.bats[i]){I.bats[i]={r:0,b:0,f:0,x:0,how:'',out:false,ret:false};I.order.push(i)}return I.bats[i]};
+const bowler=(I,i)=>{if(!I.bowl[i]){I.bowl[i]={b:0,r:0,w:0,m:0};I.bo.push(i)}return I.bowl[i]};
+const ids=()=>[...Array(M.cfg.size).keys()];
+const canBat=I=>ids().filter(i=>i!==I.s&&i!==I.n&&!(I.bats[i]&&I.bats[i].out));
+const canBowl=I=>ids().filter(i=>i!==I.last&&!(M.cfg.max&&I.bowl[i]&&I.bowl[i].b>=M.cfg.max*6));
+const target=()=>M.cur===1?M.inns[0].runs+1:null;
+function done(I){
+  const t=target();
+  return I.closed||I.legal>=M.cfg.overs*6||I.wk>=M.cfg.size-1||(t&&I.runs>=t)||((I.s===null||I.n===null)&&I.order.length>0&&!canBat(I).length);
+}
+function result(){
+  if(M.cur!==1||!done(inn()))return '';
+  const a=M.inns[0],b=inn();
+  if(b.runs>a.runs)return L(tname(b.bat)+' won by '+(M.cfg.size-1-b.wk)+' wickets',tname(b.bat)+' '+(M.cfg.size-1-b.wk)+' উইকেটে জয়ী');
+  if(b.runs<a.runs)return L(tname(a.bat)+' won by '+(a.runs-b.runs)+' runs',tname(a.bat)+' '+(a.runs-b.runs)+' রানে জয়ী');
+  return L('Match tied','ম্যাচ টাই');
+}
+const snap=()=>{hist.push(JSON.stringify(M));if(hist.length>100)hist.shift()};
+const swap=I=>{[I.s,I.n]=[I.n,I.s]};
+const HOWS={bowled:['Bowled','বোল্ড'],caught:['Caught','ক্যাচ'],lbw:['LBW','এলবিডব্লিউ'],runout:['Run out','রান আউট'],stumped:['Stumped','স্টাম্পড'],hitwkt:['Hit wicket','হিট উইকেট'],obstruct:['Obstructing the field','ফিল্ডিংয়ে বাধা'],hittwice:['Hit the ball twice','দুইবার বল মারা'],retout:['Retired out','অবসর (আউট)'],rethurt:['Retired hurt (not out)','আহত অবসর (নট আউট)']};
+const how=k=>L(...HOWS[k]);
+const BOWLERS_W=['bowled','caught','lbw','stumped','hitwkt'];
+/* d: {type:'ok'|'wd'|'nb', runs, src:'bat'|'b'|'lb', w:{how,who,end,fielder}} */
+function deliver(d){
+  snap();
+  const I=inn(),st=bat(I,I.s),bw=bowler(I,I.bw),r=d.runs;
+  let total=r,charged=0;
+  if(!I.overBy.includes(I.bw))I.overBy.push(I.bw);
+  if(d.type==='wd'){total=r+1;I.ex.wd+=total;charged=total}
+  else{
+    st.b++;
+    if(d.type==='nb'){total=r+1;I.ex.nb++;charged=1}
+    if(d.src==='bat'){st.r+=r;charged+=r;if(r===4)st.f++;if(r===6)st.x++}
+    else I.ex[d.src]+=r;
+  }
+  I.runs+=total;bw.r+=charged;I.overR+=charged;
+  let label=d.type==='wd'?'Wd'+(r?'+'+r:''):d.type==='nb'?'Nb'+(r?'+'+r+(d.src==='bat'?'':d.src):''):d.src!=='bat'&&r?r+d.src:String(r);
+  if(r%2)swap(I);
+  if(d.type==='ok'){I.legal++;bw.b++;I.fh=false}
+  if(d.type==='nb'&&M.cfg.freeHit)I.fh=true;
+  if(d.w){out(I,d.w);label+=' W'}
+  I.over.push(label);
+  if(d.type==='ok'&&I.legal%6===0){
+    if(I.overBy.length===1&&I.overR===0)bw.m++;
+    swap(I);I.last=I.bw;I.bw=null;I.newOver=true;
+  }
+  sheet=null;save();render();
+}
+function out(I,w){
+  const who=w.who,b=bat(I,who),keep=I.s===who?I.n:I.s;
+  I.wk++;b.out=true;
+  b.how={k:w.how,f:w.fielder===''||w.fielder==null?null:+w.fielder,bw:BOWLERS_W.includes(w.how)?I.bw:null};
+  if(BOWLERS_W.includes(w.how))bowler(I,I.bw).w++;
+  I.fow.push({w:I.wk,r:I.runs,who,at:ov(I.legal)});
+  if(w.end==='n'){I.s=keep;I.n=null}else{I.s=null;I.n=keep}
+}
+const btn=(t,a,c='')=>`<button class="${c}" data-a="${a}">${t}</button>`;
+const opts=(team,list)=>list.map(i=>`<option value="${i}">${pname(team,i)}</option>`).join('');
+function renderStrip(){
+  const I=inn();
+  if(!I)return `<div><b>${tname(0)}</b> ${L('vs','বনাম')} <b>${tname(1)}</b></div><div>${L(M.cfg.overs+' over match',M.cfg.overs+' ওভারের ম্যাচ')}</div>`;
+  const line=i=>i===null?'':`${pname(I.bat,i)} ${I.bats[i]?I.bats[i].r:0}(${I.bats[i]?I.bats[i].b:0})`;
+  const t=target(),left=M.cfg.overs*6-I.legal,bw=I.bw!==null?I.bw:I.last,B=I.bowl[bw];
+  return `<div class="r"><b>${tname(I.bat)}</b><span>${L('Overs','ওভার')} ${ov(I.legal)} / ${M.cfg.overs}</span></div>
+  <b class="sc">${I.runs}/${I.wk}</b> <small style="color:inherit">${L('Run rate','রান রেট')} ${I.legal?(I.runs*6/I.legal).toFixed(2):'0.00'}</small>
+  <div class="r"><span>${I.s!==null?line(I.s)+' *':''}</span><span>${line(I.n)}</span></div>
+  ${bw!==null?`<div>${L('Bowler','বল')}: ${pname(1-I.bat,bw)} ${B?B.w+'/'+B.r+' ('+ov(B.b)+')':''}</div>`:''}
+  ${result()?`<div class="gold">${result()}</div>`:t?`<div class="gold">${L('Need '+Math.max(0,t-I.runs)+' runs from '+left+' balls','জিততে '+left+' বলে '+Math.max(0,t-I.runs)+' রান')}</div>`:''}
+  ${I.fh&&!done(I)?'<div class="gold">'+L('Free hit','ফ্রি হিট')+'</div>':''}`;
+}
+function scoreView(){
+  const I=inn();
+  if(!I)return `<div class="card">${L('First set teams, overs and players in the Setup tab.','প্রথমে সেটআপ ট্যাবে দল, ওভার ও খেলোয়াড় ঠিক করুন।')}${btn(L('Start match: '+tname(M.cfg.first)+' batting',tname(M.cfg.first)+' ব্যাটিং দিয়ে ম্যাচ শুরু'),'start','main')}</div>`;
+  const undo=btn(L('↩ Undo','↩ শেষ কাজ বাতিল (Undo)'),'undo');
+  if(done(I))return `<div class="card"><h3>${M.cur?result():L('First innings over','প্রথম ইনিংস শেষ')}</h3>${M.cur?'':btn(L('Start second innings','দ্বিতীয় ইনিংস শুরু'),'second','main')}${undo}</div>`;
+  if(I.s===null||I.n===null||I.bw===null){
+    const need=I.s===null?['s',L('Choose striker','স্ট্রাইকার ব্যাটার বাছুন'),I.bat,canBat(I)]:I.n===null?['n',L('Choose non-striker','নন-স্ট্রাইকার ব্যাটার বাছুন'),I.bat,canBat(I)]:['bw',L('Choose bowler for this over','এই ওভারের বোলার বাছুন'),1-I.bat,canBowl(I)];
+    return `<div class="card"><label>${need[1]}<select id="pick">${opts(need[2],need[3])}</select></label>${need[3].length?btn(L('OK','ঠিক আছে'),'pick:'+need[0],'main'):L('No one available. Raise max overs per bowler in Setup.','বাছার মতো কেউ নেই। সেটআপে বোলারের সর্বোচ্চ ওভার বাড়ান।')}${undo}</div>`;
+  }
+  return `<div class="card"><div class="balls">${I.over.length?I.over.map(x=>`<span>${x}</span>`).join(''):'<small>'+L('New over','নতুন ওভার')+'</small>'}</div>${sheet?sheetView(I):`
+  <div class="g">${[0,1,2,3,4,5,6].map(n=>btn(n,'run:'+n,'run')).join('')}${btn(L('Wicket','উইকেট'),'wk','run red')}</div>
+  <div class="g">${btn(L('Wide','ওয়াইড'),'open:wd')}${btn(L('No ball','নো বল'),'open:nb')}${btn(L('Bye','বাই'),'open:b')}${btn(L('Leg bye','লেগ বাই'),'open:lb')}</div>
+  <div class="g g3">${btn(L('Swap strike','স্ট্রাইক বদল'),'swap')}${btn(L('Change bowler','বোলার বদল'),'chg')}${btn(L('End innings','ইনিংস শেষ'),arm==='end'?'end2':'end',arm==='end'?'red':'')}</div>`}${undo}</div>`;
+}
+let form={};
+function sheetView(I){
+  const cancel=btn(L('Close','বন্ধ করুন'),'close');
+  const chips=(k,list)=>`<div class="g">${list.map(([v,t])=>btn(t,`set:${k}:${v}`,String(form[k])===String(v)?'sel':'')).join('')}</div>`;
+  const nums=(a)=>a.map(n=>[n,n]);
+  if(sheet==='b'||sheet==='lb')return `<h3>${sheet==='b'?L('Bye','বাই'):L('Leg bye','লেগ বাই')}: ${L('how many runs?','কত রান?')}</h3><div class="g">${[1,2,3,4].map(n=>btn(n,'ex:'+n,'run')).join('')}</div>${cancel}`;
+  if(sheet==='wd')return `<h3>${L('Wide','ওয়াইড')}</h3><small>${L('By the Laws, all runs off a wide count as wides, not byes or leg byes.','নিয়ম অনুযায়ী ওয়াইড বলে দৌড়ে বা বাউন্ডারিতে আসা সব রান ওয়াইড হিসেবে লেখা হয়, বাই বা লেগ বাই হয় না।')}</small>
+    <div>${L('Extra runs besides the 1 for the wide','ওয়াইডের ১ রানের সাথে অতিরিক্ত রান')}</div>${chips('r',nums([0,1,2,3,4]))}${btn(L('Save','সেভ করুন'),'saveEx','main')}${btn(L('Wicket on wide','ওয়াইডের সাথে উইকেট'),'wk:wd')}${cancel}`;
+  if(sheet==='nb')return `<h3>${L('No ball','নো বল')}</h3><div>${L('How did the runs come?','রান কীভাবে এলো?')}</div>${chips('src',[['bat',L('Bat','ব্যাট')],['b',L('Bye','বাই')],['lb',L('Leg bye','লেগ বাই')]])}
+    <div>${L('Extra runs besides the 1 for the no ball','নো বলের ১ রানের সাথে অতিরিক্ত রান')}</div>${chips('r',nums([0,1,2,3,4,6]))}${btn(L('Save','সেভ করুন'),'saveEx','main')}${btn(L('Run out on no ball','নো বলের সাথে রান আউট'),'wk:nb')}${cancel}`;
+  /* wicket */
+  const t=form.type,restricted=t==='nb'||I.fh;
+  const hows=restricted?['runout','obstruct','hittwice']:t==='wd'?['runout','stumped','hitwkt','obstruct']:Object.keys(HOWS).filter(h=>h!=='rethurt'&&h!=='retout');
+  hows.push('retout','rethurt');
+  if(!hows.includes(form.how))form.how=hows[0];
+  const ro=form.how==='runout'||form.how==='obstruct',ret=form.how.startsWith('ret');
+  const either=ro||ret;
+  if(!either)form.who=I.s;
+  return `<h3>${L('Wicket','উইকেট')}${t==='wd'?L(' (wide)',' (ওয়াইড)'):t==='nb'?L(' (no ball)',' (নো বল)'):I.fh?L(' (free hit)',' (ফ্রি হিট)'):''}</h3>
+  <label>${L('Type','ধরন')}<select id="how">${hows.map(h=>`<option value="${h}" ${h===form.how?'selected':''}>${how(h)}</option>`).join('')}</select></label>
+  ${either?`<div>${L('Which batter?','কোন ব্যাটার?')}</div>${chips('who',[[I.s,pname(I.bat,I.s)],[I.n,pname(I.bat,I.n)]])}`:''}
+  ${['caught','runout','stumped'].includes(form.how)?`<label>${L('Fielder','ফিল্ডার')}<select id="fielder"><option value="">${L('Not recorded','উল্লেখ নেই')}</option>${opts(1-I.bat,ids())}</select></label>`:''}
+  ${ro?`<div>${L('Runs completed before the out','আউটের আগে সম্পূর্ণ রান')}</div>${chips('r',nums([0,1,2,3]))}${t!=='wd'?`<div>${L('How did the runs come?','রান কীভাবে?')}</div>${chips('src',[['bat',L('Bat','ব্যাট')],['b',L('Bye','বাই')],['lb',L('Leg bye','লেগ বাই')]])}`:''}`:''}
+  ${either?`<div>${L('New batter at which end?','নতুন ব্যাটার কোন প্রান্তে?')}</div>${chips('end',[['s',L('Striker','স্ট্রাইক')],['n',L('Non-striker','নন-স্ট্রাইক')]])}`:''}
+  ${btn(L('Confirm','নিশ্চিত করুন'),'saveW','red')}${cancel}`;
+}
+const howText=(I,h)=>typeof h==='string'?esc(h):how(h.k)+(h.f===null?'':' ('+pname(1-I.bat,h.f)+')')+(h.bw===null?'':' — '+L('b ','বো: ')+pname(1-I.bat,h.bw));
+const fowText=(I,x)=>typeof x==='string'?x:x.w+'-'+x.r+' ('+pname(I.bat,x.who)+', '+x.at+')';
+function cardView(){
+  if(!M.inns.length)return '<div class="card">'+L('The full scorecard appears here once the match starts.','ম্যাচ শুরু হলে এখানে পুরো স্কোরকার্ড দেখা যাবে।')+'</div>';
+  return M.inns.map(I=>{const e=I.ex,ex=e.wd+e.nb+e.b+e.lb;return `<div class="card"><h3>${tname(I.bat)} ${I.runs}/${I.wk} (${ov(I.legal)})</h3>
+  <div class="tw"><table><tr><th>${L('Batter','ব্যাটার')}</th><th>${L('R','রান')}</th><th>${L('B','বল')}</th><th>4</th><th>6</th><th>SR</th></tr>${I.order.map(i=>{const b=I.bats[i];return `<tr><td>${pname(I.bat,i)}<br><small>${b.how?howText(I,b.how):b.ret?how('rethurt'):L('not out','নট আউট')}</small></td><td><b>${b.r}</b></td><td>${b.b}</td><td>${b.f}</td><td>${b.x}</td><td>${b.b?(b.r*100/b.b).toFixed(0):'-'}</td></tr>`}).join('')}</table></div>
+  <div>${L('Extras','অতিরিক্ত')} ${ex} <small>(${L('wd','ওয়াইড')} ${e.wd}, ${L('nb','নো বল')} ${e.nb}, ${L('b','বাই')} ${e.b}, ${L('lb','লেগ বাই')} ${e.lb})</small></div>
+  <div class="tw"><table><tr><th>${L('Bowler','বোলার')}</th><th>${L('O','ওভার')}</th><th>${L('M','মেডেন')}</th><th>${L('R','রান')}</th><th>${L('W','উইকেট')}</th><th>${L('Econ','ইকো')}</th></tr>${I.bo.map(i=>{const b=I.bowl[i];return `<tr><td>${pname(1-I.bat,i)}</td><td>${ov(b.b)}</td><td>${b.m}</td><td>${b.r}</td><td>${b.w}</td><td>${b.b?(b.r*6/b.b).toFixed(1):'-'}</td></tr>`}).join('')}</table></div>
+  ${I.fow.length?`<small>${L('Fall of wickets','উইকেট পতন')}: ${I.fow.map(x=>fowText(I,x)).join(', ')}</small>`:''}</div>`}).join('');
+}
+const syncView=()=>`<div class="card"><h3>${L('Live score connection','লাইভ স্কোর সংযোগ')}</h3>
+<label>Firebase Database URL<input id="sdb" data-sync="db" value="${esc(sync.db)}" placeholder="https://....firebaseio.com"></label>
+<label>${L('Match code','ম্যাচ কোড')}<input id="scode" data-sync="code" value="${esc(sync.code)}"></label>
+<small id="net">${net}</small>
+<a href="camera.html?db=${encodeURIComponent(sync.db)}&code=${encodeURIComponent(sync.code)}" style="color:inherit">${L('Open camera control page','ক্যামেরা কন্ট্রোল পেজ খুলুন')}</a>
+<small>${L('Copy that page address to the main phone. Do not share the code or URL with others.','মূল ফোনে ব্যবহারের জন্য এই পেজের ঠিকানা কপি করে পাঠান। কোড ও ঠিকানা অন্য কাউকে দেবেন না।')}</small></div>`;
+function setupView(){
+  const c=M.cfg,num=(k,t,min,max)=>`<label>${t}<input type="number" id="c_${k}" data-c="${k}" min="${min}" max="${max}" value="${c[k]}"></label>`;
+  return `<div class="card">${[0,1].map(t=>`<label>${L('Team '+(t+1)+' name','দল '+(t+1)+' এর নাম')}<input id="n${t}" data-n="${t}" value="${esc(c.names[t])}" placeholder="${teamDef(t)}"></label><label>${L('Players (one per line)','খেলোয়াড় (প্রতি লাইনে একজন)')}<textarea id="q${t}" data-q="${t}" rows="6" placeholder="${L('Player names','খেলোয়াড়ের নাম')}">${esc(c.squads[t])}</textarea></label>`).join('')}
+  ${num('overs',L('Overs','ওভার'),1,50)}${num('size',L('Players per side','প্রতি দলে খেলোয়াড়'),2,15)}${num('max',L('Max overs per bowler (0 = no limit)','এক বোলারের সর্বোচ্চ ওভার (0 = সীমা নেই)'),0,50)}
+  <label>${L('Batting first','প্রথমে ব্যাট করবে')}<select id="first" data-c="first" ${M.inns.length?'disabled':''}>${[0,1].map(t=>`<option value="${t}" ${c.first===t?'selected':''}>${tname(t)}</option>`).join('')}</select></label>
+  <label>${L('Free hit after a no ball','নো বলের পর ফ্রি হিট')}<select id="fhs" data-c="freeHit"><option value="1" ${c.freeHit?'selected':''}>${L('On','চালু')}</option><option value="0" ${c.freeHit?'':'selected'}>${L('Off','বন্ধ')}</option></select></label>
+  ${btn(arm==='new'?L('Tap again: current score will be erased','আবার চাপুন: বর্তমান স্কোর মুছে যাবে'):L('New match (keeps names)','নতুন ম্যাচ (নাম থাকবে)'),arm==='new'?'new2':'new','red')}</div>`;
+}
+function render(){
+  document.getElementById('lang').textContent=L('বাংলা','English');
+  document.getElementById('strip').innerHTML=renderStrip();
+  document.getElementById('tabs').innerHTML=[['score',L('Scoring','স্কোরিং')],['card',L('Scorecard','স্কোরকার্ড')],['setup',L('Setup','সেটআপ')]].map(([k,t])=>btn(t,'tab:'+k,tab===k?'sel':'')).join('');
+  document.getElementById('view').innerHTML=tab==='score'?scoreView():tab==='card'?cardView():setupView()+syncView();
+}
+const val=id=>{const e=document.getElementById(id);return e?e.value:''};
+document.addEventListener('click',ev=>{
+  const el=ev.target.closest('[data-a]');if(!el)return;
+  const [a,x,y]=el.dataset.a.split(':'),I=inn();
+  if(a!=='end'&&a!=='new')arm=false;
+  if(a==='lang'){lang=L('bn','en');try{localStorage.setItem('gramLang',lang)}catch(e){}}
+  else if(a==='tab'){tab=x;sheet=null}
+  else if(a==='start'){snap();M.inns=[newInn(M.cfg.first)];M.cur=0}
+  else if(a==='second'){snap();M.inns.push(newInn(1-M.inns[0].bat));M.cur=1}
+  else if(a==='undo'){if(hist.length){const c=M.cfg;M=JSON.parse(hist.pop());M.cfg=c}sheet=null}
+  else if(a==='pick'){const v=val('pick');if(v==='')return;snap();I[x]=+v;
+    if(x==='bw'){bowler(I,+v);if(I.newOver){I.over=[];I.overR=0;I.overBy=[];I.newOver=false}}
+    else{const b=bat(I,+v);b.ret=false}}
+  else if(a==='run')return deliver({type:'ok',runs:+x,src:'bat'});
+  else if(a==='ex')return deliver({type:'ok',runs:+x,src:sheet});
+  else if(a==='open'){sheet=x;form={r:0,src:'bat'}}
+  else if(a==='saveEx')return deliver({type:sheet,runs:+form.r,src:form.src});
+  else if(a==='wk'){form={type:x||'ok',how:'',who:I.s,end:'s',r:0,src:'bat',fielder:''};sheet='w'}
+  else if(a==='set'){form[x]=x==='who'||x==='r'?+y:y;form.fielder=val('fielder')}
+  else if(a==='saveW'){
+    const how=form.how,ro=how==='runout'||how==='obstruct';
+    const w={how,who:form.who,end:ro||how.startsWith('ret')?form.end:'s',fielder:val('fielder')};
+    if(how.startsWith('ret')){snap();
+      if(how==='retout')out(I,w);
+      else{bat(I,w.who).ret=true;const keep=I.s===w.who?I.n:I.s;if(w.end==='n'){I.s=keep;I.n=null}else{I.s=null;I.n=keep}}
+      sheet=null}
+    else return deliver({type:form.type,runs:ro?form.r:0,src:form.type==='wd'?'bat':form.src,w});
+  }
+  else if(a==='close')sheet=null;
+  else if(a==='swap'){snap();swap(I)}
+  else if(a==='chg'){snap();I.bw=null}
+  else if(a==='end')arm='end';
+  else if(a==='end2'){snap();I.closed=true}
+  else if(a==='new')arm='new';
+  else if(a==='new2'){M={cfg:M.cfg,inns:[],cur:0};hist=[];tab='score'}
+  save();render();
+});
+document.addEventListener('change',ev=>{
+  const e=ev.target,d=e.dataset,c=M.cfg;
+  if(d.sync){sync[d.sync]=d.sync==='code'?e.value.replace(/[^a-z0-9]/gi,''):e.value.trim();keep();push();render();return}
+  if(e.id==='how'){form.how=e.value;render();return}
+  if(d.n!==undefined)c.names[d.n]=e.value.trim();
+  else if(d.q!==undefined)c.squads[d.q]=e.value;
+  else if(d.c){const k=d.c;
+    if(k==='freeHit')c[k]=e.value==='1';
+    else{const lim={overs:[1,50],size:[2,15],max:[0,50],first:[0,1]}[k];c[k]=Math.min(lim[1],Math.max(lim[0],parseInt(e.value)||lim[0]))}}
+  else return;
+  save();document.getElementById('strip').innerHTML=renderStrip();
+});
+render();push();
+</script>
+</body></html>
