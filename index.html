@@ -63,8 +63,15 @@ async function push(){
   if(!sync.db)return;
   if(busy){dirty=true;return}
   busy=true;dirty=false;
-  try{const r=await fetch(sync.db.replace(/\/+$/,'')+'/live/'+sync.code+'.json',{method:'PUT',body:JSON.stringify(summary())});
-    if(!r.ok)throw 0;net=L('✓ Score sent','✓ স্কোর পাঠানো হয়েছে')}
+  try{
+    /* a pasted console page address is turned into the database address */
+    const m=sync.db.match(/console\.firebase\.google\.com\/.*\/database\/([a-z0-9-]+)/i);
+    const list=m?['.asia-southeast1.firebasedatabase.app','.firebaseio.com','.europe-west1.firebasedatabase.app'].map(h=>'https://'+m[1]+h):[sync.db.replace(/\/+$/,'')];
+    let ok='';
+    for(const u of list){try{const r=await fetch(u+'/live/'+sync.code+'.json',{method:'PUT',body:JSON.stringify(summary())});if(r.ok){ok=u;break}}catch(e){}}
+    if(!ok)throw 0;
+    if(m){sync.db=ok;keep();setTimeout(render)}
+net=L('✓ Score sent','✓ স্কোর পাঠানো হয়েছে')}
   catch(e){net=L('✗ Score not sent. Check internet and the Firebase URL','✗ স্কোর যায়নি। ইন্টারনেট ও Firebase ঠিকানা দেখুন');dirty=true}
   busy=false;showNet();
   if(dirty)setTimeout(push,3000);
