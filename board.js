@@ -43,6 +43,14 @@ const css=`
 @keyframes gc-pop{0%{scale:0}70%{scale:1.3}}
 @keyframes gc-in{from{translate:0 3em;opacity:0}}
 @keyframes gc-blink{50%{opacity:.55}}
+.gc-splash{position:absolute;left:50%;top:42%;translate:-50% -50%;min-width:42%;max-width:92%;text-align:center;padding:.6em 2em .8em;border-radius:1.2em;border:.25em solid #ffd23a;background:linear-gradient(#0f6b33,#04130a);box-shadow:0 0 2em #000b}
+.gc-splash b{display:block;font-size:4.6em;font-style:italic;font-weight:900;line-height:1.05;letter-spacing:.04em;white-space:nowrap}
+.gc-splash span{display:block;font-size:1.7em;font-weight:800;overflow-wrap:anywhere}.gc-splash small{display:block;font-size:1.25em;color:#ffe58a;overflow-wrap:anywhere}
+.gc-splash.k4{background:linear-gradient(#1f6fe0,#071a44)}
+.gc-splash.k6{background:linear-gradient(#ffdc4a,#b57900);border-color:#fff;color:#111}.gc-splash.k6 small{color:#111}
+.gc-splash.kout{background:linear-gradient(#e3242f,#4a0509);border-color:#fff}
+.gc.anim .gc-splash{animation:gc-splash 4s both;animation-delay:var(--from)}
+@keyframes gc-splash{0%{scale:.2;opacity:0}10%{scale:1.12;opacity:1}16%,90%{scale:1;opacity:1}100%{scale:.9;opacity:0}}
 @container (max-aspect-ratio:1/1){.gc{font-size:2.3cqw}.gc-bar{width:98%}.gc-r3{margin:0 1em}}
 `;
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
@@ -62,6 +70,19 @@ function draw(el,d,db){
   el.classList.add('gc-host');
   const ui=Object.assign({show:true,anim:true,pos:'bottom',size:'medium',compact:false},d&&d.ui);
   const o=d&&d.o,was=el._was||{};
+  /* a new four, six or wicket is announced once; reconnecting or undoing does not repeat it */
+  const ev=o&&o.ev;
+  if(o){
+    if(el._seen!==undefined&&ev&&ev.id>el._seen&&ui.big){
+      el._splash={id:ev.id,at:Date.now()};
+      clearTimeout(el._timer);el._timer=setTimeout(()=>{el._splash=null;el.querySelector('.gc-splash')?.remove()},4000);
+    }
+    el._seen=Math.max(el._seen||0,ev?ev.id:0);
+  }
+  let splash='';
+  if(el._splash&&ui.big&&ev&&ev.id===el._splash.id)
+    splash=`<div class="gc-splash k${esc(ev.k)}" style="--from:-${Date.now()-el._splash.at}ms"><b>${ev.k==='4'?'FOUR!':ev.k==='6'?'SIX!':'OUT!'}</b><span>${esc(ev.n)}${ev.k==='out'?` &nbsp;${+ev.r} (${+ev.b})`:''}</span>${ev.how?`<small>${esc(ev.how)}</small>`:''}</div>`;
+  else el._splash=null;
   const img=(id,name,cls)=>`<img class="${cls}" alt="" src="${shield(name)}" data-id="${esc(id||'')}">`;
   let bar='';
   if(o&&ui.show){
@@ -78,7 +99,7 @@ function draw(el,d,db){
     el._was={score:o.runs+'/'+o.wk,seq,shown:true};
   }else el._was={};
   el.innerHTML=`<div class="gc ${ui.size==='small'||ui.size==='large'?ui.size:''}${ui.pos==='top'?' top':''}${ui.compact?' compact':''}${ui.anim?' anim':''}">
-    <div class="gc-mark" id="${el.id}_mark">${MARK}<span>GRAMEEN<b>CRICKET</b></span></div><div class="gc-live"><b>● LIVE</b><small>Facebook Live</small></div>${bar}</div>`;
+    <div class="gc-mark" id="${el.id}_mark">${MARK}<span>GRAMEEN<b>CRICKET</b></span></div><div class="gc-live"><b>● LIVE</b><small>Facebook Live</small></div>${bar}${splash}</div>`;
   loadPics(el,db);
 }
 window.Board={draw};
