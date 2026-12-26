@@ -170,7 +170,7 @@ async function push(){
     const m=sync.db.match(/console\.firebase\.google\.com\/.*\/database\/([a-z0-9-]+)/i);
     const list=m?['.asia-southeast1.firebasedatabase.app','.firebaseio.com','.europe-west1.firebasedatabase.app'].map(h=>'https://'+m[1]+h):[sync.db.replace(/\/+$/,'')];
     let ok='';
-    for(const u of list){try{const r=await fetch(u+'/live/'+sync.code+'.json',{method:'PUT',body:JSON.stringify(summary())});if(r.ok){ok=u;break}}catch(e){}}
+    for(const u of list){try{const r=await fetch(u+'/live/'+sync.code+'.json'+await authQ(),{method:'PUT',body:JSON.stringify(summary())});if(r.ok){ok=u;break}}catch(e){}}
     if(!ok)throw 0;
     netOk=true;
     if(m){sync.db=ok;keep();setTimeout(render)}
@@ -196,12 +196,13 @@ const baseUrl=()=>{const m=sync.db.match(/console\.firebase\.google\.com\/.*\/da
 const showC=()=>{const e=document.getElementById('cnote');if(e)e.textContent=cnote};
 function cloudSoon(){clearTimeout(ctimer);ctimer=setTimeout(cloudSync,1200)}
 async function cloudSync(first){
-  if(!sync.key||!sync.db)return;
+  if(!(sync.key||signedIn())||!sync.db)return;
   if(cbusy){cagain=true;return}
   cbusy=true;const key=sync.key;flushPics();
   try{
-    const url=baseUrl()+'/live/'+key+'.json';
-    const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw 0;
+    const t_=await token();if(signedIn()&&!t_)throw 0;
+    const url=baseUrl()+(t_?'/admin/data.json?auth='+t_:'/live/'+key+'.json');
+    const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw r.status;
     const j=await r.json(),c=j&&j.data?JSON.parse(j.data):null;
     if(sync.key!==key)throw 0;
     const gone=Object.assign({},c&&c.T.gone,T.gone),map=new Map();
@@ -227,11 +228,11 @@ async function cloudSync(first){
     if(JSON.stringify(next)!==JSON.stringify(M)){M=next;hist=[];sheet=null}
     sync.code=tour().code;keep();localStorage.setItem(TK,JSON.stringify(T));
     const data=JSON.stringify({T:{list:T.list,gone},m:Object.fromEntries(T.list.map(t=>[t.id||'_',load(t.id)]))});
-    if(!c||data!==j.data){const w=await fetch(url,{method:'PUT',body:JSON.stringify({data})});if(!w.ok)throw 0}
-    cnote=first===true&&!c?L('✓ New password saved. If you expected old data, check the spelling.','✓ নতুন পাসওয়ার্ডে সেভ হলো। আগের তথ্য আশা করলে বানান মিলিয়ে দেখুন।'):L('✓ Saved online. Same data on every phone with your password.','✓ অনলাইনে সেভ আছে। পাসওয়ার্ড দিলে সব ফোনে একই তথ্য পাবেন।');
+    if(!c||data!==j.data){const w=await fetch(url,{method:'PUT',body:JSON.stringify({data})});if(!w.ok)throw w.status}
+    cnote=signedIn()?L('✓ Saved online with your admin account.','✓ আপনার অ্যাডমিন অ্যাকাউন্টে অনলাইনে সেভ আছে।'):first===true&&!c?L('✓ New password saved. If you expected old data, check the spelling.','✓ নতুন পাসওয়ার্ডে সেভ হলো। আগের তথ্য আশা করলে বানান মিলিয়ে দেখুন।'):L('✓ Saved online. Same data on every phone with your password.','✓ অনলাইনে সেভ আছে। পাসওয়ার্ড দিলে সব ফোনে একই তথ্য পাবেন।');
     const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName);
     if(before!==JSON.stringify([T.list,M])&&!typing)render();
-  }catch(e){cnote=L('✗ No connection. Saved on this phone, will upload later.','✗ সংযোগ নেই। এই ফোনে সেভ আছে, পরে অনলাইনে যাবে।')}
+  }catch(e){cnote=e===401||e===403?L('✗ Permission refused. Publish the new Firebase rules.','✗ অনুমতি নেই। Firebase-এ নতুন Rules Publish করুন।'):L('✗ No connection. Saved on this phone, will upload later.','✗ সংযোগ নেই। এই ফোনে সেভ আছে, পরে অনলাইনে যাবে।')}
   cbusy=false;showC();
   if(cagain){cagain=false;cloudSoon()}
 }
@@ -384,8 +385,7 @@ function welcomeView(){
   return `${btn('📊 '+L('Tournament dashboard','টুর্নামেন্ট ড্যাশবোর্ড'),'tab:dash','yel')}<div class="hello">${document.querySelector('header svg')?.outerHTML||''}<div><h1>GRAMEEN <span>CRICKET</span></h1><p>গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</p></div></div>
   <div class="add"><input id="newt" maxlength="40" placeholder="${L('New tournament name','নতুন টুর্নামেন্টের নাম')}">${btn('➕ '+L('Add','যোগ'),'tadd','blue')}</div>
   <small style="text-align:center">${L('Version 8','সংস্করণ ৮')}</small><h3>🏆 ${L('My tournaments','আমার টুর্নামেন্ট')} (${T.list.length})</h3><div class="tours">${cards}</div>
-  ${sync.key?`<div class="card"><div id="cnote" class="gold">${cnote}</div>${btn(L('Log out on this phone','এই ফোন থেকে লগআউট'),'logout')}</div>`
-  :`<div class="card control"><b>🔐 ${L('Get the same data on any phone','যেকোনো ফোনে একই তথ্য পান')}</b><input id="pw" autocomplete="off" autocapitalize="off" placeholder="${L('Your secret password (8+)','আপনার গোপন পাসওয়ার্ড (৮+)')}">${btn(L('Save / open my data','সেভ করুন / আমার তথ্য আনুন'),'login','main')}<div id="cnote" class="gold">${cnote}</div></div>`}`;
+  ${signedIn()?`<div class="card"><div id="cnote" class="gold">${cnote}</div>${btn(L('Admin log out','অ্যাডমিন লগআউট'),'aout')}</div>`:loginCard()}`;
 }
 function cardView(){
   if(!M.inns.length)return '<div class="card">'+L('The full scorecard appears here once the match starts.','ম্যাচ শুরু হলে এখানে পুরো স্কোরকার্ড দেখা যাবে।')+'</div>';
@@ -418,7 +418,7 @@ async function flushPics(){
   if(flushing)return;flushing=true;
   for(const id of [...pend]){
     const v=await getPic(id);if(!v)continue;
-    try{const r=await fetch(baseUrl()+'/live/'+id+'.json',{method:'PUT',body:JSON.stringify(v)});if(!r.ok)throw 0;pend=pend.filter(x=>x!==id);keepPend()}catch(e){break}
+    try{const r=await fetch(baseUrl()+'/live/'+id+'.json'+await authQ(),{method:'PUT',body:JSON.stringify(v)});if(!r.ok)throw 0;pend=pend.filter(x=>x!==id);keepPend()}catch(e){break}
   }
   flushing=false;
 }
@@ -478,15 +478,30 @@ chooser.onchange=async()=>{
 };
 /* ---- tournament dashboard (phase 1) ---- */
 /* Fill these two from the Firebase console to switch the admin login on. */
-const ADMIN={apiKey:'',uid:''};
+const ADMIN={apiKey:'AIzaSyBtbgm0_JVFYuFn0kIJCojiq0i6_gAgSYY',uid:'HNKUTMLP5PeMscCfuxQBkroSt9k2'};
 let auth=null,amsg='',draft=null,editId=null,panelId='';
 try{auth=JSON.parse(localStorage.getItem('gramAuth'))}catch(e){}
 const isAdmin=()=>!ADMIN.apiKey||!!(auth&&auth.uid===ADMIN.uid);
+let tok='',tokUntil=0;
+const signedIn=()=>!!(ADMIN.apiKey&&auth&&auth.uid===ADMIN.uid);
+/* short-lived proof of login, renewed from the saved refresh token */
+async function token(){
+  if(!signedIn())return '';
+  if(tok&&Date.now()<tokUntil)return tok;
+  try{
+    const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+ADMIN.apiKey,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(auth.refresh)});
+    const j=await r.json();if(!r.ok||j.user_id!==ADMIN.uid)return '';
+    tok=j.id_token;tokUntil=Date.now()+50*60000;return tok;
+  }catch(e){return ''}
+}
+const authQ=async()=>{const t=await token();return t?'?auth='+t:''};
+const loginCard=()=>`<div class="card control"><h3>🔐 ${L('Admin login','অ্যাডমিন লগইন')}</h3><input id="aemail" type="email" autocomplete="username" placeholder="Email"><input id="apass" type="password" autocomplete="current-password" placeholder="Password">${btn(L('Log in','লগইন'),'alogin','main')}<div class="gold">${amsg}</div></div>`;
 async function adminLogin(email,password){
   try{
     const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+ADMIN.apiKey,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
     const j=await r.json();if(!r.ok||j.localId!==ADMIN.uid)throw 0;
-    auth={uid:j.localId,refresh:j.refreshToken};localStorage.setItem('gramAuth',JSON.stringify(auth));amsg='';
+    auth={uid:j.localId,refresh:j.refreshToken};tok=j.idToken;tokUntil=Date.now()+50*60000;localStorage.setItem('gramAuth',JSON.stringify(auth));amsg='';
+    render();await cloudSync(true);push();flushPics();
   }catch(e){amsg=L('Login failed. Check email, password and internet.','লগইন হয়নি। ইমেইল, পাসওয়ার্ড ও ইন্টারনেট দেখুন।')}
   render();
 }
@@ -500,7 +515,7 @@ function dashView(){
   const winners=all.filter(x=>x.i.status==='completed'&&x.i.winner).map(x=>{const w=(x.t.teams||[]).find(y=>y.id===x.i.winner);return w?`<div class="r"><span>${tourName(x.t)}</span><b class="gold">🏆 ${esc(w.name)}</b></div>`:''}).join('');
   const login=!ADMIN.apiKey?`<div class="card"><small>${L('Admin login is not switched on yet.','অ্যাডমিন লগইন এখনো চালু হয়নি।')}</small></div>`
     :isAdmin()?btn(L('Admin log out','অ্যাডমিন লগআউট'),'aout')
-    :`<div class="card"><h3>🔐 ${L('Admin login','অ্যাডমিন লগইন')}</h3><input id="aemail" type="email" placeholder="Email"><input id="apass" type="password" placeholder="Password">${btn(L('Log in','লগইন'),'alogin','main')}<div class="gold">${amsg}</div></div>`;
+    :loginCard();
   return `<h3>📊 ${L('Tournament dashboard','টুর্নামেন্ট ড্যাশবোর্ড')}</h3>
   <div class="stats">${stat(all.length,'Total tournaments','মোট টুর্নামেন্ট')}${stat(n('upcoming'),'Upcoming','আসন্ন')}${stat(n('running'),'Running','চলমান')}${stat(n('completed'),'Completed','সম্পন্ন')}${stat(T.list.reduce((a,t)=>a+(t.teams||[]).length,0),'Total teams','মোট দল')}${stat(T.list.reduce((a,t)=>a+started(t),0),'Matches in progress or saved','চলতি বা সেভ করা ম্যাচ')}</div>
   <div class="card"><h3>${L('Tournament winners','টুর্নামেন্ট চ্যাম্পিয়ন')}</h3>${winners||`<small>${L('No champion yet.','এখনো কোনো চ্যাম্পিয়ন নেই।')}</small>`}</div>
@@ -583,7 +598,7 @@ document.addEventListener('click',ev=>{
   const el=ev.target.closest('[data-a]');if(!el)return;
   const [a,x,y]=el.dataset.a.split(':'),I=inn();
   if(a==='alogin'){adminLogin(val('aemail').trim(),val('apass'));return}
-  if(a==='aout'){auth=null;localStorage.removeItem('gramAuth');render();return}
+  if(a==='aout'){auth=null;tok='';cnote='';localStorage.removeItem('gramAuth');render();return}
   if(a==='tnew'){if(!isAdmin())return;editId=null;amsg='';draft=Object.assign(info({}),{name:''});tab='tform';render();scrollTo(0,0);return}
   if(a==='tedit'){const t=T.list.find(v=>v.id===(x||''));if(!t||!isAdmin())return;editId=t.id;amsg='';draft=Object.assign(info(t),{name:t.name});tab='tform';render();scrollTo(0,0);return}
   if(a==='tpanel'){panelId=x||'';del=null;tab='panel';render();scrollTo(0,0);return}
@@ -662,6 +677,6 @@ document.addEventListener('change',ev=>{
   else return;
   save();document.getElementById('strip').innerHTML=renderStrip();
 });
-render();if(sync.key)cloudSync().then(push);else push();
+render();if(sync.key||signedIn())cloudSync().then(push);else push();
 </script>
 </body></html>
