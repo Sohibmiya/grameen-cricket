@@ -17,6 +17,15 @@ main{position:relative}#lang{position:absolute;right:0;top:0;z-index:2;font-size
 #view{grid-template-columns:repeat(2,minmax(0,1fr))}#view>*{grid-column:1/-1}
 #view>.control~.card{grid-column:auto}
 }
+body.welcome header,body.welcome #tabs,body.welcome #strip{display:none}
+body.welcome .shell{grid-template-columns:minmax(0,1fr);max-width:520px}
+body.welcome #lang{position:static}
+body.welcome #view{grid-template-columns:minmax(0,1fr)}body.welcome #view>.control~.card{grid-column:1/-1}
+.hello{text-align:center}.hello svg{width:110px;height:110px}
+.hello h1{margin:6px 0 0;font-size:2.2rem;font-style:italic;line-height:1.1}.hello h1 span{color:#3fe02c}
+.hello p{margin:6px 0;font-weight:700}
+.today{text-align:center}.today .team .sc{display:block;font-size:1.5rem}
+.enter{font-size:1.4rem;padding:16px}
 </style>
 <title>গ্রাম ক্রিকেট স্কোরার</title>
 <meta name="claude:search" content="Bengali mobile cricket scoring panel. A scorer enters runs, wides, no balls, byes and wickets and sees a live score strip and full scorecard. Overs, squad size and player names are editable.">
@@ -85,7 +94,7 @@ let lang='en';
 try{if(localStorage.getItem('gramLang')==='bn')lang='bn'}catch(e){}
 const L=(en,bn)=>lang==='en'?en:bn;
 const fresh=()=>({cfg:{names:['',''],squads:['',''],overs:10,size:11,first:0,freeHit:true,max:0},inns:[],cur:0});
-let M=fresh(),hist=[],tab='score',sheet=null,arm=false,msg='';
+let M=fresh(),hist=[],tab='welcome',sheet=null,arm=false,msg='';
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.cfg)M=s}catch(e){}
 const SK='gramSync';
 let netOk=false,sync={db:'',code:''},net='',busy=false,dirty=false;
@@ -250,6 +259,18 @@ function scoreView(){
   <div class="card"><h3>📶 ${L('Live status','লাইভ অবস্থা')}</h3><div id="net">${sync.db?net:L('Not connected. Add the Firebase URL in Match Setup.','সংযোগ নেই। ম্যাচ সেটআপে Firebase URL দিন।')}</div></div>`;
 }
 let form={};
+function welcomeView(){
+  const I=inn();
+  const status=!I?L('Match not started','ম্যাচ শুরু হয়নি'):result()||(M.paused?L('Match paused','খেলা বিরতি'):L('Match in progress','খেলা চলছে'));
+  const score=t=>{const x=M.inns.find(i=>i.bat===t);return x?x.runs+'/'+x.wk+' <small>('+ov(x.legal)+')</small>':'—'};
+  return `<div class="hello">${document.querySelector('header svg')?.outerHTML||''}
+  <h1>GRAMEEN <span>CRICKET</span></h1><p>গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</p></div>
+  <div class="card control today"><h3>${L("Today's match",'আজকের ম্যাচ')}</h3>
+  <div class="teams">${[0,1].map(t=>`<div class="team ${t?'b':'a'}">${tname(t)}<b class="sc">${score(t)}</b></div>`).join('<div class="vs">VS</div>')}</div>
+  <div class="gold">${status} • ${L(M.cfg.overs+' overs',M.cfg.overs+' ওভার')}</div></div>
+  ${btn('🏏 '+L('Enter','ভেতরে ঢুকুন'),'tab:score','main enter')}
+  ${btn('📋 '+L('Scorecard','স্কোরকার্ড'),'tab:card','blue')}`;
+}
 function sheetView(I){
   const cancel=btn(L('Close','বন্ধ করুন'),'close');
   const chips=(k,list)=>`<div class="g">${list.map(([v,t])=>btn(t,`set:${k}:${v}`,String(form[k])===String(v)?'sel':'')).join('')}</div>`;
@@ -300,11 +321,12 @@ function setupView(){
   ${btn(arm==='new'?L('Tap again: current score will be erased','আবার চাপুন: বর্তমান স্কোর মুছে যাবে'):L('New match (keeps names)','নতুন ম্যাচ (নাম থাকবে)'),arm==='new'?'new2':'new','red')}</div>`;
 }
 function render(){
+  document.body.classList.toggle('welcome',tab==='welcome');
   paintStatus();
   document.getElementById('lang').textContent=L('বাংলা','English');
   document.getElementById('strip').innerHTML=renderStrip();
   document.getElementById('tabs').innerHTML=[['score','🏠 '+L('Home','হোম')],['card','📋 '+L('Scorecard','স্কোরকার্ড')],['setup','⚙️ '+L('Match setup','ম্যাচ সেটআপ')]].map(([k,t])=>btn(t,'tab:'+k,tab===k?'sel':'')).join('')+`<a href="camera.html?db=${encodeURIComponent(sync.db)}&code=${encodeURIComponent(sync.code)}">🎥 ${L('Camera','ক্যামেরা')}</a><div class="cup"><i>🏆</i><b>GRAMEEN CRICKET</b><span>Play • Live • Enjoy</span></div>`;
-  document.getElementById('view').innerHTML=tab==='score'?scoreView():tab==='card'?cardView():setupView()+syncView();
+  document.getElementById('view').innerHTML=tab==='welcome'?welcomeView():tab==='score'?scoreView():tab==='card'?cardView():setupView()+syncView();
 }
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
 document.addEventListener('click',ev=>{
