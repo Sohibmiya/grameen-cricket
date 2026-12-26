@@ -9,13 +9,16 @@ button{font:inherit;font-weight:700;padding:10px 14px;border-radius:8px;border:0
 button.on{background:#f2c14e}
 #score{position:fixed;left:3%;right:3%;bottom:4%;background:#14633aee;border-radius:10px;padding:8px 14px;z-index:2;pointer-events:none;display:none}
 #score div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-#score b{font-size:1.3em}#info{color:#f2c14e}.pp{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#fff}
+#score b{font-size:1.3em}#info{color:#f2c14e}
+#big{position:fixed;left:8%;right:8%;top:50%;transform:translateY(-50%);z-index:2;pointer-events:none;background:#06153af2;border:3px solid #ffd60a;border-radius:16px;padding:18px;text-align:center}
+#big[hidden]{display:none}#big small,#big b,#big span{display:block}#big small{color:#ffd60a;font-size:1.2em;letter-spacing:3px}#big b{font-size:clamp(20px,5vw,40px);margin:6px 0}#big span{color:#ffd60a;font-weight:700;font-size:clamp(17px,3.5vw,28px)}.pp{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#fff}
 #set{position:fixed;inset:0;background:#0d1710;overflow:auto;padding:16px;z-index:4;display:grid;gap:10px;align-content:start}
 #set input{font:inherit;padding:10px;width:100%;box-sizing:border-box}label{display:grid;gap:4px}
 </style></head><body>
 <div id="stage"></div>
 <div id="catch"></div>
 <div id="bar" hidden></div>
+<div id="big" hidden><small>🪙 TOSS</small><b id="bigvs"></b><span id="bigtext"></span></div>
 <div id="score"><div><span style="display:flex;align-items:center;gap:8px;justify-content:flex-start"><img id="logo" class="pp" alt="" hidden><img id="photo" class="pp" alt="" hidden><b id="title"></b></span><b id="sc"></b></div><div><span id="batters"></span><span id="bowler"></span></div><div><span id="balls"></span><span id="info"></span></div><div id="toss"></div></div>
 <form id="set">
 <button type="button" id="lang"></button>
@@ -62,6 +65,7 @@ $('set').onsubmit=e=>{
       for(const [id,k] of [['title','title'],['sc','score'],['batters','batters'],['bowler','bowler'],['balls','balls'],['info','info'],['toss','toss']])$(id).textContent=d[k]||'';
       for(const k of ['logo','photo']){const e=$(k),id=d[k]||'';if(e.dataset.id===id)continue;e.dataset.id=id;e.hidden=true;
         if(/^i[a-z0-9]+$/.test(id))fetch(`${cfg.db}/live/${id}.json`).then(r=>r.json()).then(v=>{if(v&&e.dataset.id===id){e.src=v;e.hidden=false}}).catch(()=>{e.dataset.id=''})}
+      $('bigvs').textContent=d.vs||'';$('bigtext').textContent=d.big||'';$('big').hidden=!d.big;
       $('score').style.display='block'});
   }
 };
