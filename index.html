@@ -61,6 +61,11 @@ img.pic:not([src]){visibility:hidden}.pic.big{width:54px;height:54px;background:
 label.who:has(.pic){grid-template-columns:auto auto minmax(0,1fr)}
 #tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(min-width:640px){#tabs{grid-template-columns:1fr}}
+.stats{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+.stat{background:linear-gradient(#123a86,#071a46);border:1.5px solid var(--line);border-radius:14px;text-align:center;padding:10px 4px}.stat b{display:block;font-size:1.8rem;color:var(--gold)}.stat span{font-size:.8rem}
+.chip{justify-self:center;border-radius:20px;padding:1px 12px;font-weight:700;background:#56627e}.chip.running{background:var(--green)}.chip.completed{background:#8b6b00}
+.tour>.pic{justify-self:center}.banner{width:100%;aspect-ratio:8/3;object-fit:cover;border-radius:12px;border:1.5px solid var(--gold)}img.banner:not([src]){display:none}
+input[type=date]{color-scheme:dark}
 </style>
 <title>গ্রাম ক্রিকেট স্কোরার</title>
 <meta name="claude:search" content="Bengali mobile cricket scoring panel. A scorer enters runs, wides, no balls, byes and wickets and sees a live score strip and full scorecard. Overs, squad size and player names are editable.">
@@ -202,7 +207,7 @@ async function cloudSync(first){
     const gone=Object.assign({},c&&c.T.gone,T.gone),map=new Map();
     if(c)for(const t of c.T.list)map.set(t.id,{t,m:c.m[t.id||'_']});
     for(const t of T.list){
-      const m=load(t.id),empty=!t.name&&!m.inns.length&&!t.at&&!t.teamsAt;
+      const m=load(t.id),empty=!t.name&&!m.inns.length&&!t.at&&!t.teamsAt&&!t.infoAt;
       if(c&&empty)continue;
       const o=map.get(t.id);
       if(first===true&&o&&!empty&&JSON.stringify(o.m)!==JSON.stringify(m)){
@@ -210,7 +215,8 @@ async function cloudSync(first){
         const id='t'+Date.now().toString(36)+map.size;map.set(id,{t:Object.assign({},t,{id,at:Date.now()}),m});if(T.cur===t.id)T.cur=id;continue}
       if(!o){map.set(t.id,{t,m});continue}
       const squad=(t.teamsAt||0)>(o.t.teamsAt||0)?t:o.t,win=(t.at||0)>(o.t.at||0)?{t,m}:o;
-      map.set(t.id,{t:Object.assign({},win.t,{teams:squad.teams,teamsAt:squad.teamsAt}),m:win.m});
+      const meta=(t.infoAt||0)>(o.t.infoAt||0)?t:o.t;
+      map.set(t.id,{t:Object.assign({},win.t,{teams:squad.teams,teamsAt:squad.teamsAt,info:meta.info,infoAt:meta.infoAt,name:meta.infoAt?meta.name:win.t.name}),m:win.m});
     }
     for(const id in gone)map.delete(id);
     const before=JSON.stringify([T.list,M]);
@@ -375,7 +381,7 @@ function welcomeView(){
     <input aria-label="${L('Tournament name','টুর্নামেন্টের নাম')}" id="tn_${t.id}" data-tn="${t.id}" value="${esc(t.name)}" placeholder="${tourName(t)}" maxlength="40">
     <div class="vsline">${team(0)} <b>VS</b> ${team(1)}</div><div class="gold">${state}</div>
     <div class="acts">${btn('🏏 '+L('Open','খুলুন'),'topen:'+t.id,'main')}${btn('👥 '+L('Teams','দল'),'tteams:'+t.id,'blue')}${T.list.length>1?btn(del===t.id?L('Tap again','আবার চাপুন'):'🗑','tdel:'+t.id,'red'):''}</div></div>`}).join('');
-  return `<div class="hello">${document.querySelector('header svg')?.outerHTML||''}<div><h1>GRAMEEN <span>CRICKET</span></h1><p>গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</p></div></div>
+  return `${btn('📊 '+L('Tournament dashboard','টুর্নামেন্ট ড্যাশবোর্ড'),'tab:dash','yel')}<div class="hello">${document.querySelector('header svg')?.outerHTML||''}<div><h1>GRAMEEN <span>CRICKET</span></h1><p>গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</p></div></div>
   <div class="add"><input id="newt" maxlength="40" placeholder="${L('New tournament name','নতুন টুর্নামেন্টের নাম')}">${btn('➕ '+L('Add','যোগ'),'tadd','blue')}</div>
   <small style="text-align:center">${L('Version 8','সংস্করণ ৮')}</small><h3>🏆 ${L('My tournaments','আমার টুর্নামেন্ট')} (${T.list.length})</h3><div class="tours">${cards}</div>
   ${sync.key?`<div class="card"><div id="cnote" class="gold">${cnote}</div>${btn(L('Log out on this phone','এই ফোন থেকে লগআউট'),'logout')}</div>`
@@ -457,6 +463,7 @@ let photoFor=null;
 document.body.appendChild(chooser);
 chooser.onchange=async()=>{
   const f=chooser.files[0],[tid,pid]=photoFor||[];chooser.value='';if(!f)return;
+  if(tid==='info'){try{const id=await savePicture(f,pid);if(draft){draft[pid]=id;render()}}catch(e){amsg=L('That picture could not be opened.','ছবিটা খোলা যায়নি।');render()}return}
   try{
     const url=URL.createObjectURL(f),img=new Image();img.src=url;await img.decode();URL.revokeObjectURL(url);
     const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,128,128);
@@ -469,6 +476,90 @@ chooser.onchange=async()=>{
     pend.push(id);keepPend();touchTeams();render();flushPics();
   }catch(e){const n=document.getElementById('picnote');if(n)n.textContent=L('That picture could not be opened.','ছবিটা খোলা যায়নি।')}
 };
+/* ---- tournament dashboard (phase 1) ---- */
+/* Fill these two from the Firebase console to switch the admin login on. */
+const ADMIN={apiKey:'',uid:''};
+let auth=null,amsg='',draft=null,editId=null,panelId='';
+try{auth=JSON.parse(localStorage.getItem('gramAuth'))}catch(e){}
+const isAdmin=()=>!ADMIN.apiKey||!!(auth&&auth.uid===ADMIN.uid);
+async function adminLogin(email,password){
+  try{
+    const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+ADMIN.apiKey,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
+    const j=await r.json();if(!r.ok||j.localId!==ADMIN.uid)throw 0;
+    auth={uid:j.localId,refresh:j.refreshToken};localStorage.setItem('gramAuth',JSON.stringify(auth));amsg='';
+  }catch(e){amsg=L('Login failed. Check email, password and internet.','লগইন হয়নি। ইমেইল, পাসওয়ার্ড ও ইন্টারনেট দেখুন।')}
+  render();
+}
+const STATUS={upcoming:['Upcoming','আসন্ন'],running:['Running','চলমান'],completed:['Completed','সম্পন্ন']};
+const FORMATS={league:['League','লিগ'],group:['Group stage','গ্রুপ পর্ব'],knockout:['Knockout','নকআউট'],gk:['Group + Knockout','গ্রুপ + নকআউট'],lk:['League + Knockout','লিগ + নকআউট'],glk:['Group + League + Knockout','গ্রুপ + লিগ + নকআউট']};
+const info=t=>Object.assign({season:'',location:'',start:'',end:'',overs:10,matchFormat:'T10',format:'league',teamCount:8,rules:'',organizer:'',status:'upcoming',logo:'',banner:'',winner:''},t.info);
+const started=t=>(t.id===T.cur?M:load(t.id)).inns.length?1:0;
+function dashView(){
+  const all=T.list.map(t=>({t,i:info(t)})),n=k=>all.filter(x=>x.i.status===k).length;
+  const stat=(v,en,bn)=>`<div class="stat"><b>${v}</b><span>${L(en,bn)}</span></div>`;
+  const winners=all.filter(x=>x.i.status==='completed'&&x.i.winner).map(x=>{const w=(x.t.teams||[]).find(y=>y.id===x.i.winner);return w?`<div class="r"><span>${tourName(x.t)}</span><b class="gold">🏆 ${esc(w.name)}</b></div>`:''}).join('');
+  const login=!ADMIN.apiKey?`<div class="card"><small>${L('Admin login is not switched on yet.','অ্যাডমিন লগইন এখনো চালু হয়নি।')}</small></div>`
+    :isAdmin()?btn(L('Admin log out','অ্যাডমিন লগআউট'),'aout')
+    :`<div class="card"><h3>🔐 ${L('Admin login','অ্যাডমিন লগইন')}</h3><input id="aemail" type="email" placeholder="Email"><input id="apass" type="password" placeholder="Password">${btn(L('Log in','লগইন'),'alogin','main')}<div class="gold">${amsg}</div></div>`;
+  return `<h3>📊 ${L('Tournament dashboard','টুর্নামেন্ট ড্যাশবোর্ড')}</h3>
+  <div class="stats">${stat(all.length,'Total tournaments','মোট টুর্নামেন্ট')}${stat(n('upcoming'),'Upcoming','আসন্ন')}${stat(n('running'),'Running','চলমান')}${stat(n('completed'),'Completed','সম্পন্ন')}${stat(T.list.reduce((a,t)=>a+(t.teams||[]).length,0),'Total teams','মোট দল')}${stat(T.list.reduce((a,t)=>a+started(t),0),'Matches in progress or saved','চলতি বা সেভ করা ম্যাচ')}</div>
+  <div class="card"><h3>${L('Tournament winners','টুর্নামেন্ট চ্যাম্পিয়ন')}</h3>${winners||`<small>${L('No champion yet.','এখনো কোনো চ্যাম্পিয়ন নেই।')}</small>`}</div>
+  ${isAdmin()?btn('➕ '+L('Create tournament','নতুন টুর্নামেন্ট তৈরি'),'tnew','main'):''}
+  <div class="tours">${all.map(({t,i})=>`<div class="card tour">${i.logo?pic(i.logo,'','big'):''}<b>${tourName(t)}</b><small>${[esc(i.season),esc(i.location),L(...FORMATS[i.format])].filter(Boolean).join(' • ')}</small><span class="chip ${i.status}">${L(...STATUS[i.status])}</span>${btn(L('Manage','পরিচালনা'),'tpanel:'+t.id,'blue')}</div>`).join('')}</div>${login}`;
+}
+function panelView(){
+  const t=T.list.find(x=>x.id===panelId);if(!t)return dashView();
+  const i=info(t),row=(k,v)=>v?`<div class="r"><small>${k}</small><b>${v}</b></div>`:'';
+  return `${i.banner?`<img class="banner" alt="" data-img="${esc(i.banner)}">`:''}
+  <div class="card control">${i.logo?pic(i.logo,'','big'):''}<h3>${tourName(t)}</h3>
+  ${row(L('Status','অবস্থা'),L(...STATUS[i.status]))}${row(L('Season','সিজন'),esc(i.season))}${row(L('Location','স্থান'),esc(i.location))}${row(L('Start','শুরু'),esc(i.start))}${row(L('End','শেষ'),esc(i.end))}${row(L('Overs','ওভার'),+i.overs)}${row(L('Match format','ম্যাচ ফরম্যাট'),esc(i.matchFormat))}${row(L('Tournament format','টুর্নামেন্ট ফরম্যাট'),L(...FORMATS[i.format]))}${row(L('Number of teams','দলের সংখ্যা'),+i.teamCount)}${row(L('Teams added','যোগ করা দল'),(t.teams||[]).length)}${row(L('Organizer','আয়োজক'),esc(i.organizer))}
+  ${i.rules?`<small>${L('Rules','নিয়ম')}</small><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(i.rules)}</div>`:''}</div>
+  <div class="g g2">${btn('👥 '+L('Teams','দল'),'tteams:'+t.id,'blue')}${btn('🏏 '+L('Scoring','স্কোরিং'),'topen:'+t.id,'main')}${isAdmin()?btn('✏️ '+L('Edit','সম্পাদনা'),'tedit:'+t.id,'purple'):''}${btn('← '+L('Dashboard','ড্যাশবোর্ড'),'tab:dash')}</div>
+  ${isAdmin()&&T.list.length>1?btn(del===t.id?L('Tap again to delete','মুছতে আবার চাপুন'):'🗑 '+L('Delete tournament','টুর্নামেন্ট মুছুন'),'tdel:'+t.id,'red'):''}`;
+}
+function formView(){
+  if(!draft)return dashView();
+  const f=(k,en,bn,type='text',more='')=>`<label>${L(en,bn)}<input id="f_${k}" data-f="${k}" type="${type}" ${more} value="${esc(draft[k])}"></label>`;
+  const sel=(k,en,bn,map)=>`<label>${L(en,bn)}<select id="f_${k}" data-f="${k}">${Object.entries(map).map(([v,x])=>`<option value="${v}" ${draft[k]===v?'selected':''}>${L(...x)}</option>`).join('')}</select></label>`;
+  const t=T.list.find(x=>x.id===editId);
+  return `<div class="card control"><h3>${editId===null?L('Create tournament','নতুন টুর্নামেন্ট'):L('Edit tournament','টুর্নামেন্ট সম্পাদনা')}</h3>
+  ${f('name','Tournament name *','টুর্নামেন্টের নাম *','text','maxlength="40"')}
+  <div class="g g2"><button data-a="tpic:logo">${draft.logo?pic(draft.logo,'','big'):'🛡️'}<br>${L('Logo','লোগো')}</button><button data-a="tpic:banner">${draft.banner?`<img class="banner" alt="" data-img="${esc(draft.banner)}">`:'🖼️'}<br>${L('Banner','ব্যানার')}</button></div>
+  ${f('season','Season','সিজন')}${f('location','Location','স্থান')}${f('start','Start date','শুরুর তারিখ','date')}${f('end','End date','শেষের তারিখ','date')}
+  ${f('overs','Match overs','ম্যাচের ওভার','number','min="1" max="50"')}
+  ${sel('matchFormat','Match format','ম্যাচ ফরম্যাট',Object.fromEntries(['T6','T8','T10','T12','T16','T20','Custom'].map(x=>[x,[x,x]])))}
+  ${sel('format','Tournament format','টুর্নামেন্ট ফরম্যাট',FORMATS)}
+  ${f('teamCount','Number of teams','দলের সংখ্যা','number','min="2" max="64"')}
+  <label>${L('Tournament rules','টুর্নামেন্টের নিয়ম')}<textarea id="f_rules" data-f="rules" rows="4" maxlength="3000">${esc(draft.rules)}</textarea></label>
+  ${f('organizer','Organizer name','আয়োজকের নাম')}${sel('status','Status','অবস্থা',STATUS)}
+  ${t&&draft.status==='completed'?sel('winner','Champion','চ্যাম্পিয়ন',Object.assign({'':['—','—']},Object.fromEntries((t.teams||[]).map(x=>[x.id,[esc(x.name),esc(x.name)]])))):''}
+  <div id="picnote" class="gold">${amsg}</div>
+  <div class="g g2">${btn(L('Save','সেভ করুন'),'tsave','main')}${btn(L('Cancel','বাতিল'),'tab:dash')}</div></div>`;
+}
+function saveTournament(){
+  if(!isAdmin()||!draft)return;
+  const name=draft.name.trim(),fail=m=>{amsg=m;render()};
+  if(!name)return fail(L('Enter the tournament name.','টুর্নামেন্টের নাম দিন।'));
+  if(draft.start&&draft.end&&draft.end<draft.start)return fail(L('End date is before the start date.','শেষের তারিখ শুরুর আগে হয়ে গেছে।'));
+  const {name:_,...data}=draft;
+  data.overs=Math.min(50,Math.max(1,parseInt(data.overs)||10));data.teamCount=Math.min(64,Math.max(2,parseInt(data.teamCount)||2));
+  let id=editId;
+  if(id===null){id='t'+newCode();T.list.push({id,name,code:newCode(),at:Date.now()})}
+  const t=T.list.find(x=>x.id===id);if(!t)return;
+  t.name=name;t.info=data;t.infoAt=Date.now();
+  /* new overs apply to a match that has not started yet */
+  const m=id===T.cur?M:load(id);
+  if(!m.inns.length){m.cfg.overs=data.overs;localStorage.setItem(mkey(id),JSON.stringify(m));t.at=Date.now()}
+  saveT();amsg='';draft=null;panelId=id;tab='panel';render();scrollTo(0,0);
+}
+async function savePicture(f,kind){
+  const url=URL.createObjectURL(f),img=new Image();img.src=url;await img.decode();URL.revokeObjectURL(url);
+  const W=kind==='banner'?480:128,H=kind==='banner'?180:128,c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
+  const k=(kind==='banner'?Math.max:Math.min)(W/img.width,H/img.height),w=img.width*k,h=img.height*k;g.drawImage(img,(W-w)/2,(H-h)/2,w,h);
+  const data=c.toDataURL('image/jpeg',.75),id='i'+newCode()+newCode();
+  imgMem[id]=data;await idbDo('readwrite',o=>o.put(data,id));pend.push(id);keepPend();flushPics();return id;
+}
 function setupView(){
   const c=M.cfg,num=(k,t,min,max)=>`<label>${t}<input type="number" id="c_${k}" data-c="${k}" min="${min}" max="${max}" value="${c[k]}"></label>`;
   return `<div class="card"><details><summary>✏️ ${L('Type names without photos','ছবি ছাড়া শুধু নাম লিখুন')}</summary>${[0,1].map(t=>`<label>${L('Team '+(t+1)+' name','দল '+(t+1)+' এর নাম')}<input id="n${t}" data-n="${t}" value="${esc(c.names[t])}" placeholder="${teamDef(t)}"></label><label>${L('Players (one per line)','খেলোয়াড় (প্রতি লাইনে একজন)')}<textarea id="q${t}" data-q="${t}" rows="6" placeholder="${L('Player names','খেলোয়াড়ের নাম')}">${esc(c.squads[t])}</textarea></label>`).join('')}</details>
@@ -479,18 +570,26 @@ function setupView(){
 }
 function render(){
   queueMicrotask(hydrate);
-  document.getElementById('strip').hidden=tab==='teams';
+  document.getElementById('strip').hidden=['teams','dash','panel','tform'].includes(tab);
   document.body.classList.toggle('welcome',tab==='welcome');
   paintStatus();
   document.getElementById('lang').textContent=L('বাংলা','English');
   document.getElementById('strip').innerHTML=renderStrip();
-  document.getElementById('tabs').innerHTML=[['welcome','🏠 '+L('Home','হোম')],['score','🏏 '+L('Scoring','স্কোরিং')],['card','📋 '+L('Scorecard','স্কোরকার্ড')],['teams','👥 '+L('Teams','দল')],['setup','⚙️ '+L('Match setup','ম্যাচ সেটআপ')]].map(([k,t])=>btn(t,'tab:'+k,tab===k?'sel':'')).join('')+`<a href="camera.html?db=${encodeURIComponent(sync.db)}&code=${encodeURIComponent(sync.code)}">🎥 ${L('Camera','ক্যামেরা')}</a><div class="cup"><i>🏆</i><b>GRAMEEN CRICKET</b><span>Play • Live • Enjoy</span></div>`;
-  document.getElementById('view').innerHTML=tab==='welcome'?welcomeView():tab==='score'?scoreView():tab==='card'?cardView():tab==='teams'?teamsView():teamPick()+setupView()+syncView();
+  document.getElementById('tabs').innerHTML=[['welcome','🏠 '+L('Home','হোম')],['score','🏏 '+L('Scoring','স্কোরিং')],['card','📋 '+L('Scorecard','স্কোরকার্ড')],['teams','👥 '+L('Teams','দল')],['dash','📊 '+L('Dashboard','ড্যাশবোর্ড')],['setup','⚙️ '+L('Match setup','ম্যাচ সেটআপ')]].map(([k,t])=>btn(t,'tab:'+k,tab===k?'sel':'')).join('')+`<a href="camera.html?db=${encodeURIComponent(sync.db)}&code=${encodeURIComponent(sync.code)}">🎥 ${L('Camera','ক্যামেরা')}</a><div class="cup"><i>🏆</i><b>GRAMEEN CRICKET</b><span>Play • Live • Enjoy</span></div>`;
+  document.getElementById('view').innerHTML=tab==='welcome'?welcomeView():tab==='score'?scoreView():tab==='card'?cardView():tab==='teams'?teamsView():tab==='dash'?dashView():tab==='panel'?panelView():tab==='tform'?formView():teamPick()+setupView()+syncView();
 }
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
 document.addEventListener('click',ev=>{
   const el=ev.target.closest('[data-a]');if(!el)return;
   const [a,x,y]=el.dataset.a.split(':'),I=inn();
+  if(a==='alogin'){adminLogin(val('aemail').trim(),val('apass'));return}
+  if(a==='aout'){auth=null;localStorage.removeItem('gramAuth');render();return}
+  if(a==='tnew'){if(!isAdmin())return;editId=null;amsg='';draft=Object.assign(info({}),{name:''});tab='tform';render();scrollTo(0,0);return}
+  if(a==='tedit'){const t=T.list.find(v=>v.id===(x||''));if(!t||!isAdmin())return;editId=t.id;amsg='';draft=Object.assign(info(t),{name:t.name});tab='tform';render();scrollTo(0,0);return}
+  if(a==='tpanel'){panelId=x||'';del=null;tab='panel';render();scrollTo(0,0);return}
+  if(a==='tpic'){photoFor=['info',x];chooser.click();return}
+  if(a==='tsave'){saveTournament();return}
+  if(a==='tdel'&&!isAdmin())return;
   if(a==='teamadd'){const n=val('newteam').trim();if(!n){document.getElementById('newteam').focus();return}
     const id='g'+newCode();tour().teams=[...teams(),{id,name:n,logo:'',players:[]}];teamOpen=id;touchTeams();render();return}
   if(a==='teamopen'){teamOpen=teamOpen===x?'':x;del=null;render();return}
@@ -547,10 +646,11 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',ev=>{
   const e=ev.target,d=e.dataset,c=M.cfg;
+  if(d.f){if(draft){draft[d.f]=e.value;if(d.f==='status')render()}return}
   if(d.team){const t=teams().find(v=>v.id===d.team);if(t&&e.value.trim()){t.name=e.value.trim();touchTeams()}return}
   if(d.player){const [tid,pid]=d.player.split(':'),t=teams().find(v=>v.id===tid),p=t&&t.players.find(v=>v.id===pid);if(p&&e.value.trim()){p.name=e.value.trim();touchTeams()}return}
   if(d.pickteam!==undefined){useTeam(+d.pickteam,e.value);save();render();return}
-  if(d.tn!==undefined){const t=T.list.find(x=>x.id===d.tn);if(t){t.name=e.value.trim();t.at=Date.now();saveT()}return}
+  if(d.tn!==undefined){const t=T.list.find(x=>x.id===d.tn);if(t){t.name=e.value.trim();t.at=Date.now();if(t.infoAt)t.infoAt=t.at;saveT()}return}
   if(d.who){if(e.value!=='')choose(d.who,+e.value);return}
   if(d.sync){sync[d.sync]=d.sync==='code'?e.value.replace(/[^a-z0-9]/gi,''):e.value.trim();if(d.sync==='code'){tour().code=sync.code;tour().at=Date.now();saveT()}keep();push();render();return}
   if(e.id==='how'){form.how=e.value;render();return}
