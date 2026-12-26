@@ -169,38 +169,63 @@ const newCode=()=>'m'+Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>(
 const tour=()=>T.list.find(t=>t.id===T.cur)||T.list[0];
 const tourName=t=>esc(t.name||L('Tournament ','টুর্নামেন্ট ')+(T.list.indexOf(t)+1));
 const load=id=>{try{const x=JSON.parse(localStorage.getItem(mkey(id)));if(x&&x.cfg)return x}catch(e){}return fresh()};
-const saveT=()=>{try{localStorage.setItem(TK,JSON.stringify(T))}catch(e){}backupSoon()};
-/* online copy of every tournament, kept under a secret code in the same database */
-var btimer,bnote='';
-if(!sync.backup){sync.backup='bk'+newCode()+newCode();keep()}
+const saveT=()=>{try{localStorage.setItem(TK,JSON.stringify(T))}catch(e){}cloudSoon()};
+/* every tournament is kept online under a key made from the owner's password */
+var ctimer,cnote='',cbusy=false,cagain=false;
+if(!sync.db){sync.db='https://grameen-cricket-default-rtdb.asia-southeast1.firebasedatabase.app';keep()}
 try{navigator.storage.persist()}catch(e){}
 const baseUrl=()=>{const m=sync.db.match(/console\.firebase\.google\.com\/.*\/database\/([a-z0-9-]+)/i);return m?'https://'+m[1]+'.asia-southeast1.firebasedatabase.app':sync.db.replace(/\/+$/,'')};
-const showB=()=>{const e=document.getElementById('bnote');if(e)e.textContent=bnote};
-function backupSoon(){clearTimeout(btimer);btimer=setTimeout(backupNow,1500)}
-async function backupNow(){
-  if(!sync.db)return;
+const showC=()=>{const e=document.getElementById('cnote');if(e)e.textContent=cnote};
+function cloudSoon(){clearTimeout(ctimer);ctimer=setTimeout(cloudSync,1200)}
+async function cloudSync(first){
+  if(!sync.key||!sync.db)return;
+  if(cbusy){cagain=true;return}
+  cbusy=true;const key=sync.key;
   try{
-    const data=JSON.stringify({T,m:Object.fromEntries(T.list.map(t=>[t.id||'_',load(t.id)]))});
-    const r=await fetch(baseUrl()+'/live/'+sync.backup+'.json',{method:'PUT',body:JSON.stringify({data})});
-    if(!r.ok)throw 0;
-    bnote=L('✓ Saved online at ','✓ অনলাইনে সেভ হয়েছে ')+new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
-  }catch(e){bnote=L('✗ Not saved online. Check the internet and Firebase URL','✗ অনলাইনে সেভ হয়নি। ইন্টারনেট ও Firebase ঠিকানা দেখুন')}
-  showB();
+    const url=baseUrl()+'/live/'+key+'.json';
+    const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw 0;
+    const j=await r.json(),c=j&&j.data?JSON.parse(j.data):null;
+    if(sync.key!==key)throw 0;
+    const gone=Object.assign({},c&&c.T.gone,T.gone),map=new Map();
+    if(c)for(const t of c.T.list)map.set(t.id,{t,m:c.m[t.id||'_']});
+    for(const t of T.list){
+      const m=load(t.id),empty=!t.name&&!m.inns.length&&!t.at;
+      if(c&&empty)continue;
+      const o=map.get(t.id);
+      if(first===true&&o&&!empty&&JSON.stringify(o.m)!==JSON.stringify(m)){
+        /* this phone already had a different match in the same slot: keep both */
+        const id='t'+Date.now().toString(36)+map.size;map.set(id,{t:Object.assign({},t,{id,at:Date.now()}),m});if(T.cur===t.id)T.cur=id;continue}
+      if(!o||(t.at||0)>(o.t.at||0))map.set(t.id,{t,m});
+    }
+    for(const id in gone)map.delete(id);
+    const before=JSON.stringify([T.list,M]);
+    if(map.size){T.list=[...map.values()].map(x=>x.t);for(const [id,x] of map)localStorage.setItem(mkey(id),JSON.stringify(x.m))}
+    T.gone=gone;
+    if(!T.list.some(t=>t.id===T.cur))T.cur=T.list[0].id;
+    const next=load(T.cur);
+    if(JSON.stringify(next)!==JSON.stringify(M)){M=next;hist=[];sheet=null}
+    sync.code=tour().code;keep();localStorage.setItem(TK,JSON.stringify(T));
+    const data=JSON.stringify({T:{list:T.list,gone},m:Object.fromEntries(T.list.map(t=>[t.id||'_',load(t.id)]))});
+    if(!c||data!==j.data){const w=await fetch(url,{method:'PUT',body:JSON.stringify({data})});if(!w.ok)throw 0}
+    cnote=first===true&&!c?L('✓ New password saved. If you expected old data, check the spelling.','✓ নতুন পাসওয়ার্ডে সেভ হলো। আগের তথ্য আশা করলে বানান মিলিয়ে দেখুন।'):L('✓ Saved online. Same data on every phone with your password.','✓ অনলাইনে সেভ আছে। পাসওয়ার্ড দিলে সব ফোনে একই তথ্য পাবেন।');
+    const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName);
+    if(before!==JSON.stringify([T.list,M])&&!typing)render();
+  }catch(e){cnote=L('✗ No connection. Saved on this phone, will upload later.','✗ সংযোগ নেই। এই ফোনে সেভ আছে, পরে অনলাইনে যাবে।')}
+  cbusy=false;showC();
+  if(cagain){cagain=false;cloudSoon()}
 }
-addEventListener('online',backupSoon);
-async function restore(code){
-  try{
-    const r=await fetch(baseUrl()+'/live/'+code+'.json');if(!r.ok)throw 0;
-    const x=JSON.parse((await r.json()).data);
-    if(!x.T.list.length)throw 0;
-    for(const t of x.T.list)localStorage.setItem(mkey(t.id),JSON.stringify(x.m[t.id||'_']));
-    T=x.T;M=load(tour().id);T.cur=tour().id;sync.code=tour().code;sync.backup=code;hist=[];keep();saveT();
-    bnote=L('✓ Restored','✓ ফিরিয়ে আনা হয়েছে');
-  }catch(e){bnote=L('✗ Nothing found. Check the URL, backup code and internet','✗ কিছু পাওয়া যায়নি। ঠিকানা, ব্যাকআপ কোড ও ইন্টারনেট দেখুন')}
-  render();
+async function login(pw){
+  pw=pw.trim();
+  if(pw.length<8){cnote=L('Use at least 8 letters or numbers','কমপক্ষে ৮টি অক্ষর বা সংখ্যা দিন');showC();return}
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('grameen:'+pw));
+  sync.key='u'+Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('').slice(0,40);keep();
+  cnote=L('Loading…','আনা হচ্ছে…');render();await cloudSync(true);render();
 }
-T.cur=tour().id;M=load(T.cur);sync.code=tour().code;saveT();
-const save=()=>{try{localStorage.setItem(mkey(T.cur),JSON.stringify(M))}catch(e){}push();backupSoon()};
+addEventListener('online',cloudSoon);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudSoon()});
+setInterval(()=>{if(!document.hidden)cloudSync()},10000);
+T.cur=tour().id;M=load(T.cur);sync.code=tour().code;try{localStorage.setItem(TK,JSON.stringify(T))}catch(e){}
+const save=()=>{try{const s=JSON.stringify(M);if(JSON.stringify(load(T.cur))!==s){localStorage.setItem(mkey(T.cur),s);tour().at=Date.now();saveT()}}catch(e){}push()};
 function openTour(id){
   if(id===T.cur)return;
   T.cur=id;M=load(id);hist=[];sheet=null;netOk=false;net='';sync.code=tour().code;keep();saveT();
@@ -337,7 +362,8 @@ function welcomeView(){
   return `<div class="hello">${document.querySelector('header svg')?.outerHTML||''}<div><h1>GRAMEEN <span>CRICKET</span></h1><p>গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</p></div></div>
   <div class="add"><input id="newt" maxlength="40" placeholder="${L('New tournament name','নতুন টুর্নামেন্টের নাম')}">${btn('➕ '+L('Add','যোগ'),'tadd','blue')}</div>
   <h3>🏆 ${L('My tournaments','আমার টুর্নামেন্ট')} (${T.list.length})</h3><div class="tours">${cards}</div>
-  <small style="text-align:center">✓ ${L('Saved on this phone automatically','এই ফোনে নিজে থেকেই সেভ হয়')}</small>`;
+  ${sync.key?`<div class="card"><div id="cnote" class="gold">${cnote}</div>${btn(L('Log out on this phone','এই ফোন থেকে লগআউট'),'logout')}</div>`
+  :`<div class="card control"><b>🔐 ${L('Get the same data on any phone','যেকোনো ফোনে একই তথ্য পান')}</b><input id="pw" autocomplete="off" autocapitalize="off" placeholder="${L('Your secret password (8+)','আপনার গোপন পাসওয়ার্ড (৮+)')}">${btn(L('Save / open my data','সেভ করুন / আমার তথ্য আনুন'),'login','main')}<div id="cnote" class="gold">${cnote}</div></div>`}`;
 }
 function cardView(){
   if(!M.inns.length)return '<div class="card">'+L('The full scorecard appears here once the match starts.','ম্যাচ শুরু হলে এখানে পুরো স্কোরকার্ড দেখা যাবে।')+'</div>';
@@ -353,13 +379,6 @@ const syncView=()=>`<div class="card"><h3>${L('Live score connection','লাই
 <small id="net">${net}</small>
 <a href="camera.html?db=${encodeURIComponent(sync.db)}&code=${encodeURIComponent(sync.code)}" style="color:inherit">${L('Open camera control page','ক্যামেরা কন্ট্রোল পেজ খুলুন')}</a>
 <small>${L('Copy that page address to the main phone. Do not share the code or URL with others.','মূল ফোনে ব্যবহারের জন্য এই পেজের ঠিকানা কপি করে পাঠান। কোড ও ঠিকানা অন্য কাউকে দেবেন না।')}</small></div>`;
-const backupView=()=>`<details class="card" ${arm==='restore'?'open':''}><summary>💾 ${L('Backup (optional)','ব্যাকআপ (ইচ্ছা হলে)')}</summary>
-  <div id="bnote" class="gold">${sync.db?bnote:L('Off. Add your Firebase URL to turn it on.','বন্ধ। চালু করতে Firebase URL দিন।')}</div>
-  <label>Firebase Database URL<input id="hdb" data-sync="db" value="${esc(sync.db)}" placeholder="https://....firebasedatabase.app"></label>
-  <label>${L('Your backup code (write it down, keep it secret)','আপনার ব্যাকআপ কোড (লিখে রাখুন, গোপন রাখুন)')}<input id="bcode" readonly value="${esc(sync.backup)}"></label>
-  ${btn('📄 '+L('Copy URL and code','ঠিকানা ও কোড কপি করুন'),'bcopy')}
-  <label>${L('Restore: paste an old backup code','ফিরিয়ে আনতে: আগের ব্যাকআপ কোড দিন')}<input id="rcode" autocomplete="off"></label>
-  ${btn(arm==='restore'?L('Tap again: this phone\'s list will be replaced','আবার চাপুন: এই ফোনের তালিকা বদলে যাবে'):'⬇ '+L('Restore','ফিরিয়ে আনুন'),'brestore',arm==='restore'?'red':'blue')}</details>`;
 function setupView(){
   const c=M.cfg,num=(k,t,min,max)=>`<label>${t}<input type="number" id="c_${k}" data-c="${k}" min="${min}" max="${max}" value="${c[k]}"></label>`;
   return `<div class="card">${[0,1].map(t=>`<label>${L('Team '+(t+1)+' name','দল '+(t+1)+' এর নাম')}<input id="n${t}" data-n="${t}" value="${esc(c.names[t])}" placeholder="${teamDef(t)}"></label><label>${L('Players (one per line)','খেলোয়াড় (প্রতি লাইনে একজন)')}<textarea id="q${t}" data-q="${t}" rows="6" placeholder="${L('Player names','খেলোয়াড়ের নাম')}">${esc(c.squads[t])}</textarea></label>`).join('')}
@@ -374,23 +393,21 @@ function render(){
   document.getElementById('lang').textContent=L('বাংলা','English');
   document.getElementById('strip').innerHTML=renderStrip();
   document.getElementById('tabs').innerHTML=[['welcome','🏠 '+L('Home','হোম')],['score','🏏 '+L('Scoring','স্কোরিং')],['card','📋 '+L('Scorecard','স্কোরকার্ড')],['setup','⚙️ '+L('Match setup','ম্যাচ সেটআপ')]].map(([k,t])=>btn(t,'tab:'+k,tab===k?'sel':'')).join('')+`<a href="camera.html?db=${encodeURIComponent(sync.db)}&code=${encodeURIComponent(sync.code)}">🎥 ${L('Camera','ক্যামেরা')}</a><div class="cup"><i>🏆</i><b>GRAMEEN CRICKET</b><span>Play • Live • Enjoy</span></div>`;
-  document.getElementById('view').innerHTML=tab==='welcome'?welcomeView():tab==='score'?scoreView():tab==='card'?cardView():setupView()+syncView()+backupView();
+  document.getElementById('view').innerHTML=tab==='welcome'?welcomeView():tab==='score'?scoreView():tab==='card'?cardView():setupView()+syncView();
 }
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
 document.addEventListener('click',ev=>{
   const el=ev.target.closest('[data-a]');if(!el)return;
   const [a,x,y]=el.dataset.a.split(':'),I=inn();
-  if(a==='bcopy'){const e=document.getElementById('bcode');navigator.clipboard.writeText('URL: '+sync.db+'\nBackup code: '+sync.backup).then(()=>{bnote=L('Copied. Keep it somewhere safe.','কপি হয়েছে। নিরাপদ জায়গায় রাখুন।');showB()}).catch(()=>e.select());return}
-  if(a==='brestore'){const c=val('rcode').replace(/[^a-z0-9]/gi,'');if(c.length<10||!sync.db){bnote=L('Add the Firebase URL and the backup code first','আগে Firebase URL ও ব্যাকআপ কোড দিন');showB();return}
-    if(arm!=='restore'){arm='restore';render();document.getElementById('rcode').value=c;return}
-    arm=false;restore(c);return}
+  if(a==='login'){login(val('pw'));return}
+  if(a==='logout'){delete sync.key;keep();cnote='';render();return}
   if(a!=='end'&&a!=='new')arm=false;
   if(a!=='tdel')del=null;
   if(a==='tadd'){const n=val('newt').trim();if(!n){document.getElementById('newt').focus();return}
-    const id='t'+Date.now().toString(36);T.list.push({id,name:n,code:newCode()});saveT();openTour(id);push();tab='setup';render();return}
+    const id='t'+Date.now().toString(36);T.list.push({id,name:n,code:newCode(),at:Date.now()});saveT();openTour(id);push();tab='setup';render();return}
   if(a==='topen'){openTour(x||'');tab='score';push();render();return}
   if(a==='tdel'){const id=x||'';if(del!==id){del=id;render();return}
-    del=null;T.list=T.list.filter(t=>t.id!==id);try{localStorage.removeItem(mkey(id))}catch(e){}
+    del=null;T.list=T.list.filter(t=>t.id!==id);(T.gone=T.gone||{})[id]=Date.now();try{localStorage.removeItem(mkey(id))}catch(e){}
     if(T.cur===id){T.cur='?';openTour(T.list[0].id)}saveT();render();return}
   if(a==='lang'){lang=L('bn','en');try{localStorage.setItem('gramLang',lang)}catch(e){}}
   else if(a==='tab'){tab=x;sheet=null}
@@ -428,9 +445,9 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',ev=>{
   const e=ev.target,d=e.dataset,c=M.cfg;
-  if(d.tn!==undefined){const t=T.list.find(x=>x.id===d.tn);if(t){t.name=e.value.trim();saveT()}return}
+  if(d.tn!==undefined){const t=T.list.find(x=>x.id===d.tn);if(t){t.name=e.value.trim();t.at=Date.now();saveT()}return}
   if(d.who){if(e.value!=='')choose(d.who,+e.value);return}
-  if(d.sync){sync[d.sync]=d.sync==='code'?e.value.replace(/[^a-z0-9]/gi,''):e.value.trim();if(d.sync==='code'){tour().code=sync.code;saveT()}keep();push();backupSoon();render();return}
+  if(d.sync){sync[d.sync]=d.sync==='code'?e.value.replace(/[^a-z0-9]/gi,''):e.value.trim();if(d.sync==='code'){tour().code=sync.code;tour().at=Date.now();saveT()}keep();push();render();return}
   if(e.id==='how'){form.how=e.value;render();return}
   if(d.n!==undefined)c.names[d.n]=e.value.trim();
   else if(d.q!==undefined)c.squads[d.q]=e.value;
@@ -440,6 +457,6 @@ document.addEventListener('change',ev=>{
   else return;
   save();document.getElementById('strip').innerHTML=renderStrip();
 });
-render();push();backupSoon();
+render();if(sync.key)cloudSync().then(push);else push();
 </script>
 </body></html>
