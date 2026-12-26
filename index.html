@@ -183,6 +183,10 @@ body.welcome header>:not(#lang){display:none}
 #back[hidden]{display:none}
 input[data-tn]{touch-action:manipulation}
 input[data-tn][readonly]{border-color:transparent;background:transparent;cursor:pointer}
+.pvbox{width:100%;aspect-ratio:16/9;border-radius:8px}
+#pv{position:relative;width:100%;height:100%;background:linear-gradient(#5b86b8 0 28%,#2f5d34 28% 36%,#4a9a46 36%);cursor:pointer}
+#pv.full{position:fixed;z-index:50;top:50%;left:50%;width:min(100vh,177.7vw);height:min(100vw,56.25vh);transform:translate(-50%,-50%) rotate(90deg)}
+@media(orientation:landscape){#pv.full{width:min(100vw,177.7vh);height:min(100vh,56.25vw);transform:translate(-50%,-50%)}}
 </style>
 </head><body>
 <header><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="none" stroke="#3fe02c" stroke-width="4"/><path d="M19 45 40 16l6 4-21 29z" fill="#fff"/><circle cx="19" cy="22" r="7" fill="#e3141c"/></svg><div class="brand">GRAMEEN<span>CRICKET</span></div><div class="slogan">গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</div><div id="status"></div><button id="lang" data-a="lang"></button></header>
@@ -194,6 +198,7 @@ input[data-tn][readonly]{border-color:transparent;background:transparent;cursor:
 </main>
 </div>
 <script src="tourney.js?v=10"></script>
+<script src="board.js?v=1"></script>
 <script>
 const KEY='gramCricket1';
 let lang='en';
@@ -208,14 +213,41 @@ try{Object.assign(sync,JSON.parse(localStorage.getItem(SK))||{})}catch(e){}
 if(!sync.code)sync.code='m'+Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>(x%36).toString(36)).join('');
 const keep=()=>{try{localStorage.setItem(SK,JSON.stringify(sync))}catch(e){}};keep();
 const plain=t=>String(t).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&');
+/* How the scoreboard looks on the video; set on the scoring phone and sent with the score. */
+let board={show:true,anim:true,pos:'bottom',size:'medium',compact:false},pvBig=false;
+try{Object.assign(board,JSON.parse(localStorage.getItem('gramBoard'))||{})}catch(e){}
+function setBoard(k,v){board[k]=v;try{localStorage.setItem('gramBoard',JSON.stringify(board))}catch(e){}push();render()}
+function boardData(){
+  const I=inn(),t=target();
+  const man=i=>i===null?null:{n:plain(pname(I.bat,i)),r:I.bats[i]?I.bats[i].r:0,b:I.bats[i]?I.bats[i].b:0};
+  const bat=I?I.bat:M.cfg.first,xb=matchTeam(1-bat);
+  const bw=I?(I.bw!==null?I.bw:I.last):null,B=bw===null?null:I.bowl[bw],legal=I?I.legal:0;
+  return {bat:plain(tname(bat)),bowl:plain(tname(1-bat)),bl:xb&&xb.logo||'',runs:I?I.runs:0,wk:I?I.wk:0,ov:ov(legal),max:M.cfg.overs,
+    s:I?man(I.s):null,ns:I?man(I.n):null,bw:bw===null?null:{n:plain(pname(1-bat,bw)),f:B?ov(B.b)+'-'+B.m+'-'+B.r+'-'+B.w:'0.0-0-0-0'},
+    balls:I?(I.l6||I.over.slice(-6)):[],n:I?I.seq||0:0,
+    target:I&&t?t:0,need:I&&t?Math.max(0,t-I.runs):0,left:M.cfg.overs*6-legal,rr:legal?(I.runs*6/legal).toFixed(2):'0.00',
+    note:plain(!I?tossLine():M.paused?L('Match paused','খেলা বিরতি'):result()||(I.fh?L('Free hit','ফ্রি হিট'):'')),
+    T:{overs:L('Overs','ওভার'),target:L('Target','টার্গেট'),need:L('Need','দরকার'),from:L('runs from','রান,'),balls:L('balls','বলে'),rr:L('Run rate','রান রেট')}};
+}
+function boardCard(){
+  const sw=(k,en,bn)=>`<button data-a="ovt:${k}" class="${board[k]?'sel':''}" aria-pressed="${board[k]}">${L(en,bn)}: ${board[k]?L('On','চালু'):L('Off','বন্ধ')}</button>`;
+  const sel=(k,en,bn,opts)=>`<label>${L(en,bn)}<select id="ov_${k}" data-ov="${k}">${opts.map(([v,a,b])=>`<option value="${v}" ${board[k]===v?'selected':''}>${L(a,b)}</option>`).join('')}</select></label>`;
+  return `<div class="card"><h3>📺 ${L('Video scoreboard','ভিডিও স্কোরবোর্ড')}</h3>
+  <div class="g g3">${sw('show','Scoreboard','স্কোরবোর্ড')}${sw('anim','Animation','অ্যানিমেশন')}${sw('compact','Compact','কমপ্যাক্ট')}</div>
+  <div class="g g2">${sel('pos','Position','জায়গা',[['bottom','Bottom','নিচে'],['top','Top','উপরে']])}${sel('size','Size','মাপ',[['small','Small','ছোট'],['medium','Medium','মাঝারি'],['large','Large','বড়']])}</div>
+  <small>${L('Preview (tap to enlarge)','প্রিভিউ (বড় করতে চাপ দিন)')}</small>
+  <div class="pvbox"><div id="pv" data-a="ovbig" class="${pvBig?'full':''}"></div></div></div>`;
+}
+const drawPreview=()=>{const e=document.getElementById('pv');if(e)Board.draw(e,{...summary(),ui:board},baseUrl())};
 function summary(){
   const I=inn();
   const toss=plain(tossLine()),big=M.showToss&&curToss()?toss:'',vs=plain(tname(0)+'  vs  '+tname(1));
-  if(!I)return {big,vs,toss,title:plain(tname(0)+' '+L('vs','বনাম')+' '+tname(1)),score:'',batters:'',bowler:'',info:L(M.cfg.overs+' over match',M.cfg.overs+' ওভারের ম্যাচ'),balls:''};
+  const extra={ui:board,o:boardData()};
+  if(!I)return {...extra,big,vs,toss,title:plain(tname(0)+' '+L('vs','বনাম')+' '+tname(1)),score:'',batters:'',bowler:'',info:L(M.cfg.overs+' over match',M.cfg.overs+' ওভারের ম্যাচ'),balls:''};
   const p=(i,star)=>i===null?'':pname(I.bat,i)+star+' '+(I.bats[i]?I.bats[i].r:0)+'('+(I.bats[i]?I.bats[i].b:0)+')';
   const bw=I.bw!==null?I.bw:I.last,B=I.bowl[bw],t=target();
   const xt=matchTeam(I.bat);
-  return {big,vs,toss,bowl:plain(tname(1-I.bat)),logo:xt&&xt.logo||'',photo:I.s===null?'':photoId(I.bat,I.s),title:plain(tname(I.bat)),score:I.runs+'/'+I.wk+' ('+ov(I.legal)+'/'+M.cfg.overs+')',
+  return {...extra,big,vs,toss,bowl:plain(tname(1-I.bat)),logo:xt&&xt.logo||'',photo:I.s===null?'':photoId(I.bat,I.s),title:plain(tname(I.bat)),score:I.runs+'/'+I.wk+' ('+ov(I.legal)+'/'+M.cfg.overs+')',
     batters:plain([p(I.s,'*'),p(I.n,'')].filter(Boolean).join('   ')),
     bowler:plain(B?pname(1-I.bat,bw)+' '+B.w+'/'+B.r:''),
     info:plain(M.paused?L('Match paused','খেলা বিরতি'):result()||(t?L('Need '+Math.max(0,t-I.runs)+' runs from '+(M.cfg.overs*6-I.legal)+' balls','জিততে '+(M.cfg.overs*6-I.legal)+' বলে '+Math.max(0,t-I.runs)+' রান'):I.fh?L('Free hit','ফ্রি হিট'):'')),
@@ -395,6 +427,7 @@ function deliver(d){
   if(d.type==='nb'&&M.cfg.freeHit)I.fh=true;
   if(d.w){out(I,d.w);label+=' W'}
   I.over.push(label);
+  I.l6=[...(I.l6||[]),label].slice(-6);I.seq=(I.seq||0)+1;
   if(d.type==='ok'&&I.legal%6===0){
     if(I.overBy.length===1&&I.overR===0)bw.m++;
     swap(I);I.last=I.bw;I.bw=null;I.newOver=true;
@@ -491,7 +524,7 @@ function scoreView(){
     ${!sheet&&ready?btn(L('Change bowler (injury)','বোলার বদল (চোট)'),'chg'):''}`;
   }
   const early=!I||!bowled()||M.showToss;
-  return `${early?tossCard():''}<div class="card control"><h3>✏️ ${L('Score control','স্কোর কন্ট্রোল')}</h3>${body}</div>${early?'':tossCard()}${manage()}
+  return `${early?tossCard():''}<div class="card control"><h3>✏️ ${L('Score control','স্কোর কন্ট্রোল')}</h3>${body}</div>${early?'':tossCard()}${manage()}${boardCard()}
   <div class="card"><h3>📶 ${L('Live status','লাইভ অবস্থা')}</h3><div id="net">${sync.db?net:L('Not connected. Add the Firebase URL in Match Setup.','সংযোগ নেই। ম্যাচ সেটআপে Firebase URL দিন।')}</div></div>`;
 }
 let form={};
@@ -507,7 +540,7 @@ function welcomeView(){
     <div class="acts">${btn('🏏 '+L('Open','খুলুন'),'topen:'+t.id,'main')}${btn('👥 '+L('Teams','দল'),'tteams:'+t.id,'blue')}${T.list.length>1?btn(del===t.id?L('Tap again','আবার চাপুন'):'🗑','tdel:'+t.id,'red'):''}</div></div>`}).join('');
   return `${btn('📊 '+L('Tournament dashboard','টুর্নামেন্ট ড্যাশবোর্ড'),'tab:dash','yel')}<div class="hello">${document.querySelector('header svg')?.outerHTML||''}<div><h1>GRAMEEN <span>CRICKET</span></h1><p>গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</p></div></div>
   <div class="add"><input id="newt" maxlength="40" placeholder="${L('New tournament name','নতুন টুর্নামেন্টের নাম')}">${btn('➕ '+L('Add','যোগ'),'tadd','blue')}</div>
-  <small style="text-align:center">${L('Version 13','সংস্করণ ১৩')}</small><h3>🏆 ${L('My tournaments','আমার টুর্নামেন্ট')} (${T.list.length})</h3><div class="tours">${cards}</div>
+  <small style="text-align:center">${L('Version 14','সংস্করণ ১৪')}</small><h3>🏆 ${L('My tournaments','আমার টুর্নামেন্ট')} (${T.list.length})</h3><div class="tours">${cards}</div>
   ${signedIn()?`<div class="card"><div id="cnote" class="gold">${cnote}</div>${btn(L('Admin log out','অ্যাডমিন লগআউট'),'aout')}</div>`:loginCard()}`;
 }
 function cardView(){
@@ -930,6 +963,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches('input[data-tn]'))e.target.readOnly=true});
 function render(){
+  queueMicrotask(drawPreview);
   trackPage();
   bust();queueMicrotask(hydrate);
   document.getElementById('strip').hidden=['teams','groups','fix','dash','panel','tform','results'].includes(tab);
@@ -945,6 +979,8 @@ document.addEventListener('click',ev=>{
   const el=ev.target.closest('[data-a]');if(!el)return;
   const [a,x,y]=el.dataset.a.split(':'),I=inn();
   if(a==='back'){goBack();return}
+  if(a==='ovt'){setBoard(x,!board[x]);return}
+  if(a==='ovbig'){pvBig=!pvBig;el.classList.toggle('full',pvBig);return}
   if(tourneyClick(a,x,y))return;
   if(a==='alogin'){adminLogin(val('aemail').trim(),val('apass'));return}
   if(a==='aout'){auth=null;tok='';cnote='';localStorage.removeItem('gramAuth');render();return}
@@ -1044,6 +1080,7 @@ document.addEventListener('click',ev=>{
   save();render();
 });
 document.addEventListener('change',ev=>{
+  if(ev.target.dataset&&ev.target.dataset.ov){setBoard(ev.target.dataset.ov,ev.target.value);return}
   const e=ev.target,d=e.dataset,c=M.cfg;
   if(tourneyChange(e))return;
   if(d.f){if(draft){draft[d.f]=e.value;if(d.f==='status')render()}return}

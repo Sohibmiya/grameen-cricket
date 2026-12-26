@@ -1,0 +1,85 @@
+/* The TV-style scoreboard drawn over the video. Shared by the broadcast screen and the admin preview. */
+(()=>{
+const css=`
+.gc-host{container-type:size;overflow:hidden;font-family:"Roboto Condensed","Roboto",system-ui,sans-serif;color:#fff;line-height:1.2}
+.gc{position:absolute;inset:0;font-size:min(1.55cqw,2.75cqh);--k:1}
+.gc.small{--k:.85}.gc.large{--k:1.15}
+.gc-bar{position:absolute;left:50%;bottom:2.5%;transform:translateX(-50%);width:calc(86% * var(--k));max-width:98%;font-size:calc(1em * var(--k));filter:drop-shadow(0 0 .5em #0009)}
+.gc.top .gc-bar{top:2.5%;bottom:auto}
+.gc-r1{display:grid;grid-template-columns:minmax(0,1fr) auto auto minmax(0,1fr);align-items:stretch;height:2.7em;background:linear-gradient(#12301d,#030a06);border:.12em solid #f2b90c;border-radius:1.4em 1.4em .3em .3em;box-shadow:0 0 .7em #f2b90c66}
+.gc-team{display:flex;align-items:center;gap:.5em;min-width:0;padding:0 .5em;font-weight:800;font-style:italic;text-transform:uppercase}
+.gc-team span{font-size:1.2em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;padding-right:.15em}
+.gc-team.a{background:linear-gradient(90deg,#0f6b33,#0b3d20 60%,transparent);border-radius:1.3em 0 0 0}
+.gc-team.b{justify-content:flex-end;text-align:right;background:linear-gradient(270deg,#173f9e,#0b1f55 60%,transparent);border-radius:0 1.3em 0 0}
+.gc-logo{width:2.5em;height:2.5em;flex:none;border-radius:50%;object-fit:cover;background:#fff;border:.12em solid #f2b90c}
+.gc-score{margin-top:-.45em;padding:0 1em;display:flex;align-items:center;font-size:1em;background:linear-gradient(#16813c,#063818);border:.15em solid #ffd23a;border-radius:.6em;box-shadow:0 0 .8em #ffd23a77;white-space:nowrap}
+.gc-score b{font-size:2.1em;font-variant-numeric:tabular-nums}
+.gc-ov{align-self:center;margin:0 .4em;padding:.2em .7em;background:linear-gradient(#ffdc4a,#e5a900);color:#111;border-radius:.4em;font-weight:800;white-space:nowrap}
+.gc-r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr) auto;margin:0 .7em;background:linear-gradient(#0b1a3c,#02060f);border:.1em solid #c8960a;border-top:0;font-size:1em}
+.gc-cell{display:flex;align-items:center;justify-content:center;gap:.4em;min-width:0;padding:.3em .5em;border-right:.08em solid #ffffff33;white-space:nowrap}
+.gc-cell .n{overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:700}
+.gc-cell b{color:#ffd23a;font-size:1.15em;font-variant-numeric:tabular-nums}
+.gc-cell small{font-size:.85em;color:#dfe6f5}
+.gc-balls{display:flex;align-items:center;gap:.25em;padding:.25em .7em}
+.gc-ball{min-width:1.6em;height:1.6em;padding:0 .2em;box-sizing:border-box;border-radius:1em;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.95em;background:#178a35;white-space:nowrap}
+.gc-ball.z{background:#3a465c}.gc-ball.f{background:#1667e0}.gc-ball.s{background:#f2b90c;color:#111}.gc-ball.w{background:#d81f2a}.gc-ball.x{background:#c96a08}
+.gc-r3{display:flex;justify-content:center;align-items:center;gap:.9em;margin:0 3.5em;padding:.22em .8em;background:linear-gradient(#10532a,#05230f);border:.1em solid #2fbf55;border-top:0;border-radius:0 0 1.2em 1.2em;font-weight:700;white-space:nowrap;text-transform:uppercase;font-size:.95em;min-width:0}
+.gc-r3 b{color:#ffd23a}
+.gc-r3 .t{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gc-brand{color:#6dff6a;font-style:italic;font-weight:800;border-left:.1em solid #ffffff55;padding-left:.9em}
+.gc.compact .gc-r3{display:none}
+.gc.compact .gc-r2{border-radius:0 0 .8em .8em}
+.gc-mark{position:absolute;top:3%;left:2%;display:flex;align-items:center;gap:.4em;padding:.25em .9em .25em .4em;background:linear-gradient(120deg,#0b4a24,#04130a);border:.12em solid #2fbf55;border-radius:.7em 1.6em .7em 1.6em;font-weight:900;font-style:italic;font-size:1.15em;line-height:1.05}
+.gc-mark svg{width:2.7em;height:2.7em}.gc-mark b{display:block;color:#ffd23a}
+.gc-live{position:absolute;top:3%;right:2%;text-align:right;font-weight:800}
+.gc-live b{display:inline-block;background:#e0141c;border-radius:.35em;padding:.15em .7em;font-size:1.35em}
+.gc-live small{display:block;margin-top:.25em;background:#000a;border-radius:.3em;padding:.1em .5em;font-size:.95em}
+.gc.top .gc-mark,.gc.top .gc-live{top:auto;bottom:3%}
+.gc.anim .gc-score.hit{animation:gc-hit .9s ease-out}
+.gc.anim .gc-ball.new{animation:gc-pop .6s ease-out}
+.gc.anim .gc-bar.in{animation:gc-in .6s ease-out}
+.gc.anim .gc-live b{animation:gc-blink 1.6s infinite}
+@keyframes gc-hit{30%{box-shadow:0 0 2em #ffd23a;filter:brightness(1.6);scale:1.12}}
+@keyframes gc-pop{0%{scale:0}70%{scale:1.3}}
+@keyframes gc-in{from{translate:0 3em;opacity:0}}
+@keyframes gc-blink{50%{opacity:.55}}
+@container (max-aspect-ratio:1/1){.gc{font-size:2.3cqw}.gc-bar{width:98%}.gc-r3{margin:0 1em}}
+`;
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MARK=`<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 44C2 24 16 6 34 6" fill="none" stroke="#e3141c" stroke-width="4" stroke-linecap="round"/><path d="M52 16c6 20-8 38-26 38" fill="none" stroke="#3fe02c" stroke-width="4" stroke-linecap="round"/><g fill="#fff" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="27" cy="18" r="5" stroke="none"/><path d="M27 26l4 11-9 12M31 37l10 5 1 8M28 27l9 3" fill="none" stroke-width="5"/><path d="M37 29l11-17" fill="none" stroke-width="4"/></g></svg>`;
+const shield=name=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#0c2a63"/><text x="20" y="28" font-size="22" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#fff">${esc([...String(name||'?')][0])}</text></svg>`);
+const pics={};
+function loadPics(el,db){
+  el.querySelectorAll('img[data-id]').forEach(img=>{
+    const id=img.dataset.id;if(!/^i[a-z0-9]+$/.test(id)||!db)return;
+    pics[id]=pics[id]||fetch(`${db}/live/${id}.json`).then(r=>r.json()).catch(()=>{delete pics[id]});
+    pics[id].then(v=>{if(typeof v==='string'&&v.startsWith('data:image/'))img.src=v;else delete pics[id]});
+  });
+}
+const kind=l=>/ W$/.test(l)?'w':/^(Wd|Nb)/.test(l)?'x':l==='0'?'z':l==='4'?'f':l==='6'?'s':'';
+function draw(el,d,db){
+  el.classList.add('gc-host');
+  const ui=Object.assign({show:true,anim:true,pos:'bottom',size:'medium',compact:false},d&&d.ui);
+  const o=d&&d.o,was=el._was||{};
+  const img=(id,name,cls)=>`<img class="${cls}" alt="" src="${shield(name)}" data-id="${esc(id||'')}">`;
+  let bar='';
+  if(o&&ui.show){
+    const balls=o.balls||[],seq=o.n||0,hit=was.score!==undefined&&was.score!==o.runs+'/'+o.wk;
+    const man=(m,star)=>`<div class="gc-cell">${m&&star&&d.photo?img(d.photo,m.n,'gc-logo').replace('class="gc-logo"','class="gc-logo" style="width:1.6em;height:1.6em"'):''}${m?`<span class="n">${esc(m.n)}${star?' *':''}</span><b>${+m.r}</b><small>(${+m.b})</small>`:'<span class="n">—</span>'}</div>`;
+    bar=`<div class="gc-bar${was.shown?'':' in'}">
+    <div class="gc-r1"><div class="gc-team a">${img(d.logo,o.bat,'gc-logo')}<span>${esc(o.bat)}</span></div>
+      <div class="gc-score${hit?' hit':''}"><b>${+o.runs} / ${+o.wk}</b></div><div class="gc-ov">${esc(o.ov)} / ${+o.max} ${esc(o.T.overs)}</div>
+      <div class="gc-team b"><span>${esc(o.bowl)}</span>${img(o.bl,o.bowl,'gc-logo')}</div></div>
+    <div class="gc-r2">${man(o.s,true)}${man(o.ns,false)}
+      <div class="gc-cell">${o.bw?`<span class="n">${esc(o.bw.n)}</span><b>${esc(o.bw.f)}</b>`:'<span class="n">—</span>'}</div>
+      <div class="gc-balls">${balls.map((l,i)=>`<span class="gc-ball ${kind(l)}${i===balls.length-1&&was.seq!==undefined&&seq!==was.seq?' new':''}">${esc(l==='0 W'?'W':l)}</span>`).join('')}</div></div>
+    <div class="gc-r3">${o.target?`<span>${esc(o.T.target)}: <b>${+o.target}</b></span>`+(o.note?`<span class="t">${esc(o.note)}</span>`:`<span>${esc(o.T.need)} <b>${+o.need}</b> ${esc(o.T.from)} <b>${+o.left}</b> ${esc(o.T.balls)}</span>`):`<span>${esc(o.T.rr)}: <b>${esc(o.rr)}</b></span>${o.note?`<span class="t">${esc(o.note)}</span>`:''}`}<span class="gc-brand">GRAMEEN CRICKET</span></div></div>`;
+    el._was={score:o.runs+'/'+o.wk,seq,shown:true};
+  }else el._was={};
+  el.innerHTML=`<div class="gc ${ui.size==='small'||ui.size==='large'?ui.size:''}${ui.pos==='top'?' top':''}${ui.compact?' compact':''}${ui.anim?' anim':''}">
+    <div class="gc-mark" id="${el.id}_mark">${MARK}<span>GRAMEEN<b>CRICKET</b></span></div><div class="gc-live"><b>● LIVE</b><small>Facebook Live</small></div>${bar}</div>`;
+  loadPics(el,db);
+}
+window.Board={draw};
+})();

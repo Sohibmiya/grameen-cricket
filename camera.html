@@ -4,7 +4,7 @@
 html,body{margin:0;height:100%;background:#000;color:#fff;font:16px sans-serif;overflow:hidden}
 #stage,#stage iframe,#catch{position:fixed;inset:0;width:100%;height:100%;border:0}
 #stage iframe{visibility:hidden}#stage iframe.on{visibility:visible}
-#bar{position:fixed;top:60px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;z-index:3}
+#bar{position:fixed;top:24%;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;z-index:3}
 button{font:inherit;font-weight:700;padding:10px 14px;border-radius:8px;border:0;background:#fffd;color:#000}
 button.on{background:#f2c14e}
 #score{position:fixed;left:3%;right:3%;bottom:4%;background:#14633aee;border-radius:10px;padding:8px 14px;z-index:2;pointer-events:none;display:none}
@@ -13,11 +13,10 @@ button.on{background:#f2c14e}
 #big{position:fixed;left:8%;right:8%;top:50%;transform:translateY(-50%);z-index:2;pointer-events:none;background:#06153af2;border:3px solid #ffd60a;border-radius:16px;padding:18px;text-align:center}
 #big[hidden]{display:none}#big small,#big b,#big span{display:block}#big small{color:#ffd60a;font-size:1.2em;letter-spacing:3px}#big b{font-size:clamp(20px,5vw,40px);margin:6px 0}#big span{color:#ffd60a;font-weight:700;font-size:clamp(17px,3.5vw,28px)}.pp{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#fff}
 #set{position:fixed;inset:0;background:#0d1710;overflow:auto;padding:16px;z-index:4;display:grid;gap:10px;align-content:start}
-#logo0{position:fixed;top:10px;left:10px;z-index:2;pointer-events:none;display:flex;align-items:center;gap:6px;background:#06153ad9;border-radius:10px;padding:5px 10px 5px 6px;font:italic 700 14px/1.05 sans-serif}
-#logo0 svg{width:30px;height:30px}#logo0 b{display:block;color:#3fe02c}
 #lost{position:fixed;left:0;right:0;top:34%;text-align:center;z-index:1;pointer-events:none;color:#ccc}
 #ctl{position:fixed;inset:0;overflow:auto;background:#04102a;z-index:5;padding:10px;display:grid;gap:8px;align-content:start;grid-template-columns:minmax(0,1fr)}
-#ctl[hidden],#logo0[hidden],#lost[hidden],#bar[hidden]{display:none}
+#ctl[hidden],#lost[hidden],#bar[hidden]{display:none}
+#board{position:fixed;inset:0;z-index:2;pointer-events:none}
 #grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:760px;width:100%;margin:auto}
 .tile{border:3px solid #2a5cc4;border-radius:10px;overflow:hidden;background:#000}.tile.air{border-color:#e3141c}.tile.sel{border-color:#ffd60a}
 .view{position:relative;aspect-ratio:16/9}.view iframe{width:100%;height:100%;border:0;pointer-events:none}
@@ -39,9 +38,10 @@ button.on{background:#f2c14e}
 #set details{border:1px solid #23498f;border-radius:10px;padding:8px 10px}#set summary{cursor:pointer;font-weight:700}#set details label{margin-top:8px}
 </style></head><body>
 <div id="stage"></div>
+<div id="board"></div>
 <div id="catch"></div>
-<div id="logo0" hidden><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="none" stroke="#3fe02c" stroke-width="4"/><path d="M19 45 40 16l6 4-21 29z" fill="#fff"/><circle cx="19" cy="22" r="7" fill="#e3141c"/></svg><span>GRAMEEN<b>CRICKET</b></span></div>
 <div id="lost" hidden></div>
+<script src="board.js?v=1"></script>
 <div id="ctl" hidden></div>
 <div id="bar" hidden></div>
 <div id="big" hidden><small>🪙 TOSS</small><b id="bigvs"></b><span id="bigtext"></span></div>
@@ -144,7 +144,9 @@ function scoreFeed(d){
   for(const k of ['logo','photo']){const e=$(k),id=d[k]||'';if(e.dataset.id===id)continue;e.dataset.id=id;e.hidden=true;
     if(/^i[a-z0-9]+$/.test(id))fetch(`${cfg.db}/live/${id}.json`).then(r=>r.json()).then(v=>{if(v&&e.dataset.id===id){e.src=v;e.hidden=false}}).catch(()=>{e.dataset.id=''})}
   $('bigvs').textContent=d.vs||'';$('bigtext').textContent=d.big||'';$('big').hidden=!d.big;
-  $('score').style.display='block';
+  /* an older scoring page sends no board data: keep the plain bar for it */
+  $('score').style.display=d.o?'none':'block';
+  if(mode==='prg'&&d.o)Board.draw($('board'),d,cfg.db);
 }
 $('set').onsubmit=e=>{
   e.preventDefault();if(!begin('prg'))return;
@@ -153,7 +155,7 @@ $('set').onsubmit=e=>{
   [0,1,2,3].forEach(i=>btn('',()=>choose(i)));
   btn(L('Touch video','ভিডিওতে চাপ দিন'),()=>{$('catch').hidden=true;$('bar').hidden=true;setTimeout(()=>$('catch').hidden=false,6000)});
   btn(L('Full screen','ফুল স্ক্রিন'),()=>document.documentElement.requestFullscreen?.().catch(()=>{}));
-  $('logo0').hidden=false;paintPrg();show();listen(cfg.code,scoreFeed);
+  Board.draw($('board'),null);paintPrg();show();listen(cfg.code,scoreFeed);
   beat();setInterval(beat,5000);
 };
 /* ---- controller: previews of all four, the choice is sent to the broadcast screen ---- */
