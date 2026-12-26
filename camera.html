@@ -16,7 +16,7 @@ button.on{background:#f2c14e}
 <div id="stage"></div>
 <div id="catch"></div>
 <div id="bar" hidden></div>
-<div id="score"><div><span style="display:flex;align-items:center;gap:8px;justify-content:flex-start"><img id="logo" class="pp" alt="" hidden><img id="photo" class="pp" alt="" hidden><b id="title"></b></span><b id="sc"></b></div><div><span id="batters"></span><span id="bowler"></span></div><div><span id="balls"></span><span id="info"></span></div></div>
+<div id="score"><div><span style="display:flex;align-items:center;gap:8px;justify-content:flex-start"><img id="logo" class="pp" alt="" hidden><img id="photo" class="pp" alt="" hidden><b id="title"></b></span><b id="sc"></b></div><div><span id="batters"></span><span id="bowler"></span></div><div><span id="balls"></span><span id="info"></span></div><div id="toss"></div></div>
 <form id="set">
 <button type="button" id="lang"></button>
 <b data-t="Camera control|ক্যামেরা কন্ট্রোল"></b>
@@ -59,7 +59,7 @@ $('set').onsubmit=e=>{
   if(cfg.db&&cfg.code){
     const es=new EventSource(`${cfg.db}/live/${cfg.code}.json`);
     es.addEventListener('put',ev=>{const m=JSON.parse(ev.data);if(m.path!=='/'||!m.data)return;const d=m.data;
-      for(const [id,k] of [['title','title'],['sc','score'],['batters','batters'],['bowler','bowler'],['balls','balls'],['info','info']])$(id).textContent=d[k]||'';
+      for(const [id,k] of [['title','title'],['sc','score'],['batters','batters'],['bowler','bowler'],['balls','balls'],['info','info'],['toss','toss']])$(id).textContent=d[k]||'';
       for(const k of ['logo','photo']){const e=$(k),id=d[k]||'';if(e.dataset.id===id)continue;e.dataset.id=id;e.hidden=true;
         if(/^i[a-z0-9]+$/.test(id))fetch(`${cfg.db}/live/${id}.json`).then(r=>r.json()).then(v=>{if(v&&e.dataset.id===id){e.src=v;e.hidden=false}}).catch(()=>{e.dataset.id=''})}
       $('score').style.display='block'});
