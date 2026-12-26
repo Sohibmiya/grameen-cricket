@@ -189,12 +189,26 @@ input[data-tn][readonly]{border-color:transparent;background:transparent;cursor:
 @media(orientation:landscape){#pv.full{width:min(100vw,177.7vh);height:min(100vh,56.25vw);transform:translate(-50%,-50%)}}
 .zoomrow{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:8px;align-items:center}
 #pv.full{zoom:calc(1 / var(--zoom,1))}
+/* While a match is on, the header and page buttons move into a corner menu. */
+#mlive,#menu[hidden]{display:none}
+body.playing #mlive{display:inline}
+#shade{display:none}
+body.playing header,body.playing #tabs{display:none}
+#top.plain{display:contents}
+body.playing #top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;position:sticky;top:0;z-index:30;padding:6px 0;background:#04102a;border-bottom:1px solid #23498f}
+body.playing #top #back{position:static;justify-self:start;box-shadow:none}
+body.playing .shell{grid-template-columns:minmax(0,1fr)}
+#mlive{font-size:.75rem;font-weight:800;letter-spacing:.05em;color:#9fb0d0}#mlive.on{color:#ff4b55}
+#menu{justify-self:end;width:44px;min-height:38px;padding:0;font-size:1.3rem;border-radius:10px;border:1px solid #f2b90c;background:#0b1f4e;color:#ffd23a}
+body.playing.menu #shade{display:block;position:fixed;inset:0;z-index:25;background:#0009}
+body.playing.menu #tabs{display:grid;grid-template-columns:minmax(0,1fr);position:fixed;z-index:40;top:58px;right:10px;width:min(230px,78vw);max-height:75%;overflow:auto;gap:4px;padding:8px;background:#08193f;border:1px solid #f2b90c;border-radius:14px;box-shadow:0 10px 30px #000c}
+body.playing.menu #tabs button,body.playing.menu #tabs a{display:flex;align-items:center;border-radius:9px;justify-content:flex-start;text-align:left;min-height:40px;padding:6px 12px;font-size:.85rem}
 </style>
 </head><body>
 <header><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="none" stroke="#3fe02c" stroke-width="4"/><path d="M19 45 40 16l6 4-21 29z" fill="#fff"/><circle cx="19" cy="22" r="7" fill="#e3141c"/></svg><div class="brand">GRAMEEN<span>CRICKET</span></div><div class="slogan">গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</div><div id="status"></div><button id="lang" data-a="lang"></button></header>
 <div class="shell">
 <nav id="tabs"></nav>
-<main><button id="back" data-a="back" hidden></button>
+<main><div id="top"><button id="back" data-a="back" hidden></button><span id="mlive"></span><button id="menu" data-a="menu" hidden></button></div><div id="shade" data-a="menu"></div>
 <div class="strip" id="strip"></div>
 <div id="view" style="display:grid;gap:12px;min-width:0"></div>
 </main>
@@ -258,6 +272,7 @@ function summary(){
 }
 const showNet=()=>{const e=document.getElementById('net');if(e)e.textContent=net;paintStatus()};
 function paintStatus(){
+  const m=document.getElementById('mlive');if(m){m.textContent='● '+(netOk?'LIVE':'OFFLINE');m.classList.toggle('on',netOk)}
   const e=document.getElementById('status');if(!e)return;
   const d=new Date();
   e.innerHTML='<span class="live'+(netOk?' on':'')+'">● '+(netOk?'LIVE':'OFFLINE')+'</span><br>'+d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})+'<br>'+d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
@@ -546,7 +561,7 @@ function welcomeView(){
     <div class="acts">${btn('🏏 '+L('Open','খুলুন'),'topen:'+t.id,'main')}${btn('👥 '+L('Teams','দল'),'tteams:'+t.id,'blue')}${T.list.length>1?btn(del===t.id?L('Tap again','আবার চাপুন'):'🗑','tdel:'+t.id,'red'):''}</div></div>`}).join('');
   return `${btn('📊 '+L('Tournament dashboard','টুর্নামেন্ট ড্যাশবোর্ড'),'tab:dash','yel')}<div class="hello">${document.querySelector('header svg')?.outerHTML||''}<div><h1>GRAMEEN <span>CRICKET</span></h1><p>গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</p></div></div>
   <div class="add"><input id="newt" maxlength="40" placeholder="${L('New tournament name','নতুন টুর্নামেন্টের নাম')}">${btn('➕ '+L('Add','যোগ'),'tadd','blue')}</div>
-  <small style="text-align:center">${L('Version 16','সংস্করণ ১৬')}</small>
+  <small style="text-align:center">${L('Version 17','সংস্করণ ১৭')}</small>
   <div class="zoomrow"><span>${L('Screen size','স্ক্রিনের মাপ')}: ${Math.round(zoom*100)}%</span>${btn('A−','zoom:down')}${btn('A+','zoom:up')}</div><h3>🏆 ${L('My tournaments','আমার টুর্নামেন্ট')} (${T.list.length})</h3><div class="tours">${cards}</div>
   ${signedIn()?`<div class="card"><div id="cnote" class="gold">${cnote}</div>${btn(L('Admin log out','অ্যাডমিন লগআউট'),'aout')}</div>`:loginCard()}`;
 }
@@ -943,7 +958,7 @@ function setupView(){
   ${btn(arm==='new'?L('Tap again: current score will be erased','আবার চাপুন: বর্তমান স্কোর মুছে যাবে'):L('New match (keeps names)','নতুন ম্যাচ (নাম থাকবে)'),arm==='new'?'new2':'new','red')}</div>`;
 }
 // Back button and the phone's own back key walk through the pages already visited.
-let nav=null;
+let nav=null,menuOpen=false;
 function trackPage(){
   const move=nav&&(nav.tab!==tab||nav.panelId!==panelId);
   nav={tab,panelId,rtab,teamOpen,d:nav?nav.d+(move?1:0):0};
@@ -961,6 +976,7 @@ addEventListener('popstate',e=>{
   tab=nav.tab;panelId=nav.panelId;sheet=null;del=null;fxDraft=null;fxToss='';render();scrollTo(0,0);
 });
 function goBack(){
+  if(menuOpen){menuOpen=false;render();return}
   if(tab==='score'&&sheet){sheet=null;render();return}
   if(tab==='fix'&&(fxDraft||fxToss)){fxDraft=null;fxToss='';render();return}
   if(nav&&nav.d>0)history.back();else{tab='welcome';sheet=null;render();scrollTo(0,0)}
@@ -984,6 +1000,12 @@ function render(){
   document.getElementById('lang').textContent=L('বাংলা','English');
   document.getElementById('strip').innerHTML=renderStrip();
   document.getElementById('tabs').innerHTML=[['welcome','🏠 '+L('Home','হোম')],['score','🏏 '+L('Scoring','স্কোরিং')],['card','📋 '+L('Scorecard','স্কোরকার্ড')],['teams','👥 '+L('Teams','দল')],['fix','📅 '+L('Fixtures','সূচি')],['results','🏆 '+L('Results','ফলাফল')],['dash','📊 '+L('Dashboard','ড্যাশবোর্ড')],['setup','⚙️ '+L('Match setup','ম্যাচ সেটআপ')]].map(([k,t])=>btn(t,'tab:'+k,tab===k?'sel':'')).join('')+`<a href="camera.html?db=${encodeURIComponent(sync.db)}&code=${encodeURIComponent(sync.code)}">🎥 ${L('Camera','ক্যামেরা')}</a><div class="cup"><i>🏆</i><b>GRAMEEN CRICKET</b><span>Play • Live • Enjoy</span></div>`;
+  const playing=tab==='score'&&M.inns.length>0&&!(M.cur===1&&done(inn()));
+  if(!playing)menuOpen=false;
+  document.body.classList.toggle('playing',playing);document.body.classList.toggle('menu',menuOpen);
+  document.getElementById('top').classList.toggle('plain',!playing);
+  const mb=document.getElementById('menu');mb.hidden=!playing;mb.textContent=menuOpen?'✕':'☰';mb.setAttribute('aria-label',L('Menu','মেনু'));mb.setAttribute('aria-expanded',menuOpen);
+  if(playing)document.getElementById('tabs').insertAdjacentHTML('beforeend',`<button data-a="lang">🌐 ${L('বাংলা','English')}</button>`);
   document.getElementById('view').innerHTML=tab==='welcome'?welcomeView():tab==='score'?scoreView():tab==='card'?cardView():tab==='teams'?teamsView():tab==='groups'?groupsView():tab==='fix'?fixView():tab==='results'?resultsView():tab==='dash'?dashView():tab==='panel'?panelView():tab==='tform'?formView():tossCard()+teamPick()+setupView()+syncView();
 }
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
@@ -991,6 +1013,8 @@ document.addEventListener('click',ev=>{
   const el=ev.target.closest('[data-a]');if(!el)return;
   const [a,x,y]=el.dataset.a.split(':'),I=inn();
   if(a==='back'){goBack();return}
+  if(a==='menu'){menuOpen=!menuOpen;render();return}
+  if(menuOpen){menuOpen=false;document.body.classList.remove('menu')}
   if(a==='zoom'){setZoom(zoom+(x==='up'?.1:-.1));render();return}
   if(a==='ovt'){setBoard(x,!board[x]);return}
   if(a==='ovbig'){pvBig=!pvBig;el.classList.toggle('full',pvBig);return}
