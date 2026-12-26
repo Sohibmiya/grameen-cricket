@@ -1,5 +1,23 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}</style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}#tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+#tabs a{display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;text-decoration:none;font-weight:700;background:linear-gradient(#123a86,#0b2458);border:1.5px solid var(--line);border-radius:10px;padding:8px 4px}
+.cup{display:none}.keys,.players{display:grid;gap:8px}
+/* wide screens and phones held sideways: the layout of the supplied picture */
+@media(min-width:640px){
+header{flex-wrap:nowrap;padding:8px 14px}.slogan{order:0;flex:1}
+.shell{grid-template-columns:150px minmax(0,1fr);max-width:1200px}
+#tabs{grid-template-columns:1fr;gap:6px}
+#tabs button,#tabs a{text-align:left;justify-content:flex-start;padding:10px}
+.cup{display:grid;justify-items:center;text-align:center;border:1.5px solid var(--line);border-radius:14px;padding:12px 4px;background:#071a46;color:var(--gold)}
+.cup i{font-style:normal;font-size:3rem}.cup span{color:#fff;font-size:.8rem}
+main{position:relative}#lang{position:absolute;right:0;top:0;z-index:2;font-size:.8rem;padding:2px 10px}
+.strip{margin-top:30px}
+.keys{grid-template-columns:minmax(0,3fr) minmax(0,1fr)}.keys .g{grid-template-columns:1fr}.keys .run{min-height:48px}
+.players{grid-template-columns:repeat(2,minmax(0,1fr))}.who{grid-template-columns:auto minmax(0,1fr)}
+#view{grid-template-columns:repeat(2,minmax(0,1fr))}#view>*{grid-column:1/-1}
+#view>.control~.card{grid-column:auto}
+}
+</style>
 <title>গ্রাম ক্রিকেট স্কোরার</title>
 <meta name="claude:search" content="Bengali mobile cricket scoring panel. A scorer enters runs, wides, no balls, byes and wickets and sees a live score strip and full scorecard. Overs, squad size and player names are editable.">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
@@ -221,10 +239,10 @@ function scoreView(){
     const ready=I.s!==null&&I.n!==null&&I.bw!==null;
     const color={4:'blue',5:'yel',6:'yel'};
     const pad=sheet?sheetView(I):M.paused?`<div class="gold">${L('Match paused. Press Resume to continue.','খেলা বিরতিতে আছে। চালু করতে "চালু" চাপুন।')}</div>`:!ready?`<div class="gold">${L('Choose striker, non-striker and bowler below.','নিচে স্ট্রাইকার, নন-স্ট্রাইকার ও বোলার বাছুন।')}</div>`:
-    `<div class="pad">${[0,1,2,3,4,5,6].map(n=>btn(n,'run:'+n,'run '+(color[n]||''))).join('')}${btn('OUT','wk','red out')}</div>
-    <div class="g">${btn(L('WIDE','ওয়াইড'),'open:wd')}${btn(L('NO BALL','নো বল'),'open:nb')}${btn(L('BYE','বাই'),'open:b')}${btn(L('LEG BYE','লেগ বাই'),'open:lb')}</div>`;
+    `<div class="keys"><div class="pad">${[0,1,2,3,4,5,6].map(n=>btn(n,'run:'+n,'run '+(color[n]||''))).join('')}${btn('OUT','wk','red out')}</div>
+    <div class="g">${btn(L('WIDE','ওয়াইড'),'open:wd')}${btn(L('NO BALL','নো বল'),'open:nb')}${btn(L('BYE','বাই'),'open:b')}${btn(L('LEG BYE','লেগ বাই'),'open:lb')}</div></div>`;
     body=`<div class="balls">${I.over.length?I.over.map(x=>`<span>${x}</span>`).join(''):'<small>'+L('New over','নতুন ওভার')+'</small>'}</div>${pad}
-    ${sheet?'':who(I,'s')+who(I,'n')+who(I,'bw')}
+    ${sheet?'':'<div class="players">'+who(I,'s')+who(I,'n')+who(I,'bw')+'</div>'}
     <div class="g g3">${undo}${btn('⇄ '+L('SWAP','স্ট্রাইক বদল'),'swap','blue')}${btn(arm==='end'?L('TAP AGAIN','আবার চাপুন'):'🏁 '+L('END INNINGS','ইনিংস শেষ'),arm==='end'?'end2':'end',arm==='end'?'red':'main')}</div>
     ${!sheet&&ready?btn(L('Change bowler (injury)','বোলার বদল (চোট)'),'chg'):''}`;
   }
@@ -285,7 +303,7 @@ function render(){
   paintStatus();
   document.getElementById('lang').textContent=L('বাংলা','English');
   document.getElementById('strip').innerHTML=renderStrip();
-  document.getElementById('tabs').innerHTML=[['score','🏠 '+L('Dashboard','ড্যাশবোর্ড')],['card','📋 '+L('Scorecard','স্কোরকার্ড')],['setup','⚙️ '+L('Match setup','ম্যাচ সেটআপ')]].map(([k,t])=>btn(t,'tab:'+k,tab===k?'sel':'')).join('');
+  document.getElementById('tabs').innerHTML=[['score','🏠 '+L('Home','হোম')],['card','📋 '+L('Scorecard','স্কোরকার্ড')],['setup','⚙️ '+L('Match setup','ম্যাচ সেটআপ')]].map(([k,t])=>btn(t,'tab:'+k,tab===k?'sel':'')).join('')+`<a href="camera.html?db=${encodeURIComponent(sync.db)}&code=${encodeURIComponent(sync.code)}">🎥 ${L('Camera','ক্যামেরা')}</a><div class="cup"><i>🏆</i><b>GRAMEEN CRICKET</b><span>Play • Live • Enjoy</span></div>`;
   document.getElementById('view').innerHTML=tab==='score'?scoreView():tab==='card'?cardView():setupView()+syncView();
 }
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
