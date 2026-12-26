@@ -46,13 +46,18 @@ header{padding:6px 8px;gap:6px}header svg{width:36px;height:36px}.brand{font-siz
 .tour{text-align:center;gap:4px;padding:8px}.tour.now{border-color:var(--gold)}
 .tour input{font-weight:700;text-align:center;padding:5px}
 .vsline{overflow-wrap:anywhere}.vsline b{color:var(--gold)}
-.acts{display:flex;gap:6px}.acts .red{width:auto;min-width:52px}
+.acts{display:flex;gap:6px}.acts button{min-width:0}.acts .red{width:auto;min-width:52px}
 body.welcome .shell{max-width:900px}
 summary{cursor:pointer;font-weight:700}details.card>*:not(summary){margin-top:8px}
 .pic{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;object-fit:cover;background:#061332;border:1.5px solid var(--gold);flex:none;font-size:1.1rem;vertical-align:middle}
 img.pic:not([src]){visibility:hidden}.pic.big{width:54px;height:54px;background:#fff}.pic.mini{width:26px;height:26px;margin-right:5px}
 .thead{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px}.thead b{flex:1;min-width:0;overflow-wrap:anywhere}
-.prow{display:flex;gap:6px;align-items:center}.prow input{flex:1}.prow .shot,.prow .x{width:auto;flex:none;padding:3px 8px}
+.logorow{display:flex;justify-content:center}.logobtn{display:flex;align-items:center;justify-content:center;gap:10px;border:2px dashed var(--gold);padding:10px}
+.plist{border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.prow{display:grid;grid-template-columns:24px 62px minmax(0,1fr) 36px;gap:6px;align-items:center;padding:6px;border-bottom:1px solid #2a4a8c}
+.prow:last-child{border-bottom:0}.prow:nth-child(odd){background:#0d2a66}.prow.head{background:#123a86;font-weight:700;font-size:.8rem;text-align:center}
+.prow.none{display:block;text-align:center}.prow .no{text-align:center;font-weight:700;color:var(--gold)}
+.prow .shot{display:grid;justify-items:center;gap:2px;padding:3px 0;line-height:1.1}.prow .shot small{color:#fff;font-size:.68rem}.prow .x{padding:8px 0}
 label.who:has(.pic){grid-template-columns:auto auto minmax(0,1fr)}
 #tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(min-width:640px){#tabs{grid-template-columns:1fr}}
@@ -369,10 +374,10 @@ function welcomeView(){
     return `<div class="card tour${t.id===T.cur?' now':''}">
     <input aria-label="${L('Tournament name','টুর্নামেন্টের নাম')}" id="tn_${t.id}" data-tn="${t.id}" value="${esc(t.name)}" placeholder="${tourName(t)}" maxlength="40">
     <div class="vsline">${team(0)} <b>VS</b> ${team(1)}</div><div class="gold">${state}</div>
-    <div class="acts">${btn('🏏 '+L('Open','খুলুন'),'topen:'+t.id,'main')}${T.list.length>1?btn(del===t.id?L('Tap again','আবার চাপুন'):'🗑','tdel:'+t.id,'red'):''}</div></div>`}).join('');
+    <div class="acts">${btn('🏏 '+L('Open','খুলুন'),'topen:'+t.id,'main')}${btn('👥 '+L('Teams','দল'),'tteams:'+t.id,'blue')}${T.list.length>1?btn(del===t.id?L('Tap again','আবার চাপুন'):'🗑','tdel:'+t.id,'red'):''}</div></div>`}).join('');
   return `<div class="hello">${document.querySelector('header svg')?.outerHTML||''}<div><h1>GRAMEEN <span>CRICKET</span></h1><p>গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</p></div></div>
   <div class="add"><input id="newt" maxlength="40" placeholder="${L('New tournament name','নতুন টুর্নামেন্টের নাম')}">${btn('➕ '+L('Add','যোগ'),'tadd','blue')}</div>
-  <h3>🏆 ${L('My tournaments','আমার টুর্নামেন্ট')} (${T.list.length})</h3><div class="tours">${cards}</div>
+  <small style="text-align:center">${L('Version 8','সংস্করণ ৮')}</small><h3>🏆 ${L('My tournaments','আমার টুর্নামেন্ট')} (${T.list.length})</h3><div class="tours">${cards}</div>
   ${sync.key?`<div class="card"><div id="cnote" class="gold">${cnote}</div>${btn(L('Log out on this phone','এই ফোন থেকে লগআউট'),'logout')}</div>`
   :`<div class="card control"><b>🔐 ${L('Get the same data on any phone','যেকোনো ফোনে একই তথ্য পান')}</b><input id="pw" autocomplete="off" autocapitalize="off" placeholder="${L('Your secret password (8+)','আপনার গোপন পাসওয়ার্ড (৮+)')}">${btn(L('Save / open my data','সেভ করুন / আমার তথ্য আনুন'),'login','main')}<div id="cnote" class="gold">${cnote}</div></div>`}`;
 }
@@ -425,9 +430,11 @@ function teamsView(){
     const open=t.id===teamOpen;
     return `<div class="card">
     <button class="thead" data-a="teamopen:${t.id}">${pic(t.logo,'🛡️')}<b>${esc(t.name)}</b><small>${t.players.length} ${L('players','জন')}</small><span>${open?'▲':'▼'}</span></button>
-    ${open?`<div class="prow"><button class="shot" data-a="photo:${t.id}" aria-label="logo">${pic(t.logo,'📷')}</button><input id="tm_${t.id}" data-team="${t.id}" value="${esc(t.name)}" maxlength="40"></div>
-    <small>${L('Tap a picture box to add a logo or photo','লোগো বা ছবি দিতে ছবির ঘরে চাপ দিন')}</small>
-    ${t.players.map((p,i)=>`<div class="prow"><button class="shot" data-a="photo:${t.id}:${p.id}" aria-label="photo">${pic(p.photo,'📷')}</button><input id="pl_${p.id}" data-player="${t.id}:${p.id}" value="${esc(p.name)}" maxlength="30"><button class="x" data-a="pdel:${t.id}:${p.id}" aria-label="remove">✕</button></div>`).join('')}
+    ${open?`<div class="logorow"><button class="logobtn" data-a="photo:${t.id}">${pic(t.logo,'🛡️','big')}<b>📷 ${t.logo?L('Change logo','লোগো বদলান'):L('Add logo','লোগো দিন')}</b></button></div>
+    <label>${L('Team name','দলের নাম')}<input id="tm_${t.id}" data-team="${t.id}" value="${esc(t.name)}" maxlength="40"></label>
+    <div class="plist"><div class="prow head"><span>#</span><span>${L('Photo','ছবি')}</span><span>${L('Player name','খেলোয়াড়ের নাম')}</span><span></span></div>
+    ${t.players.map((p,i)=>`<div class="prow"><span class="no">${i+1}</span><button class="shot" data-a="photo:${t.id}:${p.id}" aria-label="${L('Add photo','ছবি দিন')}">${pic(p.photo,'👤')}<small>📷 ${p.photo?L('Change','বদলান'):L('Add','দিন')}</small></button><input id="pl_${p.id}" data-player="${t.id}:${p.id}" value="${esc(p.name)}" maxlength="30"><button class="x" data-a="pdel:${t.id}:${p.id}" aria-label="remove">✕</button></div>`).join('')||`<div class="prow none">${L('No players yet','এখনো খেলোয়াড় নেই')}</div>`}</div>
+    <div id="picnote" class="gold"></div>
     <textarea id="newp" rows="3" placeholder="${L('Player names, one per line','খেলোয়াড়ের নাম, প্রতি লাইনে একজন')}"></textarea>
     ${btn('➕ '+L('Add players','খেলোয়াড় যোগ করুন'),'padd:'+t.id,'blue')}
     ${btn(del===t.id?L('Tap again to delete team','দল মুছতে আবার চাপুন'):'🗑 '+L('Delete team','দল মুছুন'),'teamdel:'+t.id,'red')}`:''}</div>`}).join('');
@@ -435,8 +442,9 @@ function teamsView(){
   <h3>🏆 ${tourName(tour())} — ${L('Teams','দল')} (${teams().length})</h3>${list||`<div class="card">${L('No teams yet. Type a name above.','এখনো কোনো দল নেই। ওপরে নাম লিখুন।')}</div>`}`;
 }
 function teamPick(){
-  if(!teams().length)return '';
-  return `<div class="card"><h3>👥 ${L('Choose teams from the list','তালিকা থেকে দল বাছুন')}</h3>${[0,1].map(t=>`<label>${L('Team '+(t+1),'দল '+(t+1))}<select id="pickteam${t}" data-pickteam="${t}" ${M.inns.length?'disabled':''}><option value="">—</option>${teams().map(x=>`<option value="${x.id}" ${(M.cfg.ids||[])[t]===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`).join('')}
+  const go=btn('👥 '+L('Add teams, logos and player photos','দল, লোগো ও খেলোয়াড়ের ছবি দিন'),'gteams','yel');
+  if(!teams().length)return go;
+  return go+`<div class="card"><h3>👥 ${L('Choose teams from the list','তালিকা থেকে দল বাছুন')}</h3>${[0,1].map(t=>`<label>${L('Team '+(t+1),'দল '+(t+1))}<select id="pickteam${t}" data-pickteam="${t}" ${M.inns.length?'disabled':''}><option value="">—</option>${teams().map(x=>`<option value="${x.id}" ${(M.cfg.ids||[])[t]===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`).join('')}
   <small>${M.inns.length?L('Press Reset to change teams.','দল বদলাতে রিসেট চাপুন।'):L('The first players in each list play.','তালিকার প্রথম দিকের খেলোয়াড়রা খেলবে।')}</small></div>`;
 }
 function useTeam(t,id){
@@ -463,7 +471,7 @@ chooser.onchange=async()=>{
 };
 function setupView(){
   const c=M.cfg,num=(k,t,min,max)=>`<label>${t}<input type="number" id="c_${k}" data-c="${k}" min="${min}" max="${max}" value="${c[k]}"></label>`;
-  return `<div class="card">${[0,1].map(t=>`<label>${L('Team '+(t+1)+' name','দল '+(t+1)+' এর নাম')}<input id="n${t}" data-n="${t}" value="${esc(c.names[t])}" placeholder="${teamDef(t)}"></label><label>${L('Players (one per line)','খেলোয়াড় (প্রতি লাইনে একজন)')}<textarea id="q${t}" data-q="${t}" rows="6" placeholder="${L('Player names','খেলোয়াড়ের নাম')}">${esc(c.squads[t])}</textarea></label>`).join('')}
+  return `<div class="card"><details><summary>✏️ ${L('Type names without photos','ছবি ছাড়া শুধু নাম লিখুন')}</summary>${[0,1].map(t=>`<label>${L('Team '+(t+1)+' name','দল '+(t+1)+' এর নাম')}<input id="n${t}" data-n="${t}" value="${esc(c.names[t])}" placeholder="${teamDef(t)}"></label><label>${L('Players (one per line)','খেলোয়াড় (প্রতি লাইনে একজন)')}<textarea id="q${t}" data-q="${t}" rows="6" placeholder="${L('Player names','খেলোয়াড়ের নাম')}">${esc(c.squads[t])}</textarea></label>`).join('')}</details>
   ${num('overs',L('Overs','ওভার'),1,50)}${num('size',L('Players per side','প্রতি দলে খেলোয়াড়'),2,15)}${num('max',L('Max overs per bowler (0 = no limit)','এক বোলারের সর্বোচ্চ ওভার (0 = সীমা নেই)'),0,50)}
   <label>${L('Batting first','প্রথমে ব্যাট করবে')}<select id="first" data-c="first" ${M.inns.length?'disabled':''}>${[0,1].map(t=>`<option value="${t}" ${c.first===t?'selected':''}>${tname(t)}</option>`).join('')}</select></label>
   <label>${L('Free hit after a no ball','নো বলের পর ফ্রি হিট')}<select id="fhs" data-c="freeHit"><option value="1" ${c.freeHit?'selected':''}>${L('On','চালু')}</option><option value="0" ${c.freeHit?'':'selected'}>${L('Off','বন্ধ')}</option></select></label>
@@ -497,6 +505,8 @@ document.addEventListener('click',ev=>{
   if(a!=='tdel'&&a!=='teamdel')del=null;
   if(a==='tadd'){const n=val('newt').trim();if(!n){document.getElementById('newt').focus();return}
     const id='t'+Date.now().toString(36);T.list.push({id,name:n,code:newCode(),at:Date.now()});saveT();openTour(id);push();tab='setup';render();return}
+  if(a==='tteams'){openTour(x||'');tab='teams';render();scrollTo(0,0);return}
+  if(a==='gteams'){tab='teams';render();scrollTo(0,0);return}
   if(a==='topen'){openTour(x||'');tab='score';push();render();return}
   if(a==='tdel'){const id=x||'';if(del!==id){del=id;render();return}
     del=null;T.list=T.list.filter(t=>t.id!==id);(T.gone=T.gone||{})[id]=Date.now();try{localStorage.removeItem(mkey(id))}catch(e){}
