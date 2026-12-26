@@ -4,7 +4,7 @@
 html,body{margin:0;height:100%;background:#000;color:#fff;font:16px sans-serif;overflow:hidden}
 #stage,#stage iframe,#catch{position:fixed;inset:0;width:100%;height:100%;border:0}
 #stage iframe{visibility:hidden}#stage iframe.on{visibility:visible}
-#bar{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;z-index:3}
+#bar{position:fixed;top:60px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;z-index:3}
 button{font:inherit;font-weight:700;padding:10px 14px;border-radius:8px;border:0;background:#fffd;color:#000}
 button.on{background:#f2c14e}
 #score{position:fixed;left:3%;right:3%;bottom:4%;background:#14633aee;border-radius:10px;padding:8px 14px;z-index:2;pointer-events:none;display:none}
@@ -13,21 +13,42 @@ button.on{background:#f2c14e}
 #big{position:fixed;left:8%;right:8%;top:50%;transform:translateY(-50%);z-index:2;pointer-events:none;background:#06153af2;border:3px solid #ffd60a;border-radius:16px;padding:18px;text-align:center}
 #big[hidden]{display:none}#big small,#big b,#big span{display:block}#big small{color:#ffd60a;font-size:1.2em;letter-spacing:3px}#big b{font-size:clamp(20px,5vw,40px);margin:6px 0}#big span{color:#ffd60a;font-weight:700;font-size:clamp(17px,3.5vw,28px)}.pp{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#fff}
 #set{position:fixed;inset:0;background:#0d1710;overflow:auto;padding:16px;z-index:4;display:grid;gap:10px;align-content:start}
+#logo0{position:fixed;top:10px;left:10px;z-index:2;pointer-events:none;display:flex;align-items:center;gap:6px;background:#06153ad9;border-radius:10px;padding:5px 10px 5px 6px;font:italic 700 14px/1.05 sans-serif}
+#logo0 svg{width:30px;height:30px}#logo0 b{display:block;color:#3fe02c}
+#lost{position:fixed;left:0;right:0;top:34%;text-align:center;z-index:1;pointer-events:none;color:#ccc}
+#ctl{position:fixed;inset:0;overflow:auto;background:#04102a;z-index:5;padding:10px;display:grid;gap:8px;align-content:start;grid-template-columns:minmax(0,1fr)}
+#ctl[hidden],#logo0[hidden],#lost[hidden]{display:none}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:760px;width:100%;margin:auto}
+.tile{border:3px solid #2a5cc4;border-radius:10px;overflow:hidden;background:#000}.tile.air{border-color:#e3141c}.tile.sel{border-color:#ffd60a}
+.view{position:relative;aspect-ratio:16/9}.view iframe{width:100%;height:100%;border:0;pointer-events:none}
+.view button{position:absolute;inset:0;width:100%;background:transparent}
+.tag{position:absolute;top:4px;right:4px;background:#e3141c;color:#fff;border-radius:6px;padding:2px 6px;font-weight:700;font-size:12px}.tag.sel{background:#ffd60a;color:#000}
+.cap{padding:5px 8px;font-size:13px;background:#0a1f52}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:760px;width:100%;margin:auto}
+.note{max-width:760px;width:100%;margin:auto;font-size:14px;color:#cbd8f5}
+.big{padding:14px;background:#17a81f;color:#fff}.big.alt{background:#2a5cc4}
+.cl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;margin:6px 0;font-size:13px}.cl button{padding:8px 10px}
 #set input{font:inherit;padding:10px;width:100%;box-sizing:border-box}label{display:grid;gap:4px}
 </style></head><body>
 <div id="stage"></div>
 <div id="catch"></div>
+<div id="logo0" hidden><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="none" stroke="#3fe02c" stroke-width="4"/><path d="M19 45 40 16l6 4-21 29z" fill="#fff"/><circle cx="19" cy="22" r="7" fill="#e3141c"/></svg><span>GRAMEEN<b>CRICKET</b></span></div>
+<div id="lost" hidden></div>
+<div id="ctl" hidden></div>
 <div id="bar" hidden></div>
 <div id="big" hidden><small>🪙 TOSS</small><b id="bigvs"></b><span id="bigtext"></span></div>
 <div id="score"><div><span style="display:flex;align-items:center;gap:8px;justify-content:flex-start"><img id="logo" class="pp" alt="" hidden><img id="photo" class="pp" alt="" hidden><b id="title"></b></span><b id="sc"></b></div><div><span id="batters"></span><span id="bowler"></span></div><div><span id="balls"></span><span id="info"></span></div><div id="toss"></div></div>
 <form id="set">
 <button type="button" id="lang"></button>
 <b data-t="Camera control|ক্যামেরা কন্ট্রোল"></b>
+<div id="who" class="note"></div>
 <label>Firebase Database URL<input id="db"></label>
 <label><span data-t="Match code|ম্যাচ কোড"></span><input id="code"></label>
 <label><span data-t="Secret camera name (letters and numbers)|ক্যামেরার গোপন নাম (ইংরেজি অক্ষর ও সংখ্যা)"></span><input id="cam" required minlength="6"></label>
 <div id="links" style="word-break:break-all"></div>
-<button data-t="Start|শুরু করুন"></button>
+<button class="big" data-t="📡 Broadcast screen (the phone that goes live)|📡 ব্রডকাস্ট স্ক্রিন (যে ফোন থেকে লাইভ যাবে)"></button>
+<button type="button" class="big alt" id="goctl" data-t="🎛 Camera controller (a separate phone)|🎛 ক্যামেরা কন্ট্রোলার (আলাদা ফোন)"></button>
+<div class="note" id="help"></div>
 </form>
 <script>
 const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);
@@ -39,35 +60,121 @@ for(const k of ['db','code'])if(q.get(k))cfg[k]=q.get(k);
 if(!cfg.cam)cfg.cam='gram'+Math.random().toString(36).slice(2,8);
 for(const k in cfg)$(k).value=cfg[k];
 const name=()=>$('cam').value.replace(/[^a-zA-Z0-9]/g,'');
-const links=()=>{$('links').innerHTML='<b>'+L('Open these links on the camera phones:','ক্যামেরা ফোনগুলোতে এই লিংক খুলুন:')+'</b>'+[1,2,3,4].map(n=>`<p>${L('Cam','ক্যাম')} ${n}: https://vdo.ninja/?push=${name()}c${n}&webcam&quality=1</p>`).join('')};
-const paint=()=>{document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L(...e.dataset.t.split('|')));$('lang').textContent=L('বাংলা','English');links()};
+/* ---- admin login saved by the main app ---- */
+const ADMIN={apiKey:'AIzaSyBtbgm0_JVFYuFn0kIJCojiq0i6_gAgSYY',uid:'HNKUTMLP5PeMscCfuxQBkroSt9k2'};
+let auth=null,tok='',tokUntil=0;
+try{auth=JSON.parse(localStorage.getItem('gramAuth'))}catch(e){}
+const signedIn=()=>!!(auth&&auth.uid===ADMIN.uid);
+async function token(){
+  if(!signedIn())return '';
+  if(tok&&Date.now()<tokUntil)return tok;
+  try{const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+ADMIN.apiKey,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(auth.refresh)});
+    const j=await r.json();if(!r.ok||j.user_id!==ADMIN.uid)return '';tok=j.id_token;tokUntil=Date.now()+50*60000;return tok}catch(e){return ''}
+}
+const dbUrl=()=>$('db').value.trim().replace(/\/+$/,'');
+async function write(path,value){
+  try{const t=await token();if(!t||!dbUrl())return false;const r=await fetch(`${dbUrl()}/${path}.json?auth=${t}`,{method:'PUT',body:JSON.stringify(value)});return r.ok}catch(e){return false}
+}
+/* logged-in phones share the secret camera name, so the controller and the broadcast screen match */
+async function shareName(){
+  const t=await token();if(!t||!dbUrl())return;
+  try{const r=await fetch(`${dbUrl()}/admin/cam.json?auth=${t}`,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
+    if(v&&typeof v==='string'){$('cam').value=v;links()}else await write('admin/cam',name())}catch(e){}
+}
+const camUrl=n=>`https://vdo.ninja/?push=${name()}c${n}&webcam&quality=1`;
+const links=()=>{$('links').innerHTML='<b>'+L('Send one link to each camera phone:','প্রতিটি ক্যামেরা ফোনে একটি করে লিংক পাঠান:')+'</b>'+[1,2,3,4].map(n=>`<div class="cl"><span>${L('Cam','ক্যাম')} ${n}: ${camUrl(n)}</span><button type="button" data-copy="${n}">${L('Copy','কপি')}</button><button type="button" data-share="${n}">${L('Send','পাঠান')}</button></div>`).join('')};
+$('links').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.copy||b.dataset.share,u=camUrl(n);
+  if(b.dataset.share&&navigator.share){navigator.share({title:'Camera '+n,url:u}).catch(()=>{});return}
+  navigator.clipboard?.writeText(u).then(()=>{b.textContent='✓'},()=>{})};
+const paint=()=>{document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L(...e.dataset.t.split('|')));$('lang').textContent=L('বাংলা','English');
+  $('who').textContent=signedIn()?L('✓ Admin logged in on this phone.','✓ এই ফোনে অ্যাডমিন লগইন আছে।'):L('Not logged in. Log in as admin in the main app first, or the controller cannot switch cameras.','অ্যাডমিন লগইন নেই। আগে মূল অ্যাপে লগইন করুন, না হলে কন্ট্রোলার ক্যামেরা বদলাতে পারবে না।');
+  $('help').textContent=L('To go live on Facebook: on the broadcast screen phone, use a screen-streaming app such as PRISM Live Studio. Start and stop the stream there. Changing cameras does not stop it.','ফেসবুকে লাইভ করতে ব্রডকাস্ট স্ক্রিনের ফোনে PRISM Live Studio-র মতো স্ক্রিন স্ট্রিমিং অ্যাপ ব্যবহার করুন। লাইভ শুরু ও বন্ধ ওই অ্যাপ থেকে করবেন। ক্যামেরা বদলালে লাইভ বন্ধ হয় না।');links()};
 $('lang').onclick=()=>{lang=L('bn','en');try{localStorage.setItem('gramLang',lang)}catch(e){}paint()};
-$('cam').oninput=links;paint();
-let timer,frames=[];
+$('cam').oninput=links;paint();shareName();
+/* ---- state: a camera is "connected" only after its video player reports a real connection ---- */
+let mode='',frames=[],conn=[false,false,false,false],sel=0,air={n:-1,seen:0,up:[]},timer,score=null,note='';
+window.addEventListener('message',e=>{
+  if(e.origin!=='https://vdo.ninja'||!e.data||e.data.action!=='view-connection')return;
+  const i=frames.findIndex(f=>f.contentWindow===e.source);if(i<0)return;
+  conn[i]=!!e.data.value;mode==='ctl'?paintCtl():paintPrg();beat();
+});
+const frame=(n,extra)=>{const f=document.createElement('iframe');f.allow='autoplay; fullscreen';f.src=`https://vdo.ninja/?view=${cfg.cam}c${n}&cleanoutput&autoplay${extra}`;return f};
 function show(){$('bar').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('bar').hidden=true,3000)}
-function pick(n){frames.forEach((f,i)=>f.classList.toggle('on',i===n));[...$('bar').children].forEach((b,i)=>b.classList.toggle('on',i===n));show()}
 function btn(t,fn){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;$('bar').appendChild(b)}
-$('set').onsubmit=e=>{
-  e.preventDefault();
-  cfg={db:$('db').value.trim().replace(/\/+$/,''),code:$('code').value.trim(),cam:name()};
+function paintPrg(){
+  frames.forEach((f,i)=>f.classList.toggle('on',i===sel));[...$('bar').children].forEach((b,i)=>{if(i<4){b.classList.toggle('on',i===sel);b.textContent=(conn[i]?'🟢 ':'⚪ ')+L('Cam','ক্যাম')+' '+(i+1)}});
+  $('lost').hidden=conn[sel];$('lost').textContent=L(`Camera ${sel+1} is not connected`,`ক্যামেরা ${sel+1} যুক্ত নেই`);
+}
+/* the broadcast screen tells the controller what it is really showing */
+function beat(){if(mode==='prg'&&cfg.code)write(`live/${cfg.code}_prg`,{n:sel,up:conn,at:Date.now()})}
+async function choose(n){
+  if(mode==='prg'){sel=n;paintPrg();show()}
+  if(!cfg.code)return;
+  const ok=await write(`live/${cfg.code}_cam`,{n,at:Date.now()});
+  note=ok?'':L('Could not send. Check the internet and the admin login.','পাঠানো যায়নি। ইন্টারনেট ও অ্যাডমিন লগইন দেখুন।');
+  if(mode==='ctl'){if(ok)sel=n;paintCtl()}else beat();
+}
+function listen(path,fn){
+  if(!cfg.db||!cfg.code)return;
+  const es=new EventSource(`${cfg.db}/live/${path}.json`);
+  es.addEventListener('put',ev=>{const m=JSON.parse(ev.data);if(m.path==='/'&&m.data)fn(m.data)});
+}
+function begin(m){
+  cfg={db:dbUrl(),code:$('code').value.trim(),cam:name()};
+  if(cfg.cam.length<6){$('cam').focus();return false}
   try{localStorage.setItem('gramCam',JSON.stringify(cfg))}catch(x){}
-  frames=[1,2,3,4].map(n=>{const f=document.createElement('iframe');f.allow='autoplay; fullscreen';
-    /* sound comes from camera 1 only */
-    f.src=`https://vdo.ninja/?view=${cfg.cam}c${n}&cleanoutput&autoplay`+(n>1?'&noaudio':'');$('stage').appendChild(f);return f});
-  [1,2,3,4].forEach((n,i)=>btn(L('Cam','ক্যাম')+' '+n,()=>pick(i)));
+  if(signedIn())write('admin/cam',cfg.cam);
+  mode=m;$('set').style.display='none';navigator.wakeLock?.request('screen').catch(()=>{});
+  listen(cfg.code+'_cam',d=>{if(d.n>=0&&d.n<4){sel=d.n;if(mode==='prg'){paintPrg();beat()}else paintCtl()}});
+  return true;
+}
+function scoreFeed(d){
+  score=d;
+  for(const [id,k] of [['sc','score'],['batters','batters'],['bowler','bowler'],['balls','balls'],['info','info'],['toss','toss']])$(id).textContent=d[k]||'';
+  $('title').textContent=(d.title||'')+(d.bowl?' '+L('vs','বনাম')+' '+d.bowl:'');
+  for(const k of ['logo','photo']){const e=$(k),id=d[k]||'';if(e.dataset.id===id)continue;e.dataset.id=id;e.hidden=true;
+    if(/^i[a-z0-9]+$/.test(id))fetch(`${cfg.db}/live/${id}.json`).then(r=>r.json()).then(v=>{if(v&&e.dataset.id===id){e.src=v;e.hidden=false}}).catch(()=>{e.dataset.id=''})}
+  $('bigvs').textContent=d.vs||'';$('bigtext').textContent=d.big||'';$('big').hidden=!d.big;
+  $('score').style.display='block';
+}
+$('set').onsubmit=e=>{
+  e.preventDefault();if(!begin('prg'))return;
+  /* sound comes from camera 1 only */
+  frames=[1,2,3,4].map(n=>{const f=frame(n,n>1?'&noaudio':'');$('stage').appendChild(f);return f});
+  [0,1,2,3].forEach(i=>btn('',()=>choose(i)));
   btn(L('Touch video','ভিডিওতে চাপ দিন'),()=>{$('catch').hidden=true;$('bar').hidden=true;setTimeout(()=>$('catch').hidden=false,6000)});
   btn(L('Full screen','ফুল স্ক্রিন'),()=>document.documentElement.requestFullscreen?.().catch(()=>{}));
-  $('set').style.display='none';pick(0);
-  navigator.wakeLock?.request('screen').catch(()=>{});
-  if(cfg.db&&cfg.code){
-    const es=new EventSource(`${cfg.db}/live/${cfg.code}.json`);
-    es.addEventListener('put',ev=>{const m=JSON.parse(ev.data);if(m.path!=='/'||!m.data)return;const d=m.data;
-      for(const [id,k] of [['title','title'],['sc','score'],['batters','batters'],['bowler','bowler'],['balls','balls'],['info','info'],['toss','toss']])$(id).textContent=d[k]||'';
-      for(const k of ['logo','photo']){const e=$(k),id=d[k]||'';if(e.dataset.id===id)continue;e.dataset.id=id;e.hidden=true;
-        if(/^i[a-z0-9]+$/.test(id))fetch(`${cfg.db}/live/${id}.json`).then(r=>r.json()).then(v=>{if(v&&e.dataset.id===id){e.src=v;e.hidden=false}}).catch(()=>{e.dataset.id=''})}
-      $('bigvs').textContent=d.vs||'';$('bigtext').textContent=d.big||'';$('big').hidden=!d.big;
-      $('score').style.display='block'});
-  }
+  $('logo0').hidden=false;paintPrg();show();listen(cfg.code,scoreFeed);
+  beat();setInterval(beat,5000);
+};
+/* ---- controller: previews of all four, the choice is sent to the broadcast screen ---- */
+function paintCtl(){
+  const fresh=Date.now()-air.seen<12000;
+  [0,1,2,3].forEach(i=>{const t=$('tile'+i),on=fresh&&air.n===i;
+    t.className='tile'+(on?' air':sel===i?' sel':'');
+    t.querySelector('.tag')?.remove();
+    if(on||sel===i){const s=document.createElement('span');s.className='tag'+(on?'':' sel');s.textContent=on?'🔴 ON AIR':L('SELECTED','বাছাই করা');t.querySelector('.view').appendChild(s)}
+    t.querySelector('.cap').textContent=L('Cam','ক্যাম')+' '+(i+1)+' • '+(conn[i]?'🟢 '+L('Connected','যুক্ত'):'⚪ '+L('Not connected','যুক্ত নেই'))+(fresh&&air.up?' • 📡 '+(air.up[i]?'✓':'✗'):'')});
+  [...$('pick').children].forEach((b,i)=>b.classList.toggle('on',i===sel));
+  $('prgstate').textContent=fresh?L('📡 Broadcast screen is running (📡 ✓ = that camera reaches it).','📡 ব্রডকাস্ট স্ক্রিন চালু আছে (📡 ✓ মানে ওই ক্যামেরা সেখানে পৌঁছেছে)।'):L('📡 No signal from the broadcast screen. Open it on the live phone with admin logged in.','📡 ব্রডকাস্ট স্ক্রিনের সাড়া নেই। লাইভের ফোনে অ্যাডমিন লগইন করে সেটা খুলুন।');
+  $('cscore').textContent=score?[score.title,score.score,score.bowl&&L('bowling: ','বোলিং: ')+score.bowl].filter(Boolean).join('  •  '):'';
+  $('cnote').textContent=note;
+}
+$('goctl').onclick=()=>{
+  if(!begin('ctl'))return;
+  $('ctl').hidden=false;
+  $('ctl').innerHTML=`<div class="note"><b>🎛 ${L('Camera controller','ক্যামেরা কন্ট্রোলার')}</b></div><div id="grid">${[0,1,2,3].map(i=>`<div class="tile" id="tile${i}"><div class="view"><button type="button" data-n="${i}" aria-label="Camera ${i+1}"></button></div><div class="cap"></div></div>`).join('')}</div>
+  <div class="row" id="pick">${[0,1,2,3].map(i=>`<button type="button" data-n="${i}">${L('Cam','ক্যাম')} ${i+1}</button>`).join('')}</div>
+  <div class="note" id="cnote" style="color:#ffd60a"></div><div class="note" id="prgstate"></div><div class="note" id="cscore"></div>`;
+  /* small, silent previews to save the camera phones' data and battery */
+  frames=[1,2,3,4].map(n=>{const f=frame(n,'&noaudio&videobitrate=300');$('tile'+(n-1)).querySelector('.view').prepend(f);return f});
+  $('ctl').onclick=e=>{const b=e.target.closest('[data-n]');if(b)choose(+b.dataset.n)};
+  /* only updates that arrive while we watch prove the broadcast screen is running */
+  let first=true;
+  if(cfg.db&&cfg.code){const es=new EventSource(`${cfg.db}/live/${cfg.code}_prg.json`);
+    es.addEventListener('put',ev=>{const m=JSON.parse(ev.data);if(first){first=false;return}if(m.path==='/'&&m.data){air={n:m.data.n,up:m.data.up,seen:Date.now()};paintCtl()}})}
+  listen(cfg.code,d=>{score=d;paintCtl()});
+  paintCtl();setInterval(paintCtl,3000);
 };
 $('catch').onclick=show;
 </script></body></html>
