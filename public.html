@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grameen Cricket tournaments</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--line:#2a5cc4;--gold:#ffd60a;--green:#17a81f;--red:#e3141c;--mut:#a9bbe0;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(#04102a 60%,#0b3d16) fixed;color:#fff;font:15px/1.45 'Hind Siliguri',sans-serif;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:2px solid var(--line);background:#06153a}
+.brand{font-weight:700;font-style:italic;font-size:1.15rem}.brand span{color:#3fe02c}
+main{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);max-width:760px;margin:auto;padding:10px 10px 30px}
+button,select{font:inherit;font-weight:700;color:#fff;background:linear-gradient(#123a86,#0b2458);border:1.5px solid var(--line);border-radius:10px;padding:9px 6px;min-width:0}
+button{cursor:pointer}select{width:100%}button.sel{background:linear-gradient(#2fce32,#0e7a18);border-color:#6dff6a}
+.tabs{display:grid;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{background:linear-gradient(#0a1f52,#061332);border:1.5px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
+.live{border-color:var(--red)}.done{border-color:var(--green)}.gold{color:var(--gold);font-weight:700}small{color:var(--mut)}h2,h3{margin:0}h3{font-size:1.05rem}
+.r{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.center{text-align:center}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;text-align:center;font-weight:700}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid #2a4a8c;padding:5px 4px;text-align:right}td.n,th.n{text-align:left;white-space:normal;min-width:90px}
+.pic{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#fff;vertical-align:middle;margin-right:6px}img.pic:not([src]){visibility:hidden}
+.banner{width:100%;border-radius:12px;aspect-ratio:8/3;object-fit:cover}img.banner:not([src]){display:none}
+summary{cursor:pointer;font-weight:700}
+</style></head><body>
+<header><div class="brand">GRAMEEN <span>CRICKET</span></div><button id="lang"></button></header>
+<main id="view"></main>
+<script>
+const DB='https://grameen-cricket-default-rtdb.asia-southeast1.firebasedatabase.app';
+const $=i=>document.getElementById(i);
+let lang='en';try{if(localStorage.getItem('gramLang')==='bn')lang='bn'}catch(e){}
+const L=(en,bn)=>lang==='en'?en:bn;
+const P=v=>Array.isArray(v)?v[lang==='en'?0:1]||'':v||'';
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let index=null,data=null,key=new URLSearchParams(location.search).get('t')||'',tab='over',live=null,liveCode='',es=null,dataEs=null,open_={},offline=false;
+const pics={};
+const img=(id,cls='pic')=>/^i[a-z0-9]+$/.test(id||'')?`<img class="${cls}" alt="" data-img="${id}">`:'';
+function hydrate(){document.querySelectorAll('img[data-img]:not([src])').forEach(async e=>{const id=e.dataset.img;
+  try{pics[id]=pics[id]||fetch(DB+'/live/'+id+'.json').then(r=>r.json());const v=await pics[id];if(v)e.src=v}catch(x){delete pics[id]}})}
+function watch(path,fn){
+  const s=new EventSource(DB+'/live/'+path+'.json');
+  s.addEventListener('put',ev=>{const m=JSON.parse(ev.data);if(m.path!=='/')return;offline=false;fn(m.data)});
+  s.onerror=()=>{offline=true;render()};return s;
+}
+const parse=v=>{try{return JSON.parse(v.data)}catch(e){return null}};
+function openTour(k){
+  key=k;data=null;live=null;liveCode='';tab='over';open_={};if(es){es.close();es=null}if(dataEs)dataEs.close();
+  if(k)dataEs=watch(k,v=>{data=v&&parse(v);if(data&&data.code!==liveCode){liveCode=data.code;if(es)es.close();es=watch(data.code,x=>{live=x;render()})}render()});
+  render();
+}
+const TABS=[['over','Overview','পরিচিতি'],['teams','Teams','দল'],['match','Matches','ম্যাচ'],['table','Points','পয়েন্ট'],['ko','Knockout','নকআউট'],['stats','Statistics','পরিসংখ্যান']];
+const STATUS={upcoming:['Upcoming','আসন্ন'],running:['Running','চলমান'],completed:['Completed','সম্পন্ন']};
+function liveCard(){
+  if(!live||!live.score||!data||!data.matches.some(m=>m.state==='live'))return '';
+  return `<div class="card live"><small>🔴 ${L('LIVE NOW','এখন লাইভ')}</small><div class="r"><b>${esc(live.title)}</b><b class="gold">${esc(live.score)}</b></div><small>${esc(live.batters)}</small><small>${esc(live.bowler)} ${esc(live.balls)}</small><div class="gold">${esc(live.info)}</div></div>`;
+}
+function scorecard(m){
+  return m.card.map(I=>`<div class="r"><b>${esc(I.team)}</b><b class="gold">${esc(I.total)}</b></div>
+  <div class="tw"><table><tr><th class="n">${L('Batter','ব্যাটার')}</th><th>R</th><th>B</th><th>4</th><th>6</th></tr>${I.bat.map(b=>`<tr><td class="n">${esc(b.name)}<br><small>${esc(P(b.how))}</small></td><td><b>${b.r}</b></td><td>${b.b}</td><td>${b.f}</td><td>${b.x}</td></tr>`).join('')}</table></div>
+  <small>${L('Extras','অতিরিক্ত')} ${I.extras}</small>
+  <div class="tw"><table><tr><th class="n">${L('Bowler','বোলার')}</th><th>O</th><th>M</th><th>R</th><th>W</th></tr>${I.bowl.map(b=>`<tr><td class="n">${esc(b.name)}</td><td>${b.o}</td><td>${b.m}</td><td>${b.r}</td><td>${b.w}</td></tr>`).join('')}</table></div>`).join('');
+}
+function matchCard(m){
+  return `<div class="card ${m.state==='next'?'':m.state}"><div class="r"><small>${L('Match ','ম্যাচ ')+m.no}${P(m.stage)?' • '+esc(P(m.stage)):''}</small><small>${m.overs} ${L('overs','ওভার')}</small></div>
+  <div class="vs"><span>${esc(P(m.a))}</span><span class="gold">VS</span><span>${esc(P(m.b))}</span></div>
+  <small class="center">📅 ${esc(m.date||L('Date not set','তারিখ নেই'))} ${esc(m.time)} ${m.venue?'📍 '+esc(m.venue):''}</small>
+  ${P(m.toss)?`<small class="center">🪙 ${esc(P(m.toss))}</small>`:''}${P(m.text)?`<div class="gold center">${esc(P(m.text))}</div>`:''}${m.pom?`<div class="center">⭐ ${esc(m.pom)}</div>`:''}
+  ${m.card.length?`<button data-card="${m.no}">${open_[m.no]?'▲':'▼'} ${L('Scorecard','স্কোরকার্ড')}</button>${open_[m.no]?scorecard(m):''}`:''}</div>`;
+}
+const none=(en,bn)=>`<div class="card center">${L(en,bn)}</div>`;
+function body(){
+  const d=data;
+  if(tab==='teams')return d.teams.map(t=>`<div class="card"><h3>${img(t.logo)}${esc(t.name)}</h3><small>${t.group?L('Group ','গ্রুপ ')+esc(t.group)+' • ':''}${t.players.length} ${L('players','জন খেলোয়াড়')}${t.manager?' • '+L('Manager: ','ম্যানেজার: ')+esc(t.manager):''}</small>${t.players.map((p,i)=>`<div>${i+1}. ${img(p.photo)}${p.jersey?'#'+esc(p.jersey)+' ':''}${esc(p.name)}${p.captain?' <b class="gold">(C)</b>':''}</div>`).join('')}</div>`).join('')||none('No teams yet.','এখনো কোনো দল নেই।');
+  if(tab==='match')return [['live','🔴 Live matches','🔴 লাইভ ম্যাচ'],['next','Upcoming matches','আসন্ন ম্যাচ'],['done','Completed matches','সম্পন্ন ম্যাচ']].map(([s,en,bn])=>{const l=d.matches.filter(m=>m.state===s);return l.length?`<h3>${L(en,bn)}</h3>${l.map(matchCard).join('')}`:''}).join('')||none('No matches yet.','এখনো কোনো ম্যাচ নেই।');
+  if(tab==='table')return d.tables.map(t=>`<div class="card"><h3>${esc(P(t.title))}</h3><div class="tw"><table><tr><th>#</th><th class="n">${L('Team','দল')}</th><th>P</th><th>W</th><th>L</th><th>T</th><th>NR</th><th>Pts</th><th>NRR</th><th>${L('Runs for','রান করেছে')}</th><th>${L('Overs','ওভার')}</th><th>${L('Runs against','রান দিয়েছে')}</th><th>${L('Overs','ওভার')}</th></tr>${t.rows.map((r,i)=>`<tr><td>${i+1}</td><td class="n">${esc(r.team)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.l}</td><td>${r.t}</td><td>${r.nr}</td><td><b class="gold">${r.pts}</b></td><td>${r.nrr}</td><td>${r.rf}</td><td>${r.of}</td><td>${r.ra}</td><td>${r.ob}</td></tr>`).join('')}</table></div></div>`).join('')||none('No points table for this tournament.','এই টুর্নামেন্টে পয়েন্ট টেবিল নেই।');
+  if(tab==='ko')return ['R16','QF','SF','F'].map(r=>{const l=d.matches.filter(m=>m.ko===r).sort((a,b)=>a.n-b.n);return l.length?`<div class="card"><h3>${({R16:L('Round of 16','শেষ ষোলো'),QF:L('Quarter final','কোয়ার্টার ফাইনাল'),SF:L('Semi final','সেমি ফাইনাল'),F:L('Final','ফাইনাল')})[r]}</h3>${l.map(m=>`<div class="card"><small>${esc(P(m.stage))} ${esc(m.date)}</small>${['a','b'].map(s=>`<b class="${m.adv===s?'gold':''}">${esc(P(m[s]))}${m.adv===s?' ✅':''}</b>`).join('')}${P(m.text)?`<small>${esc(P(m.text))}</small>`:''}</div>`).join('')}</div>`:''}).join('')||none('The knockout bracket is not made yet.','নকআউট ব্র্যাকেট এখনো তৈরি হয়নি।');
+  if(tab==='stats'){const s=d.stats;return `<div class="card"><div class="r"><span>${L('Highest team score','দলের সর্বোচ্চ রান')}</span><b class="gold">${s.high?esc(s.high.team)+' '+esc(s.high.value):'—'}</b></div></div>`+
+    [['runs','Highest run scorers','সর্বোচ্চ রান'],['wickets','Highest wicket takers','সর্বোচ্চ উইকেট'],['best','Best bowling','সেরা বোলিং'],['sixes','Most sixes','সবচেয়ে বেশি ছক্কা'],['fours','Most fours','সবচেয়ে বেশি চার'],['pom','Player of the match awards','ম্যাচ সেরার পুরস্কার']].map(([k,en,bn])=>`<div class="card"><h3>${L(en,bn)}</h3>${s[k].map((r,i)=>`<div class="r"><span>${i+1}. ${esc(r.name)} <small>${esc(r.team)}</small></span><b class="gold">${esc(r.value)}</b></div>`).join('')||`<small>${L('No data yet.','এখনো তথ্য নেই।')}</small>`}</div>`).join('')}
+  const row=(k,v)=>v?`<div class="r"><small>${k}</small><b>${v}</b></div>`:'';
+  return `<div class="card">${row(L('Status','অবস্থা'),STATUS[d.status]?L(...STATUS[d.status]):'')}${row(L('Season','সিজন'),esc(d.season))}${row(L('Location','স্থান'),esc(d.location))}${row(L('Start','শুরু'),esc(d.start))}${row(L('End','শেষ'),esc(d.end))}${row(L('Overs','ওভার'),+d.overs)}${row(L('Format','ফরম্যাট'),esc(P(d.format&&d.format)))}${row(L('Organizer','আয়োজক'),esc(d.organizer))}${row(L('Teams','দল'),d.teams.length)}${row(L('Matches','ম্যাচ'),d.matches.length)}
+  ${d.rules?`<small>${L('Rules','নিয়ম')}</small><div style="white-space:pre-wrap">${esc(d.rules)}</div>`:''}</div>`;
+}
+function render(){
+  $('lang').textContent=L('বাংলা','English');
+  const wait=none(offline?'No connection. Trying again…':'Loading…',offline?'সংযোগ নেই। আবার চেষ্টা হচ্ছে…':'আনা হচ্ছে…');
+  let h;
+  if(!key)h=index===null?wait:`<h2>🏆 ${L('Tournaments','টুর্নামেন্ট')}</h2>`+(index.map(t=>`<button class="card" data-tour="${esc(t.key)}"><span>${img(t.logo)}${esc(t.name||L('Tournament','টুর্নামেন্ট'))}</span><small>${STATUS[t.status]?L(...STATUS[t.status]):''}</small></button>`).join('')||none('No tournaments published yet.','এখনো কোনো টুর্নামেন্ট প্রকাশ হয়নি।'));
+  else h=`<button data-tour="">← ${L('All tournaments','সব টুর্নামেন্ট')}</button>`+(!data?wait:`${img(data.banner,'banner')}<h2 class="center">${img(data.logo)}${esc(data.name)}</h2>${data.champion?`<div class="card center done"><div style="font-size:2rem">🏆</div><b class="gold">${L('Champion','চ্যাম্পিয়ন')}: ${esc(data.champion)}</b></div>`:''}${liveCard()}<div class="tabs">${TABS.map(([k,en,bn])=>`<button data-tab="${k}" class="${tab===k?'sel':''}">${L(en,bn)}</button>`).join('')}</div>${body()}`);
+  $('view').innerHTML=h;hydrate();
+}
+$('lang').onclick=()=>{lang=L('bn','en');try{localStorage.setItem('gramLang',lang)}catch(e){}render()};
+$('view').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tour!==undefined){history.replaceState(null,'',b.dataset.tour?'?t='+encodeURIComponent(b.dataset.tour):location.pathname);openTour(b.dataset.tour)}
+  else if(b.dataset.tab){tab=b.dataset.tab;render()}
+  else if(b.dataset.card){open_[b.dataset.card]=!open_[b.dataset.card];render()}};
+watch('grameenpublic',v=>{index=(v&&parse(v))||[];render()});
+if(key)openTour(key);else render();
+</script></body></html>
