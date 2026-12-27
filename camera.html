@@ -60,6 +60,7 @@ button.on{background:#f2c14e}
 <button type="button" class="big alt" id="goctl" data-t="🎛 Camera controller (a separate phone)|🎛 ক্যামেরা কন্ট্রোলার (আলাদা ফোন)"></button>
 <div class="note" id="help"></div>
 </form>
+<script src="tenant.js?v=1"></script>
 <script>
 const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);
 let lang='en';try{if(localStorage.getItem('gramLang')==='bn')lang='bn'}catch(e){}
@@ -68,8 +69,9 @@ const L=(en,bn)=>lang==='en'?en:bn;
 let cfg={db:'',code:'',cam:''};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('gramCam'))||{})}catch(e){}
 for(const k of ['db','code'])if(q.get(k))cfg[k]=q.get(k);
+if(TENANT)cfg.db=DB_HOME;
 /* a controller link brings its own match and camera name, and always uses this project's database */
-if(/^[a-z0-9]{20,40}$/.test(q.get('ctl')||''))cfg={db:'https://grameen-cricket-default-rtdb.asia-southeast1.firebasedatabase.app',code:(q.get('code')||'').replace(/[^a-zA-Z0-9]/g,''),cam:(q.get('cam')||'').replace(/[^a-zA-Z0-9]/g,'')};
+if(/^[a-z0-9]{20,40}$/.test(q.get('ctl')||''))cfg={db:DB_HOME,code:(q.get('code')||'').replace(/[^a-zA-Z0-9]/g,''),cam:(q.get('cam')||'').replace(/[^a-zA-Z0-9]/g,'')};
 if(!cfg.cam)cfg.cam='gram'+Math.random().toString(36).slice(2,8);
 for(const k in cfg)$(k).value=cfg[k];
 const name=()=>$('cam').value.replace(/[^a-zA-Z0-9]/g,'');
@@ -77,6 +79,7 @@ const name=()=>$('cam').value.replace(/[^a-zA-Z0-9]/g,'');
 const ADMIN={apiKey:'AIzaSyBtbgm0_JVFYuFn0kIJCojiq0i6_gAgSYY',uid:'HNKUTMLP5PeMscCfuxQBkroSt9k2'};
 let auth=null,tok='',tokUntil=0;
 try{auth=JSON.parse(localStorage.getItem('gramAuth'))}catch(e){}
+if(TENANT)ADMIN.uid=auth&&auth.uid||'-';
 const signedIn=()=>!!(auth&&auth.uid===ADMIN.uid);
 async function token(){
   if(!signedIn())return '';
@@ -85,7 +88,7 @@ async function token(){
     const j=await r.json();if(!r.ok||j.user_id!==ADMIN.uid)return '';tok=j.id_token;tokUntil=Date.now()+50*60000;return tok}catch(e){return ''}
 }
 const dbUrl=()=>$('db').value.trim().replace(/\/+$/,'');
-const HOME='https://grameen-cricket-default-rtdb.asia-southeast1.firebasedatabase.app';
+const HOME=DB_HOME;
 /* a link for a second phone that may only switch cameras */
 const guest=/^[a-z0-9]{20,40}$/.test(q.get('ctl')||'')?q.get('ctl'):'';
 async function write(path,value){
@@ -107,7 +110,7 @@ async function loadKey(){
 }
 const newKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>(x%36).toString(36)).join('');
 async function makeKey(){const k=newKey();if(!await write('admin/ctlkey',k))return false;key=k;follow();return true}
-const ctlUrl=()=>location.href.split(/[?#]/)[0]+'?'+new URLSearchParams({ctl:key,code:$('code').value.trim(),cam:name(),lang});
+const ctlUrl=()=>location.href.split(/[?#]/)[0]+'?'+new URLSearchParams(Object.assign({ctl:key,code:$('code').value.trim(),cam:name(),lang},TENANT?{c:TENANT}:{}));
 async function checkRules(){
   try{const r=await fetch(`${HOME}/ctl/${key}.json`,{cache:'no-store'});
     keyNote=r.ok?'':L('⚠ Firebase rules are not updated yet, so this link cannot switch cameras.','⚠ Firebase-এ নতুন নিয়ম এখনো বসানো হয়নি, তাই এই লিংকে ক্যামেরা বদলাবে না।')}catch(e){keyNote=''}

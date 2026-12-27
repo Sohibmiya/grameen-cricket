@@ -11,14 +11,69 @@
         ".read": "$key.length >= 20 && root.child('admin/ctlkey').val() === $key",
         ".write": "$key.length >= 20 && root.child('admin/ctlkey').val() === $key",
         ".validate": "newData.hasChildren(['n', 'at'])",
-        "n": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
-        "at": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
+        "n": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+        },
+        "at": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "admin": {
       ".read": "auth != null && auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2'",
       ".write": "auth != null && auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2'"
+    },
+    "rent": {
+      ".read": "auth != null && auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2'",
+      ".write": "auth != null && auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2'",
+      "logins": {
+        "$name": {
+          ".read": true
+        }
+      },
+      "users": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid"
+        }
+      },
+      "tenants": {
+        "$tid": {
+          ".read": "auth != null && root.child('rent/users/' + auth.uid).val() === $tid"
+        }
+      }
+    },
+    "t": {
+      "$tid": {
+        "live": {
+          "$code": {
+            ".read": "$code.length >= 10",
+            ".write": "auth != null && (auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2' || (root.child('rent/users/' + auth.uid).val() === $tid && root.child('rent/tenants/' + $tid + '/blocked').val() !== true && root.child('rent/tenants/' + $tid + '/deleted').val() !== true && now >= root.child('rent/tenants/' + $tid + '/start').val() && now < root.child('rent/tenants/' + $tid + '/expiry').val()))"
+          }
+        },
+        "ctl": {
+          "$key": {
+            ".read": "$key.length >= 20 && root.child('t/' + $tid + '/admin/ctlkey').val() === $key",
+            ".write": "$key.length >= 20 && root.child('t/' + $tid + '/admin/ctlkey').val() === $key && root.child('rent/tenants/' + $tid + '/blocked').val() !== true && root.child('rent/tenants/' + $tid + '/deleted').val() !== true && now >= root.child('rent/tenants/' + $tid + '/start').val() && now < root.child('rent/tenants/' + $tid + '/expiry').val()",
+            ".validate": "newData.hasChildren(['n', 'at'])",
+            "n": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "admin": {
+          ".read": "auth != null && (auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2' || (root.child('rent/users/' + auth.uid).val() === $tid && root.child('rent/tenants/' + $tid + '/blocked').val() !== true && root.child('rent/tenants/' + $tid + '/deleted').val() !== true && now >= root.child('rent/tenants/' + $tid + '/start').val() && now < root.child('rent/tenants/' + $tid + '/expiry').val()))",
+          ".write": "auth != null && (auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2' || (root.child('rent/users/' + auth.uid).val() === $tid && root.child('rent/tenants/' + $tid + '/blocked').val() !== true && root.child('rent/tenants/' + $tid + '/deleted').val() !== true && now >= root.child('rent/tenants/' + $tid + '/start').val() && now < root.child('rent/tenants/' + $tid + '/expiry').val()))"
+        }
+      }
     }
   }
 }

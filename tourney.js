@@ -299,7 +299,7 @@ function resultsView(){
 /* ---- public page: the admin's phone publishes a read-only copy that needs no login ---- */
 const PUB_INDEX='grameenpublic';
 const pubKey=t=>'pub_'+(t.id||'first00000');
-const pageUrl=()=>new URL('public.html',location.href.split(/[?#]/)[0]).href;
+const pageUrl=()=>new URL('public.html',location.href.split(/[?#]/)[0]).href+(TENANT?'?c='+TENANT:'');
 const both=fn=>{const hold=lang;try{lang='en';const en=fn();lang='bn';return [en,fn()]}finally{lang=hold}};
 function publicData(t){
   const i=info(t),list=sorted(t),champ=champion(t);
@@ -334,6 +334,7 @@ async function publish(){
     bust();
     const put=async(k,v)=>{const s=JSON.stringify(v);if(pubSent[k]===s)return;const r=await fetch(baseUrl()+'/live/'+k+'.json'+q,{method:'PUT',body:s});if(!r.ok)throw 0;pubSent[k]=s};
     const list=T.list.filter(t=>t.name||(t.teams||[]).length||(t.fixtures||[]).length);
+    if(TENANT&&panelInfo&&panelInfo.panel)await put('panelbrand0',{name:panelInfo.panel,logo:panelInfo.logo||''});
     for(const t of list)await put(pubKey(t),{data:JSON.stringify(publicData(t))});
     for(const id in T.gone||{})if(!T.list.some(t=>t.id===id))await put(pubKey({id}),null);
     await put(PUB_INDEX,{data:JSON.stringify(list.map(t=>({key:pubKey(t),name:t.name||'',status:info(t).status,logo:info(t).logo||''})))});
@@ -342,7 +343,7 @@ async function publish(){
   pubBusy=false;
 }
 const publicCard=()=>`<div class="card"><h3>🌐 ${L('Public page (no login)','পাবলিক পেজ (লগইন লাগে না)')}</h3><small>${L('Share this link with viewers. They can only read.','দর্শকদের এই লিংক দিন। তারা শুধু দেখতে পারবে।')}</small>
-  <div style="overflow-wrap:anywhere;user-select:all" class="gold">${esc(pageUrl())}</div><div class="g g2">${btn('📋 '+L('Copy link','লিংক কপি'),'copypub','blue')}<a class="linkbtn" href="public.html" target="_blank">${L('Open','খুলুন')}</a></div><small class="gold" id="copynote">${pubNote}</small></div>`;
+  <div style="overflow-wrap:anywhere;user-select:all" class="gold">${esc(pageUrl())}</div><div class="g g2">${btn('📋 '+L('Copy link','লিংক কপি'),'copypub','blue')}<a class="linkbtn" href="${esc(pageUrl())}" target="_blank">${L('Open','খুলুন')}</a></div><small class="gold" id="copynote">${pubNote}</small></div>`;
 
 /* ---- backup: one automatic copy for each weekday, plus one made by hand ---- */
 let bkList=null,bkMsg='';

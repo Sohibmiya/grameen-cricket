@@ -53,7 +53,10 @@ summary{cursor:pointer;font-weight:700}
 <main id="view"></main>
 <nav id="nav" hidden></nav>
 <script>
-const DB='https://grameen-cricket-default-rtdb.asia-southeast1.firebasedatabase.app';
+/* ?c=<id> shows a rented panel's matches */
+const CUST=(/^c[a-z0-9]{12}$/.exec(new URLSearchParams(location.search).get('c')||'')||[''])[0];
+const DB='https://grameen-cricket-default-rtdb.asia-southeast1.firebasedatabase.app'+(CUST?'/t/'+CUST:'');
+let brand='';
 const $=i=>document.getElementById(i);
 let lang='en';try{if(localStorage.getItem('gramLang')==='bn')lang='bn'}catch(e){}
 const L=(en,bn)=>lang==='en'?en:bn;
@@ -63,7 +66,7 @@ let index=null,data=null,live=null,liveCode='',es=null,dataEs=null,offline=false
 /* where the visitor is: kept in the address, so refresh and the phone's back button work */
 let at={t:'',tab:'home',m:'',mt:'',f:''};
 const read=()=>{const q=new URLSearchParams(location.search);at={t:q.get('t')||'',tab:q.get('tab')||'home',m:q.get('m')||'',mt:q.get('mt')||'',f:q.get('f')||''}};
-const address=()=>{const q=new URLSearchParams();for(const k in at)if(at[k]&&!(k==='tab'&&at[k]==='home'))q.set(k,at[k]);const s=q.toString();return location.pathname+(s?'?'+s:'')};
+const address=()=>{const q=new URLSearchParams();if(CUST)q.set('c',CUST);for(const k in at)if(at[k]&&!(k==='tab'&&at[k]==='home'))q.set(k,at[k]);const s=q.toString();return location.pathname+(s?'?'+s:'')};
 /* a refresh also brings back the opened team and the place on the page */
 let back=history.state||{};
 const remember=()=>{if(back)return;history.replaceState(Object.assign({},history.state,{y:scrollY,open:[...document.querySelectorAll('details[open][data-team]')].map(e=>e.dataset.team)}),'')};
@@ -200,7 +203,7 @@ function render(){
   const m=at.t&&data&&at.m?data.matches.find(x=>String(x.no)===at.m):null;
   /* keep what the visitor opened while the score refreshes itself */
   const open=[...document.querySelectorAll('details[open][data-team]')].map(e=>e.dataset.team);
-  const title=!at.t?`GRAMEEN <span>CRICKET</span><small>${L('Village cricket, live for everyone','গ্রামের ক্রিকেট, সবার জন্য লাইভ')}</small>`:`${data?esc(data.name||L('Tournament','টুর্নামেন্ট')):'…'}<small>Grameen Cricket</small>`;
+  const title=!at.t?`${CUST?esc(brand||'…'):'GRAMEEN <span>CRICKET</span>'}<small>${L('Village cricket, live for everyone','গ্রামের ক্রিকেট, সবার জন্য লাইভ')}</small>`:`${data?esc(data.name||L('Tournament','টুর্নামেন্ট')):'…'}<small>${CUST?esc(brand):'Grameen Cricket'}</small>`;
   $('head').innerHTML=`<div class="bar">${at.t?'<button class="icon" data-go="back" aria-label="Back">←</button>':''}<div class="brand">${title}</div>${at.t&&data?img(data.logo,data.name):''}
   <div class="seg"><button data-go="lang" data-v="en" class="${lang==='en'?'on':''}">EN</button><button data-go="lang" data-v="bn" class="${lang==='bn'?'on':''}">বাংলা</button></div><button class="icon" data-go="share" aria-label="${L('Share','শেয়ার')}">🔗</button></div>
   ${m?`<div class="sub">${matchTabs(m).map(([k,en,bn])=>`<button data-go="mt" data-v="${k}" class="${matchTab(m)===k?'on':''}">${L(en,bn)}</button>`).join('')}</div>`:''}`;
@@ -232,6 +235,7 @@ document.addEventListener('click',e=>{
   else if(g==='f')go({f:v},true);
 });
 addEventListener('popstate',e=>{const old=at.t;back=e.state;read();if(at.t!==old)openTour();else render()});
+if(CUST)watch('panelbrand0',v=>{if(v&&v.name){brand=v.name;document.title=v.name;render()}});
 watch('grameenpublic',v=>{index=(v&&parse(v))||[];render()});
 read();if(at.t)openTour();else render();
 </script></body></html>
