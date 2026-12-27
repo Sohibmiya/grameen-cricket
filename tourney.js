@@ -308,7 +308,7 @@ function publicData(t){
     bowl:I.bo.map(k=>{const b=I.bowl[k];return {name:plain(pname(1-I.bat,k)),o:ov(b.b),m:b.m,r:b.r,w:b.w}})}))):[];
   const st=stats(t);
   return {
-    name:t.name||'',status:i.status,season:i.season,location:i.location,start:i.start,end:i.end,overs:i.overs,organizer:i.organizer,rules:i.rules,format:FORMATS[i.format],logo:i.logo,banner:i.banner,code:t.code,
+    name:t.name||'',status:i.status,season:i.season,location:i.location,start:i.start,end:i.end,overs:i.overs,organizer:i.organizer,rules:i.rules,format:FORMATS[i.format],fb:i.fb||'',logo:i.logo,banner:i.banner,code:t.code,
     champion:champ?teamName(t,champ):'',
     teams:(t.teams||[]).filter(v=>v.status!=='inactive').map(v=>({name:v.name,logo:v.logo||'',group:v.group||'',manager:v.manager||'',players:v.players.map(p=>({name:p.name,jersey:p.jersey||'',photo:p.photo||'',captain:v.captain===p.id}))})),
     matches:list.filter(x=>x.status!=='cancelled').map(x=>{

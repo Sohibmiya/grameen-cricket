@@ -182,7 +182,7 @@ function begin(m){
   if(cfg.cam.length<6){$('adv').open=true;$('cam').focus();return false}
   if(!guest){try{localStorage.setItem('gramCam',JSON.stringify(cfg))}catch(x){}
     if(signedIn())write('admin/cam',cfg.cam);}
-  mode=m;$('set').style.display='none';navigator.wakeLock?.request('screen').catch(()=>{});
+  mode=m;history.replaceState({mode:m},'');$('set').style.display='none';navigator.wakeLock?.request('screen').catch(()=>{});
   if(guest){key=guest;follow()}
   else{listen(cfg.code+'_cam',picked);follow();setInterval(loadKey,10000)}
   return true;
@@ -239,4 +239,7 @@ $('goctl').onclick=()=>{
 };
 $('catch').onclick=show;
 if(guest){$('set').style.display='none';$('goctl').click()}
+/* a refresh goes straight back to the screen that was running */
+else if(history.state&&history.state.mode==='prg')$('set').requestSubmit();
+else if(history.state&&history.state.mode==='ctl')$('goctl').click();
 </script></body></html>
