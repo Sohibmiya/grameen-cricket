@@ -16,7 +16,7 @@ const lastDay=c=>dayText(c.expiry-1);
 const leftDays=c=>Math.max(0,Math.ceil((c.expiry-Date.now())/DAY));
 const appUrl=f=>new URL(f,location.href.split(/[?#]/)[0]).href;
 const todayText=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const newDraft=()=>({name:'',mobile:'',user:'',pass:'',panel:'',logo:'',amount:'',days:'30',start:todayText(),pay:'unpaid',status:'active'});
+const newDraft=()=>({name:'',mobile:'',user:'',pass:'',panel:'Grameen Cricket',logo:'',amount:'',days:'30',start:todayText(),pay:'unpaid',status:'active'});
 const rulesMsg=()=>L('Permission refused. Publish the new Firebase rules first.','অনুমতি নেই। আগে Firebase-এ নতুন Rules বসিয়ে Publish করুন।');
 
 async function rentLoad(){
