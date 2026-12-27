@@ -55,6 +55,7 @@ button.on{background:#f2c14e}
 <label><span data-t="Secret camera name (letters and numbers)|ক্যামেরার গোপন নাম (ইংরেজি অক্ষর ও সংখ্যা)"></span><input id="cam"></label>
 </details>
 <div id="links" style="word-break:break-all"></div>
+<div id="ctllink"></div>
 <button class="big" data-t="📡 Broadcast screen (the phone that goes live)|📡 ব্রডকাস্ট স্ক্রিন (যে ফোন থেকে লাইভ যাবে)"></button>
 <button type="button" class="big alt" id="goctl" data-t="🎛 Camera controller (a separate phone)|🎛 ক্যামেরা কন্ট্রোলার (আলাদা ফোন)"></button>
 <div class="note" id="help"></div>
@@ -62,10 +63,13 @@ button.on{background:#f2c14e}
 <script>
 const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);
 let lang='en';try{if(localStorage.getItem('gramLang')==='bn')lang='bn'}catch(e){}
+if(q.get('lang')==='bn')lang='bn';
 const L=(en,bn)=>lang==='en'?en:bn;
 let cfg={db:'',code:'',cam:''};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('gramCam'))||{})}catch(e){}
 for(const k of ['db','code'])if(q.get(k))cfg[k]=q.get(k);
+/* a controller link brings its own match and camera name, and always uses this project's database */
+if(/^[a-z0-9]{20,40}$/.test(q.get('ctl')||''))cfg={db:'https://grameen-cricket-default-rtdb.asia-southeast1.firebasedatabase.app',code:(q.get('code')||'').replace(/[^a-zA-Z0-9]/g,''),cam:(q.get('cam')||'').replace(/[^a-zA-Z0-9]/g,'')};
 if(!cfg.cam)cfg.cam='gram'+Math.random().toString(36).slice(2,8);
 for(const k in cfg)$(k).value=cfg[k];
 const name=()=>$('cam').value.replace(/[^a-zA-Z0-9]/g,'');
@@ -81,15 +85,55 @@ async function token(){
     const j=await r.json();if(!r.ok||j.user_id!==ADMIN.uid)return '';tok=j.id_token;tokUntil=Date.now()+50*60000;return tok}catch(e){return ''}
 }
 const dbUrl=()=>$('db').value.trim().replace(/\/+$/,'');
+const HOME='https://grameen-cricket-default-rtdb.asia-southeast1.firebasedatabase.app';
+/* a link for a second phone that may only switch cameras */
+const guest=/^[a-z0-9]{20,40}$/.test(q.get('ctl')||'')?q.get('ctl'):'';
 async function write(path,value){
-  try{const t=await token();if(!t||!dbUrl())return false;const r=await fetch(`${dbUrl()}/${path}.json?auth=${t}`,{method:'PUT',body:JSON.stringify(value)});return r.ok}catch(e){return false}
+  try{if(dbUrl()!==HOME)return false;const t=await token();if(!t||!dbUrl())return false;const r=await fetch(`${dbUrl()}/${path}.json?auth=${t}`,{method:'PUT',body:JSON.stringify(value)});return r.ok}catch(e){return false}
 }
 /* logged-in phones share the secret camera name, so the controller and the broadcast screen match */
 async function shareName(){
-  const t=await token();if(!t||!dbUrl())return;
+  if(guest||dbUrl()!==HOME)return;const t=await token();if(!t)return;
   try{const r=await fetch(`${dbUrl()}/admin/cam.json?auth=${t}`,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
     if(v&&typeof v==='string'){$('cam').value=v;links()}else await write('admin/cam',name())}catch(e){}
+  await loadKey();
 }
+/* ---- the controller link: its secret is stored where only the admin can read it ---- */
+let key='',keyNote='';
+async function loadKey(){
+  if(guest||dbUrl()!==HOME)return;const t=await token();if(!t)return;
+  try{const r=await fetch(`${HOME}/admin/ctlkey.json?auth=${t}`,{cache:'no-store'});if(!r.ok)return;const v=await r.json();
+    if(typeof v==='string'&&v!==key){key=v;follow()}else if(!v)key=''}catch(e){}
+}
+const newKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>(x%36).toString(36)).join('');
+async function makeKey(){const k=newKey();if(!await write('admin/ctlkey',k))return false;key=k;follow();return true}
+const ctlUrl=()=>location.href.split(/[?#]/)[0]+'?'+new URLSearchParams({ctl:key,code:$('code').value.trim(),cam:name(),lang});
+async function checkRules(){
+  try{const r=await fetch(`${HOME}/ctl/${key}.json`,{cache:'no-store'});
+    keyNote=r.ok?'':L('⚠ Firebase rules are not updated yet, so this link cannot switch cameras.','⚠ Firebase-এ নতুন নিয়ম এখনো বসানো হয়নি, তাই এই লিংকে ক্যামেরা বদলাবে না।')}catch(e){keyNote=''}
+  $('keynote').textContent=keyNote;
+}
+function ctlLink(){
+  $('ctllink').innerHTML=!signedIn()?'':`<b>${L('Camera control on another phone:','অন্য ফোনে ক্যামেরা কন্ট্রোল:')}</b><div class="cl"><span>🎛 ${L('Controller link','কন্ট্রোলার লিংক')}</span><button type="button" data-ctl="copy">${L('Copy','কপি')}</button><button type="button" data-ctl="share">${L('Send','পাঠান')}</button></div>
+  <button type="button" data-ctl="new">${L('🔄 Make a new link (the old one stops)','🔄 নতুন লিংক বানান (পুরোনোটা বন্ধ হবে)')}</button><div class="note" id="keynote" style="color:#ffd60a">${keyNote}</div>`;
+}
+$('ctllink').onclick=async e=>{
+  const b=e.target.closest('[data-ctl]');if(!b)return;const a=b.dataset.ctl;
+  const failed=()=>$('keynote').textContent=L('Could not make the link. Check the internet and the admin login.','লিংক বানানো যায়নি। ইন্টারনেট ও অ্যাডমিন লগইন দেখুন।');
+  if(a==='new'){if(await makeKey()){b.textContent=L('✓ New link ready. Send it again.','✓ নতুন লিংক তৈরি। আবার পাঠান।');checkRules()}else failed();return}
+  if(!key){await loadKey();if(!key&&!await makeKey())return failed()}
+  const u=ctlUrl();checkRules();
+  if(a==='share'&&navigator.share){navigator.share({title:'Camera control',url:u}).catch(()=>{});return}
+  navigator.clipboard?.writeText(u).then(()=>{b.textContent='✓'},()=>prompt('',u));
+};
+/* a choice made through the link reaches the broadcast screen and the admin's controller */
+let followed=null;
+function follow(){
+  if(!mode||!key)return;followed?.close();let first=true;
+  followed=new EventSource(`${HOME}/ctl/${key}.json`);
+  followed.addEventListener('put',ev=>{const m=JSON.parse(ev.data),old=first;first=false;if(old&&!guest)return;if(m.path==='/'&&m.data)picked(m.data)});
+}
+function picked(d){if(d.n>=0&&d.n<4){sel=d.n;if(mode==='prg'){paintPrg();beat()}else paintCtl()}}
 const camUrl=n=>`https://vdo.ninja/?push=${name()}c${n}&webcam&quality=1`;
 const links=()=>{$('links').innerHTML='<b>'+L('Send one link to each camera phone:','প্রতিটি ক্যামেরা ফোনে একটি করে লিংক পাঠান:')+'</b>'+[1,2,3,4].map(n=>`<div class="cl"><span>📷 ${L('Camera','ক্যামেরা')} ${n}</span><button type="button" data-copy="${n}">${L('Copy','কপি')}</button><button type="button" data-share="${n}">${L('Send','পাঠান')}</button></div>`).join('')};
 $('links').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.copy||b.dataset.share,u=camUrl(n);
@@ -97,7 +141,7 @@ $('links').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b
   navigator.clipboard?.writeText(u).then(()=>{b.textContent='✓'},()=>{})};
 const paint=()=>{document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L(...e.dataset.t.split('|')));$('lang').textContent=L('বাংলা','English');
   $('who').textContent=signedIn()?L('✓ Admin logged in on this phone.','✓ এই ফোনে অ্যাডমিন লগইন আছে।'):L('Not logged in. Log in as admin in the main app first, or the controller cannot switch cameras.','অ্যাডমিন লগইন নেই। আগে মূল অ্যাপে লগইন করুন, না হলে কন্ট্রোলার ক্যামেরা বদলাতে পারবে না।');
-  $('help').textContent=L('To go live on Facebook: on the broadcast screen phone, use a screen-streaming app such as PRISM Live Studio. Start and stop the stream there. Changing cameras does not stop it.','ফেসবুকে লাইভ করতে ব্রডকাস্ট স্ক্রিনের ফোনে PRISM Live Studio-র মতো স্ক্রিন স্ট্রিমিং অ্যাপ ব্যবহার করুন। লাইভ শুরু ও বন্ধ ওই অ্যাপ থেকে করবেন। ক্যামেরা বদলালে লাইভ বন্ধ হয় না।');links()};
+  $('help').textContent=L('To go live on Facebook: on the broadcast screen phone, use a screen-streaming app such as PRISM Live Studio. Start and stop the stream there. Changing cameras does not stop it.','ফেসবুকে লাইভ করতে ব্রডকাস্ট স্ক্রিনের ফোনে PRISM Live Studio-র মতো স্ক্রিন স্ট্রিমিং অ্যাপ ব্যবহার করুন। লাইভ শুরু ও বন্ধ ওই অ্যাপ থেকে করবেন। ক্যামেরা বদলালে লাইভ বন্ধ হয় না।');links();ctlLink()};
 $('lang').onclick=()=>{lang=L('bn','en');try{localStorage.setItem('gramLang',lang)}catch(e){}paint()};
 $('cam').oninput=links;paint();shareName();
 /* ---- state: a camera is "connected" only after its video player reports a real connection ---- */
@@ -119,6 +163,11 @@ function beat(){if(mode==='prg'&&cfg.code)write(`live/${cfg.code}_prg`,{n:sel,up
 async function choose(n){
   if(mode==='prg'){sel=n;paintPrg();show()}
   if(!cfg.code)return;
+  if(guest){
+    let ok=false;try{ok=(await fetch(`${HOME}/ctl/${guest}.json`,{method:'PUT',body:JSON.stringify({n,at:Date.now()})})).ok}catch(e){}
+    note=ok?'':L('Could not send. The link may be old. Ask for a new one.','পাঠানো যায়নি। লিংকটা পুরোনো হতে পারে, নতুন লিংক চেয়ে নিন।');
+    if(ok)sel=n;paintCtl();return;
+  }
   const ok=await write(`live/${cfg.code}_cam`,{n,at:Date.now()});
   note=ok?'':L('Could not send. Check the internet and the admin login.','পাঠানো যায়নি। ইন্টারনেট ও অ্যাডমিন লগইন দেখুন।');
   if(mode==='ctl'){if(ok)sel=n;paintCtl()}else beat();
@@ -131,10 +180,11 @@ function listen(path,fn){
 function begin(m){
   cfg={db:dbUrl(),code:$('code').value.trim(),cam:name()};
   if(cfg.cam.length<6){$('adv').open=true;$('cam').focus();return false}
-  try{localStorage.setItem('gramCam',JSON.stringify(cfg))}catch(x){}
-  if(signedIn())write('admin/cam',cfg.cam);
+  if(!guest){try{localStorage.setItem('gramCam',JSON.stringify(cfg))}catch(x){}
+    if(signedIn())write('admin/cam',cfg.cam);}
   mode=m;$('set').style.display='none';navigator.wakeLock?.request('screen').catch(()=>{});
-  listen(cfg.code+'_cam',d=>{if(d.n>=0&&d.n<4){sel=d.n;if(mode==='prg'){paintPrg();beat()}else paintCtl()}});
+  if(guest){key=guest;follow()}
+  else{listen(cfg.code+'_cam',picked);follow();setInterval(loadKey,10000)}
   return true;
 }
 function scoreFeed(d){
@@ -188,4 +238,5 @@ $('goctl').onclick=()=>{
   paintCtl();setInterval(paintCtl,3000);
 };
 $('catch').onclick=show;
+if(guest){$('set').style.display='none';$('goctl').click()}
 </script></body></html>

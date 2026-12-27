@@ -6,6 +6,16 @@
         ".write": "auth != null && auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2'"
       }
     },
+    "ctl": {
+      "$key": {
+        ".read": "$key.length >= 20 && root.child('admin/ctlkey').val() === $key",
+        ".write": "$key.length >= 20 && root.child('admin/ctlkey').val() === $key",
+        ".validate": "newData.hasChildren(['n', 'at'])",
+        "n": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
+        "at": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
     "admin": {
       ".read": "auth != null && auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2'",
       ".write": "auth != null && auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2'"
