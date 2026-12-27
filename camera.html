@@ -41,7 +41,7 @@ button.on{background:#f2c14e}
 <div id="board"></div>
 <div id="catch"></div>
 <div id="lost" hidden></div>
-<script src="board.js?v=2"></script>
+<script src="board.js?v=3"></script>
 <div id="ctl" hidden></div>
 <div id="bar" hidden></div>
 <div id="big" hidden><small>🪙 TOSS</small><b id="bigvs"></b><span id="bigtext"></span></div>
@@ -143,7 +143,7 @@ function scoreFeed(d){
   $('title').textContent=(d.title||'')+(d.bowl?' '+L('vs','বনাম')+' '+d.bowl:'');
   for(const k of ['logo','photo']){const e=$(k),id=d[k]||'';if(e.dataset.id===id)continue;e.dataset.id=id;e.hidden=true;
     if(/^i[a-z0-9]+$/.test(id))fetch(`${cfg.db}/live/${id}.json`).then(r=>r.json()).then(v=>{if(v&&e.dataset.id===id){e.src=v;e.hidden=false}}).catch(()=>{e.dataset.id=''})}
-  $('bigvs').textContent=d.vs||'';$('bigtext').textContent=d.big||'';$('big').hidden=!d.big;
+  $('bigvs').textContent=d.vs||'';$('bigtext').textContent=d.big||'';$('big').hidden=!d.big||!!d.tv;
   /* an older scoring page sends no board data: keep the plain bar for it */
   $('score').style.display=d.o?'none':'block';
   if(mode==='prg'&&d.o)Board.draw($('board'),d,cfg.db);

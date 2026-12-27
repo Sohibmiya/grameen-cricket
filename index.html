@@ -211,6 +211,7 @@ body.playing.menu #tabs button,body.playing.menu #tabs a{display:flex;align-item
 #netsum+*{margin-left:0}
 .tools>button{min-height:44px}
 .pad>[data-a="run:6"]{grid-column:span 3}
+.tvbtns>button{min-height:44px;overflow-wrap:anywhere}button:disabled{opacity:.4}
 </style>
 </head><body>
 <header><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="none" stroke="#3fe02c" stroke-width="4"/><path d="M19 45 40 16l6 4-21 29z" fill="#fff"/><circle cx="19" cy="22" r="7" fill="#e3141c"/></svg><div class="brand">GRAMEEN<span>CRICKET</span></div><div class="slogan">গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</div><div id="status"></div><button id="lang" data-a="lang"></button></header>
@@ -222,7 +223,7 @@ body.playing.menu #tabs button,body.playing.menu #tabs a{display:flex;align-item
 </main>
 </div>
 <script src="tourney.js?v=10"></script>
-<script src="board.js?v=2"></script>
+<script src="board.js?v=3"></script>
 <script>
 const KEY='gramCricket1';
 let lang='en';
@@ -241,6 +242,40 @@ const plain=t=>String(t).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quo
 let board={show:true,anim:true,pos:'bottom',size:'medium',compact:false,big:true},pvBig=false;
 try{Object.assign(board,JSON.parse(localStorage.getItem('gramBoard'))||{})}catch(e){}
 function setBoard(k,v){board[k]=v;try{localStorage.setItem('gramBoard',JSON.stringify(board))}catch(e){}push();render()}
+/* Full-screen pictures the scorer can put on the video: toss, target and each team's card. */
+const logoOf=t=>{const x=matchTeam(t);return x&&x.logo||''};
+const firstOver=()=>M.inns.length>0&&(M.cur===1||done(M.inns[0]));
+function tvData(){
+  const k=M.showToss&&curToss()?'toss':M.tv;
+  if(k==='toss')return {k,head:L('Toss','টস'),vs:L('vs','বনাম'),teams:[0,1].map(t=>({n:plain(tname(t)),logo:logoOf(t)})),line:plain(tossLine())};
+  if(k==='target'&&firstOver()){
+    const a=M.inns[0],bat=1-a.bat,b=M.inns[1],goal=a.runs+1,left=M.cfg.overs*6-(b?b.legal:0),need=Math.max(0,goal-(b?b.runs:0));
+    return {k,head:L('Target','টার্গেট'),team:plain(tname(bat)),logo:logoOf(bat),target:goal,
+      line:plain(b&&result()?result():L('Need '+need+' runs from '+left+' balls','জিততে '+left+' বলে '+need+' রান দরকার')),
+      sub:plain(tname(a.bat))+'  '+a.runs+'/'+a.wk+' ('+ov(a.legal)+')  •  '+L('Required rate','দরকারি রান রেট')+' '+(left?(need*6/left).toFixed(2):'0.00')};
+  }
+  const n=k==='card0'?0:k==='card1'?1:-1,I=n<0?null:M.inns[n];
+  if(!I)return null;
+  const e=I.ex;
+  return {k,team:plain(tname(I.bat)),logo:logoOf(I.bat),total:I.runs+'/'+I.wk,ov:ov(I.legal),
+    extras:(e.wd+e.nb+e.b+e.lb)+' (wd '+e.wd+', nb '+e.nb+', b '+e.b+', lb '+e.lb+')',
+    bat:I.order.map(i=>{const x=I.bats[i];return {n:plain(pname(I.bat,i)),how:x.out?plain(howText(I,x.how)):x.ret?L('Retired','অবসর'):L('Not out','অপরাজিত'),r:x.r,b:x.b,f:x.f,x:x.x}}),
+    bowl:I.bo.map(i=>{const x=I.bowl[i];return {n:plain(pname(1-I.bat,i)),o:ov(x.b),m:x.m,r:x.r,w:x.w}}),
+    T:{bat:L('Batter','ব্যাটসম্যান'),bowler:L('Bowler','বোলার'),r:L('R','রান'),b:L('B','বল'),o:L('O','ওভার'),m:L('M','মেডেন'),w:L('W','উই'),extras:L('Extras','অতিরিক্ত'),overs:L('Overs','ওভার'),total:L('Total','মোট')}};
+}
+function showTv(k){
+  const on=(M.showToss&&curToss()?'toss':M.tv)===k;
+  M.showToss=!on&&k==='toss';M.tv=on||k==='toss'?null:k;save();render();
+}
+function tvCard(){
+  const now=M.showToss&&curToss()?'toss':M.tv;
+  const b=(k,label,ok)=>`<button class="${now===k?'sel':'blue'}" data-a="tv:${k}" aria-pressed="${now===k}" ${ok?'':'disabled'}>${label}</button>`;
+  const name=n=>M.inns[n]?tname(M.inns[n].bat):L(n?'2nd team':'1st team',n?'২য় দল':'১ম দল');
+  return `<div class="card" data-fold="tv"><h3>🖥️ ${L('Show on TV','টিভিতে দেখান')}</h3>
+  <div class="g g2 tvbtns">${b('toss','🪙 '+L('Toss','টস'),!!curToss())}${b('target','🎯 '+L('Target','টার্গেট'),firstOver())}${b('card0','📋 '+name(0),!!M.inns[0])}${b('card1','📋 '+name(1),!!M.inns[1])}</div>
+  ${now?btn('✖ '+L('Close the big screen','বড় স্ক্রিন বন্ধ করুন'),'tv:'+now,'red'):''}
+  <small>${L('It goes away by itself at the next ball.','পরের বল হলে নিজে থেকে সরে যাবে।')}</small></div>`;
+}
 function boardData(){
   const I=inn(),t=target();
   const man=i=>i===null?null:{n:plain(pname(I.bat,i)),r:I.bats[i]?I.bats[i].r:0,b:I.bats[i]?I.bats[i].b:0};
@@ -267,7 +302,7 @@ const drawPreview=()=>{const e=document.getElementById('pv');if(e)Board.draw(e,{
 function summary(){
   const I=inn();
   const toss=plain(tossLine()),big=M.showToss&&curToss()?toss:'',vs=plain(tname(0)+'  vs  '+tname(1));
-  const extra={ui:board,o:boardData()};
+  const extra={ui:board,o:boardData(),tv:tvData()};
   if(!I)return {...extra,big,vs,toss,title:plain(tname(0)+' '+L('vs','বনাম')+' '+tname(1)),score:'',batters:'',bowler:'',info:L(M.cfg.overs+' over match',M.cfg.overs+' ওভারের ম্যাচ'),balls:''};
   const p=(i,star)=>i===null?'':pname(I.bat,i)+star+' '+(I.bats[i]?I.bats[i].r:0)+'('+(I.bats[i]?I.bats[i].b:0)+')';
   const bw=I.bw!==null?I.bw:I.last,B=I.bowl[bw],t=target();
@@ -437,7 +472,7 @@ function outEvent(I,i){const b=I.bats[i];I.ev={id:Date.now(),k:'out',n:plain(pna
 /* d: {type:'ok'|'wd'|'nb', runs, src:'bat'|'b'|'lb', w:{how,who,end,fielder}} */
 function deliver(d){
   snap();
-  M.showToss=false;
+  M.showToss=false;M.tv=null;
   const I=inn(),st=bat(I,I.s),bw=bowler(I,I.bw),r=d.runs;
   let total=r,charged=0;
   if(!I.overBy.includes(I.bw))I.overBy.push(I.bw);
@@ -544,8 +579,8 @@ function foldCards(){
   document.querySelectorAll('#view [data-fold]').forEach(c=>{
     const k=c.dataset.fold,h=c.querySelector('h3'),I=inn();
     /* resume and 2nd innings live in match management, so it opens when they are needed */
-    const must=k==='manage'&&I&&(M.paused||done(I));
-    c.classList.add('fold');c.classList.toggle('open',must||folds.has(k));
+    const must=I&&(k==='manage'&&(M.paused||done(I))||k==='tv'&&done(I));
+    c.classList.add('fold');c.classList.toggle('open',!!must||folds.has(k));
     h.dataset.a='fold:'+k;h.setAttribute('role','button');h.tabIndex=0;
     if(k==='live')h.insertAdjacentHTML('beforeend',`<small id="netsum" class="${netOk?'ok':'bad'}">${netBrief()}</small>`);
   });
@@ -567,7 +602,7 @@ function scoreView(){
     <div class="g g2 tools">${undo}${btn('⇄ '+L('SWAP','স্ট্রাইক বদল'),'swap','blue')}${btn(arm==='end'?L('TAP AGAIN','আবার চাপুন'):'🏁 '+L('END INNINGS','ইনিংস শেষ'),arm==='end'?'end2':'end',arm==='end'?'red':'main')}${!sheet&&ready?btn('🔁 '+L('Change bowler','বোলার বদল'),'chg'):''}</div>`;
   }
   const early=!isPlaying()&&(!I||!bowled()||M.showToss);
-  return `${early?tossCard():''}<div class="card control"><h3>✏️ ${L('Score control','স্কোর কন্ট্রোল')}</h3>${body}</div>${early?'':tossCard()}${manage()}${boardCard()}
+  return `${early?tossCard():''}<div class="card control"><h3>✏️ ${L('Score control','স্কোর কন্ট্রোল')}</h3>${body}</div>${tvCard()}${early?'':tossCard()}${manage()}${boardCard()}
   <div class="card" data-fold="live"><h3>📶 ${L('Live status','লাইভ অবস্থা')}</h3><div id="net">${sync.db?net:L('Not connected. Add the Firebase URL in Match Setup.','সংযোগ নেই। ম্যাচ সেটআপে Firebase URL দিন।')}</div></div>`;
 }
 let form={};
@@ -583,7 +618,7 @@ function welcomeView(){
     <div class="acts">${btn('🏏 '+L('Open','খুলুন'),'topen:'+t.id,'main')}${btn('👥 '+L('Teams','দল'),'tteams:'+t.id,'blue')}${T.list.length>1?btn(del===t.id?L('Tap again','আবার চাপুন'):'🗑','tdel:'+t.id,'red'):''}</div></div>`}).join('');
   return `${btn('📊 '+L('Tournament dashboard','টুর্নামেন্ট ড্যাশবোর্ড'),'tab:dash','yel')}<div class="hello">${document.querySelector('header svg')?.outerHTML||''}<div><h1>GRAMEEN <span>CRICKET</span></h1><p>গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</p></div></div>
   <div class="add"><input id="newt" maxlength="40" placeholder="${L('New tournament name','নতুন টুর্নামেন্টের নাম')}">${btn('➕ '+L('Add','যোগ'),'tadd','blue')}</div>
-  <small style="text-align:center">${L('Version 18','সংস্করণ ১৮')}</small>
+  <small style="text-align:center">${L('Version 19','সংস্করণ ১৯')}</small>
   <div class="zoomrow"><span>${L('Screen size','স্ক্রিনের মাপ')}: ${Math.round(zoom*100)}%</span>${btn('A−','zoom:down')}${btn('A+','zoom:up')}</div><h3>🏆 ${L('My tournaments','আমার টুর্নামেন্ট')} (${T.list.length})</h3><div class="tours">${cards}</div>
   ${signedIn()?`<div class="card"><div id="cnote" class="gold">${cnote}</div>${btn(L('Admin log out','অ্যাডমিন লগআউট'),'aout')}</div>`:loginCard()}`;
 }
@@ -1036,6 +1071,7 @@ document.addEventListener('click',ev=>{
   const [a,x,y]=el.dataset.a.split(':'),I=inn();
   if(a==='fold'){const c=el.parentElement;c.classList.toggle('open');c.classList.contains('open')?folds.add(x):folds.delete(x);return}
   if(a==='back'){goBack();return}
+  if(a==='tv'){showTv(x);return}
   if(a==='menu'){menuOpen=!menuOpen;render();return}
   if(menuOpen){menuOpen=false;document.body.classList.remove('menu')}
   if(a==='zoom'){setZoom(zoom+(x==='up'?.1:-.1));render();return}
@@ -1084,7 +1120,7 @@ document.addEventListener('click',ev=>{
   if(a!=='tab')tmsg='';
   if(a==='tab'){qd={w:'',c:''};xmsg=''}
   if(a==='qtsave'){saveToss();return}
-  if(a==='tshow'){M.showToss=!M.showToss;save();render();return}
+  if(a==='tshow'){M.showToss=!M.showToss;M.tv=null;save();render();return}
   if(a==='teamadd'){const n=val('newteam').trim();if(!n){document.getElementById('newteam').focus();return}
     const id='g'+newCode();tour().teams=[...teams(),{id,name:n,logo:'',players:[]}];teamOpen=id;touchTeams();render();return}
   if(a==='teamopen'){teamOpen=teamOpen===x?'':x;del=null;render();return}
@@ -1109,7 +1145,7 @@ document.addEventListener('click',ev=>{
   else if(a==='tab'){tab=x;sheet=null}
   else if(a==='start'){snap();M.inns=[newInn(M.cfg.first)];M.cur=0}
   else if(a==='second'){snap();M.inns.push(newInn(1-M.inns[0].bat));M.cur=1}
-  else if(a==='undo'){if(hist.length){const c=M.cfg;M=JSON.parse(hist.pop());M.cfg=c}sheet=null}
+  else if(a==='undo'){if(hist.length){const c=M.cfg;M=JSON.parse(hist.pop());M.cfg=c;M.tv=null}sheet=null}
   else if(a==='pick'){const v=val('pick');if(v==='')return;snap();I[x]=+v;
     if(x==='bw'){bowler(I,+v);if(I.newOver){I.over=[];I.overR=0;I.overBy=[];I.newOver=false}}
     else{const b=bat(I,+v);b.ret=false}}

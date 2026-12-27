@@ -51,6 +51,29 @@ const css=`
 .gc-splash.kout{background:linear-gradient(#e3242f,#4a0509);border-color:#fff}
 .gc.anim .gc-splash{animation:gc-splash 4s both;animation-delay:var(--from)}
 @keyframes gc-splash{0%{scale:.2;opacity:0}10%{scale:1.12;opacity:1}16%,90%{scale:1;opacity:1}100%{scale:.9;opacity:0}}
+.gc-full{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6em;padding:3%;box-sizing:border-box;text-align:center;background:radial-gradient(circle at 50% 0,#12401f,#04102a 55%,#02060f);font-size:min(2cqw,3.4cqh)}
+.gc-full .head{font-size:1.5em;font-weight:900;letter-spacing:.3em;color:#ffd23a;text-transform:uppercase}
+.gc-full .vs{display:flex;align-items:center;justify-content:center;gap:2em;width:100%}
+.gc-full .side{display:flex;flex-direction:column;align-items:center;gap:.5em;flex:1;min-width:0;font-size:2.2em;font-weight:900;font-style:italic;overflow-wrap:anywhere}
+.gc-full .gc-logo{width:4em;height:4em}
+.gc-full .line{font-size:2em;font-weight:800;padding:.3em 1.2em;border:.1em solid #ffd23a;border-radius:2em;background:#0b1f4e;max-width:100%;overflow-wrap:anywhere}
+.gc-full .huge{font-size:9em;line-height:1;font-weight:900;color:#ffd23a;text-shadow:0 0 .3em #ffd23a66}
+.gc-full .name{display:flex;align-items:center;gap:.6em;font-size:2.4em;font-weight:900;font-style:italic;max-width:100%;overflow-wrap:anywhere}
+.gc-full .name .gc-logo{width:1.8em;height:1.8em}.gc-full .sub{font-size:1.4em;color:#cfe0ff}
+.gc-full.card{justify-content:flex-start;gap:.5em;padding:2.5%;font-size:min(1.85cqw,calc(96cqh / (var(--rows) * 1.8 + 11)))}
+.gc-full.card header{display:flex;align-items:center;gap:.7em;width:100%;padding:.4em .8em;box-sizing:border-box;background:linear-gradient(90deg,#0f6b33,#173f9e);border:.12em solid #ffd23a;border-radius:.8em;font-weight:900;font-size:1.7em;text-align:left}
+.gc-full.card header .gc-logo{width:1.7em;height:1.7em}.gc-full.card header span{flex:1;min-width:0;overflow-wrap:anywhere;font-style:italic}.gc-full.card header b{color:#ffd23a;white-space:nowrap}.gc-full.card header small{white-space:nowrap;font-size:.65em}
+.gc-full .cols{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:1em;width:100%;align-items:start}
+.gc-full table{width:100%;border-collapse:collapse;table-layout:fixed;background:#06153acc;font-variant-numeric:tabular-nums}
+.gc-full th{color:#ffd23a;font-size:.85em;text-align:right;padding:.3em .4em;border-bottom:.12em solid #ffd23a}
+.gc-full td{text-align:right;padding:.22em .4em;border-bottom:.06em solid #ffffff22;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.gc-full th:first-child,.gc-full td:first-child{text-align:left;width:37%;font-weight:700}
+.gc-full .batting th:nth-child(2),.gc-full .batting td:nth-child(2){text-align:left;width:34%;color:#b9cbee;font-size:.85em}
+.gc-full .bowling th:first-child,.gc-full .bowling td:first-child{width:46%}
+.gc-full .extra{margin-top:.5em;text-align:left;color:#cfe0ff}
+.gc.anim .gc-full.in{animation:gc-fade .6s ease-out}
+@keyframes gc-fade{from{opacity:0;scale:1.06}}
+@container (max-aspect-ratio:1/1){.gc-full{font-size:3cqw}.gc-full.card{font-size:2.3cqw}.gc-full .cols{grid-template-columns:minmax(0,1fr)}}
 @container (max-aspect-ratio:1/1){.gc{font-size:2.3cqw}.gc-bar{width:98%}.gc-r3{margin:0 1em}}
 `;
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
@@ -98,8 +121,23 @@ function draw(el,d,db){
     <div class="gc-r3">${o.target?`<span>${esc(o.T.target)}: <b>${+o.target}</b></span>`+(o.note?`<span class="t">${esc(o.note)}</span>`:`<span>${esc(o.T.need)} <b>${+o.need}</b> ${esc(o.T.from)} <b>${+o.left}</b> ${esc(o.T.balls)}</span>`):`<span>${esc(o.T.rr)}: <b>${esc(o.rr)}</b></span>${o.note?`<span class="t">${esc(o.note)}</span>`:''}`}<span class="gc-brand">GRAMEEN CRICKET</span></div></div>`;
     el._was={score:o.runs+'/'+o.wk,seq,shown:true};
   }else el._was={};
+  /* a big screen picked by the scorer covers the video until it is closed or the next ball */
+  const tv=d&&d.tv;let full='';
+  if(tv){
+    const cls=el._tv!==tv.k?' in':'',side=(n,logo)=>`${img(logo,n,'gc-logo')}<span>${esc(n)}</span>`;
+    if(tv.k==='toss')full=`<div class="gc-full${cls}"><div class="head">🪙 ${esc(tv.head)}</div><div class="vs">${tv.teams.map(t=>`<div class="side">${side(t.n,t.logo)}</div>`).join(`<b>${esc(tv.vs)}</b>`)}</div><div class="line">${esc(tv.line)}</div></div>`;
+    else if(tv.k==='target')full=`<div class="gc-full${cls}"><div class="head">🎯 ${esc(tv.head)}</div><div class="name">${side(tv.team,tv.logo)}</div><div class="huge">${+tv.target}</div><div class="line">${esc(tv.line)}</div><div class="sub">${esc(tv.sub)}</div></div>`;
+    else{
+      const T=tv.T,bat=tv.bat||[],bowl=tv.bowl||[],tr=(c,t='td')=>`<tr>${c.map(v=>`<${t}>${esc(v)}</${t}>`).join('')}</tr>`;
+      full=`<div class="gc-full card${cls}" style="--rows:${Math.max(bat.length,bowl.length,6)}"><header>${img(tv.logo,tv.team,'gc-logo')}<span>${esc(tv.team)}</span><b>${esc(tv.total)}</b><small>${esc(tv.ov)} ${esc(T.overs)}</small></header>
+      <div class="cols"><div><table class="batting">${tr([T.bat,'',T.r,T.b,'4','6'],'th')}${bat.map(p=>tr([p.n,p.how,p.r,p.b,p.f,p.x])).join('')}</table><div class="extra">${esc(T.extras)}: ${esc(tv.extras)}</div></div>
+      <table class="bowling">${tr([T.bowler,T.o,T.m,T.r,T.w],'th')}${bowl.map(p=>tr([p.n,p.o,p.m,p.r,p.w])).join('')}</table></div></div>`;
+    }
+    bar='';splash='';
+  }
+  el._tv=tv?tv.k:null;
   el.innerHTML=`<div class="gc ${ui.size==='small'||ui.size==='large'?ui.size:''}${ui.pos==='top'?' top':''}${ui.compact?' compact':''}${ui.anim?' anim':''}">
-    <div class="gc-mark" id="${el.id}_mark">${MARK}<span>GRAMEEN<b>CRICKET</b></span></div><div class="gc-live"><b>● LIVE</b><small>Facebook Live</small></div>${bar}${splash}</div>`;
+    <div class="gc-mark" id="${el.id}_mark">${MARK}<span>GRAMEEN<b>CRICKET</b></span></div><div class="gc-live"><b>● LIVE</b><small>Facebook Live</small></div>${bar}${splash}${full}</div>`;
   loadPics(el,db);
 }
 window.Board={draw};
