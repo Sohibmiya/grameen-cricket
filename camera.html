@@ -56,6 +56,7 @@ button.on{background:#f2c14e}
 </details>
 <div id="links" style="word-break:break-all"></div>
 <div id="ctllink"></div>
+<div id="golive"></div>
 <button class="big" data-t="📡 Broadcast screen (the phone that goes live)|📡 ব্রডকাস্ট স্ক্রিন (যে ফোন থেকে লাইভ যাবে)"></button>
 <button type="button" class="big alt" id="goctl" data-t="🎛 Camera controller (a separate phone)|🎛 ক্যামেরা কন্ট্রোলার (আলাদা ফোন)"></button>
 <div class="note" id="help"></div>
@@ -138,7 +139,14 @@ function follow(){
 }
 function picked(d){if(d.n>=0&&d.n<4){sel=d.n;if(mode==='prg'){paintPrg();beat()}else paintCtl()}}
 const camUrl=n=>`https://vdo.ninja/?push=${name()}c${n}&webcam&quality=1`;
-const links=()=>{$('links').innerHTML='<b>'+L('Send one link to each camera phone:','প্রতিটি ক্যামেরা ফোনে একটি করে লিংক পাঠান:')+'</b>'+[1,2,3,4].map(n=>`<div class="cl"><span>📷 ${L('Camera','ক্যামেরা')} ${n}</span><button type="button" data-copy="${n}">${L('Copy','কপি')}</button><button type="button" data-share="${n}">${L('Send','পাঠান')}</button></div>`).join('')};
+/* one link that opens straight on the picture that goes to Facebook */
+const liveUrl=()=>location.href.split(/[?#]/)[0]+'?'+new URLSearchParams(Object.assign({db:dbUrl(),code:$('code').value.trim(),cam:name(),go:'live',lang},TENANT?{c:TENANT}:{}));
+const goLive=()=>{$('golive').innerHTML=`<b>📺 ${L('Facebook live','ফেসবুক লাইভ')}</b><div class="cl"><span>🔴 ${L('Live screen link','লাইভ স্ক্রিন লিংক')}</span><button type="button" data-live="copy">${L('Copy','কপি')}</button><button type="button" data-live="share">${L('Send','পাঠান')}</button></div>
+  <div class="note" style="text-align:left">${[L('Open this link on the live phone (or press Broadcast screen below).','লাইভ ফোনে এই লিংক খুলুন (অথবা নিচের ব্রডকাস্ট স্ক্রিন চাপুন)।'),L('Open PRISM → LIVE → Screen.','PRISM খুলুন → LIVE → Screen।'),L('Choose Facebook, press Go Live.','Facebook বেছে Go Live চাপুন।'),L('Come back to this screen, turn the phone sideways, press Full screen.','এই স্ক্রিনে ফিরে আসুন, ফোন আড়াআড়ি করে ফুল স্ক্রিন চাপুন।')].map((t,i)=>`${i+1}. ${t}`).join('<br>')}</div>`};
+$('golive').onclick=e=>{const b=e.target.closest('[data-live]');if(!b)return;const u=liveUrl();
+  if(b.dataset.live==='share'&&navigator.share){navigator.share({title:'Live screen',url:u}).catch(()=>{});return}
+  navigator.clipboard?.writeText(u).then(()=>{b.textContent='✓'},()=>prompt('',u))};
+const links=()=>{goLive();$('links').innerHTML='<b>'+L('Send one link to each camera phone:','প্রতিটি ক্যামেরা ফোনে একটি করে লিংক পাঠান:')+'</b>'+[1,2,3,4].map(n=>`<div class="cl"><span>📷 ${L('Camera','ক্যামেরা')} ${n}</span><button type="button" data-copy="${n}">${L('Copy','কপি')}</button><button type="button" data-share="${n}">${L('Send','পাঠান')}</button></div>`).join('')};
 $('links').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.copy||b.dataset.share,u=camUrl(n);
   if(b.dataset.share&&navigator.share){navigator.share({title:'Camera '+n,url:u}).catch(()=>{});return}
   navigator.clipboard?.writeText(u).then(()=>{b.textContent='✓'},()=>{})};
@@ -146,7 +154,9 @@ const paint=()=>{document.querySelectorAll('[data-t]').forEach(e=>e.textContent=
   $('who').textContent=signedIn()?L('✓ Admin logged in on this phone.','✓ এই ফোনে অ্যাডমিন লগইন আছে।'):L('Not logged in. Log in as admin in the main app first, or the controller cannot switch cameras.','অ্যাডমিন লগইন নেই। আগে মূল অ্যাপে লগইন করুন, না হলে কন্ট্রোলার ক্যামেরা বদলাতে পারবে না।');
   $('help').textContent=L('To go live on Facebook: on the broadcast screen phone, use a screen-streaming app such as PRISM Live Studio. Start and stop the stream there. Changing cameras does not stop it.','ফেসবুকে লাইভ করতে ব্রডকাস্ট স্ক্রিনের ফোনে PRISM Live Studio-র মতো স্ক্রিন স্ট্রিমিং অ্যাপ ব্যবহার করুন। লাইভ শুরু ও বন্ধ ওই অ্যাপ থেকে করবেন। ক্যামেরা বদলালে লাইভ বন্ধ হয় না।');links();ctlLink()};
 $('lang').onclick=()=>{lang=L('bn','en');try{localStorage.setItem('gramLang',lang)}catch(e){}paint()};
-$('cam').oninput=links;paint();shareName();
+$('cam').oninput=links;
+if(q.get('go')==='live'&&/^[a-zA-Z0-9]{6,40}$/.test(q.get('cam')||''))$('cam').value=q.get('cam');
+paint();const named=shareName().then(links);
 /* ---- state: a camera is "connected" only after its video player reports a real connection ---- */
 let mode='',frames=[],conn=[false,false,false,false],sel=0,air={n:-1,seen:0,up:[]},timer,score=null,note='';
 window.addEventListener('message',e=>{
@@ -243,6 +253,6 @@ $('goctl').onclick=()=>{
 $('catch').onclick=show;
 if(guest){$('set').style.display='none';$('goctl').click()}
 /* a refresh goes straight back to the screen that was running */
-else if(history.state&&history.state.mode==='prg')$('set').requestSubmit();
+else if(history.state&&history.state.mode==='prg'||!history.state&&q.get('go')==='live')$('set').requestSubmit();
 else if(history.state&&history.state.mode==='ctl')$('goctl').click();
 </script></body></html>
