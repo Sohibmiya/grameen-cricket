@@ -48,6 +48,20 @@ nav button{flex:1;background:none;border:0;border-radius:0;color:var(--mut);font
 .row{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px}.row:last-child{border:0;padding:0}
 .row .g{flex:1;min-width:0}
 summary{cursor:pointer;font-weight:700}
+/* premium finish */
+body{background:radial-gradient(ellipse at 50% -10%,#14347a 0,var(--bg) 55%) fixed,var(--bg)}
+header{box-shadow:0 6px 18px #0008}
+.card{background:linear-gradient(160deg,#10255a,#081638);box-shadow:0 8px 20px #0006,inset 0 1px 0 #ffffff14}
+button,a.btn{box-shadow:0 3px 10px #0005,inset 0 1px 0 #ffffff22}
+.seg button,.sub button,nav button{box-shadow:none}
+.sub button.on{text-shadow:0 0 12px #ffd23a88}
+button.card:active{transform:scale(.985)}
+.hero{box-shadow:0 0 0 1px #e3141c55,0 12px 30px #000a}
+h2{letter-spacing:.3px}h2::after{content:'';display:block;width:54px;height:3px;border-radius:2px;margin:6px auto 0;background:linear-gradient(90deg,#17a84a,#ffd23a)}
+h3{display:flex;align-items:center;gap:8px}h3::before{content:'';width:4px;height:1em;border-radius:2px;background:linear-gradient(#ffd23a,#17a84a)}
+.fb{background:linear-gradient(#2379ee,#1052bd)}
+.pic{box-shadow:0 0 0 2px #ffd23a66}
+nav{background:linear-gradient(#0a1f4f,#050f2c);box-shadow:0 -6px 18px #0008}
 </style></head><body>
 <header id="head"></header>
 <main id="view"></main>
@@ -238,4 +252,12 @@ addEventListener('popstate',e=>{const old=at.t;back=e.state;read();if(at.t!==old
 if(CUST)watch('panelbrand0',v=>{if(v&&v.name){brand=v.name;document.title=v.name;render()}});
 watch('grameenpublic',v=>{index=(v&&parse(v))||[];render()});
 read();if(at.t)openTour();else render();
+/* the screen stays on while this page is open and visible */
+let lock=null,asking=false;
+async function awake(){
+  if(asking||!navigator.wakeLock||document.visibilityState!=='visible'||lock&&!lock.released)return;
+  asking=true;try{lock=await navigator.wakeLock.request('screen')}catch(e){}asking=false;
+}
+awake();
+for(const n of ['visibilitychange','click','touchend','pageshow'])addEventListener(n,awake);
 </script></body></html>

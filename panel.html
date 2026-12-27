@@ -1,24 +1,34 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#06351c"><title>Customer login</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-body{margin:0;min-height:100vh;display:grid;place-content:center;background:#04102a;color:#fff;font:16px/1.5 system-ui,sans-serif;padding:16px;color-scheme:dark}
-form{display:grid;gap:12px;width:min(320px,calc(100vw - 32px));background:#0a1a3f;border:1px solid #1d3670;border-radius:16px;padding:18px;box-sizing:border-box}
-h1{margin:0;font-size:1.3rem;text-align:center;font-style:italic}h1 span{color:#5dff6a}
-label{display:grid;gap:4px}input,button{font:inherit;box-sizing:border-box;width:100%;padding:10px;border-radius:10px;border:1px solid #2a5cc4;background:#06153a;color:#fff}
-button{background:#17a84a;border-color:#3fe02c;font-weight:700}#lang{background:transparent;border-color:#1d3670;font-weight:400}
-#note{color:#ffd23a;text-align:center}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-content:center;background:radial-gradient(ellipse at 50% 0,#17408f 0,#04102a 55%),#04102a;color:#fff;font:16px/1.5 'Hind Siliguri',system-ui,sans-serif;padding:16px;color-scheme:dark}
+form{display:grid;gap:14px;width:min(340px,calc(100vw - 32px));background:linear-gradient(160deg,#10255a,#07143a);border:1px solid #c9a70a;border-radius:22px;padding:24px 20px;box-shadow:0 20px 50px #000a,inset 0 1px 0 #ffffff1a}
+svg{width:76px;height:76px;justify-self:center;filter:drop-shadow(0 0 14px #3fe02c88)}
+h1{margin:0;font-size:1.55rem;text-align:center;font-style:italic;line-height:1.2}h1 span{color:#5dff6a}
+#sub{text-align:center;color:#a9bbe0;font-size:.85rem;margin-top:-8px}
+label{display:grid;gap:5px;font-size:.85rem;color:#c9d6f5}
+input,button{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid #2a5cc4;background:#050f2e;color:#fff}
+input:focus{outline:0;border-color:#ffd23a;box-shadow:0 0 0 3px #ffd23a33}
+.pw{position:relative}.pw input{padding-right:52px}.pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;padding:6px 0;border:0;background:none}
+#go{background:linear-gradient(#24c32e,#11761a);border-color:#5dff6a;font-weight:700;box-shadow:0 6px 16px #17a84a55}#go:disabled{opacity:.6}
+#lang{justify-self:center;width:auto;padding:5px 18px;border-radius:20px;background:transparent;font-size:.8rem}
+#note{color:#ffd23a;text-align:center;font-size:.9rem}#note:empty{display:none}
 </style></head><body>
-<form id="f"><h1>GRAMEEN <span>CRICKET</span></h1>
+<form id="f"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="none" stroke="#3fe02c" stroke-width="4"/><path d="M19 45 40 16l6 4-21 29z" fill="#fff"/><circle cx="19" cy="22" r="7" fill="#e3141c"/></svg>
+<h1>GRAMEEN <span>CRICKET</span></h1><div id="sub"></div>
 <label><span id="lu"></span><input id="u" autocapitalize="none" autocomplete="username" required></label>
-<label><span id="lp"></span><input id="p" type="password" autocomplete="current-password" required></label>
+<label><span id="lp"></span><span class="pw"><input id="p" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Show password">👁</button></span></label>
 <button id="go"></button><div id="note"></div><button type="button" id="lang"></button></form>
 <script src="tenant.js"></script>
 <script>
 const KEY='AIzaSyBtbgm0_JVFYuFn0kIJCojiq0i6_gAgSYY',$=i=>document.getElementById(i);
 let lang='en';try{if(localStorage.getItem('gramLang')==='bn')lang='bn'}catch(e){}
 const L=(en,bn)=>lang==='en'?en:bn;
-const paint=()=>{$('lu').textContent=L('Username','ইউজারনেম');$('lp').textContent=L('Password','পাসওয়ার্ড');$('go').textContent=L('Log in','লগইন');$('lang').textContent=L('বাংলা','English')};
+$('eye').onclick=()=>{$('p').type=$('p').type==='password'?'text':'password'};
+const paint=()=>{$('sub').textContent=L('Customer panel login','গ্রাহক প্যানেল লগইন');$('lu').textContent=L('Username','ইউজারনেম');$('lp').textContent=L('Password','পাসওয়ার্ড');$('go').textContent=L('Log in','লগইন');$('lang').textContent=L('বাংলা','English')};
 $('lang').onclick=()=>{lang=L('bn','en');try{localStorage.setItem('gramLang',lang)}catch(e){}$('note').textContent='';paint()};
 paint();
 /* already logged in on this phone: straight to the panel */
