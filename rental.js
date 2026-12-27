@@ -33,11 +33,21 @@ const rentRows=list=>{const q=rentFind.trim().toLowerCase(),l=list.filter(c=>!q|
   return l.map(c=>{const s=RENT_STATE[rentState(c)];return `<div class="card"><div class="r"><b>${esc(c.name)}</b><span class="chip ${s[2]}">${L(s[0],s[1])}</span></div><small>${esc(c.cid)} • ${esc(c.panel)} • ${esc(c.mobile)}</small><div class="r"><small>${L('Last day','শেষ দিন')}: ${lastDay(c)}</small>${btn(L('Details','বিস্তারিত'),'rent:see:'+c.id,'blue')}</div></div>`}).join('')||`<div class="card"><small>${L('No customers found.','কোনো গ্রাহক নেই।')}</small></div>`};
 const line=(k,v)=>`<div class="r"><small>${k}</small><b style="text-align:right;overflow-wrap:anywhere">${v}</b></div>`;
 function copyBox(label,url){return `<small>${label}</small><div class="gold" style="overflow-wrap:anywhere;user-select:all">${esc(url)}</div>${btn('📋 '+L('Copy','কপি'),'rent:copy:'+encodeURIComponent(url).replace(/:/g,'%3A'),'blue')}`}
+/* one message with everything a customer needs to get in */
+const loginText=(user,pass)=>L('Login link','লগইন লিংক')+': '+appUrl('panel.html')+'\n'+L('Username','ইউজারনেম')+': '+user+(pass?'\n'+L('Password','পাসওয়ার্ড')+': '+pass:'');
+const coded=t=>encodeURIComponent(t);
+const sendBox=(text,label)=>`<div class="g g2">${btn('📋 '+label,'rent:copy:'+coded(text),'blue')}${btn('📤 '+L('Send','পাঠান'),'rent:share:'+coded(text),'main')}</div>`;
+const loginBox=()=>`<div class="card control"><h3>🔗 ${L('Customer login link','গ্রাহকের লগইন লিংক')}</h3><div class="gold" style="overflow-wrap:anywhere;user-select:all">${esc(appUrl('panel.html'))}</div><small>${L('The same link for every customer. Each logs in with their own username and password.','সব গ্রাহকের জন্য একই লিংক। প্রত্যেকে নিজের ইউজারনেম ও পাসওয়ার্ডে ঢুকবে।')}</small>${sendBox(appUrl('panel.html'),L('Copy link','লিংক কপি'))}</div>`;
+function toast(text){
+  document.getElementById('toast')?.remove();
+  const n=document.createElement('div');n.id='toast';n.textContent=text;n.style.cssText='position:fixed;left:16px;right:16px;bottom:24px;z-index:98;background:#17a84a;color:#fff;font-weight:700;text-align:center;padding:12px;border-radius:12px';
+  document.body.appendChild(n);setTimeout(()=>n.remove(),2000);
+}
 function rentView(){
   if(TENANT||!signedIn())return `<div class="card"><small>${L('Only the owner can use this.','শুধু মালিক এটি ব্যবহার করতে পারবেন।')}</small></div>`;
   const head=`<h3>💼 ${L('Rental management','ভাড়া ব্যবস্থাপনা')}</h3>${rentNote?`<div class="card gold">${rentNote}</div>`:''}`;
   if(rentDone){const d=rentDone;return head+`<div class="card control"><h3>✅ ${L('Customer created','গ্রাহক তৈরি হয়েছে')}</h3>${line('ID',d.cid)}${line(L('Username','ইউজারনেম'),esc(d.user))}${line(L('Password','পাসওয়ার্ড'),esc(d.pass))}
-    <small>${L('The password is shown only now. Send it to the customer.','পাসওয়ার্ড শুধু এখনই দেখা যাচ্ছে। গ্রাহককে পাঠিয়ে দিন।')}</small>${copyBox(L('Customer login link','গ্রাহকের লগইন লিংক'),appUrl('panel.html'))}${btn(L('Done','ঠিক আছে'),'rent:list','main')}</div>`}
+    <small>${L('The password is shown only now. Send it to the customer.','পাসওয়ার্ড শুধু এখনই দেখা যাচ্ছে। গ্রাহককে পাঠিয়ে দিন।')}</small><small>${L('Customer login link','গ্রাহকের লগইন লিংক')}</small><div class="gold" style="overflow-wrap:anywhere;user-select:all">${esc(appUrl('panel.html'))}</div>${sendBox(loginText(d.user,d.pass),L('Copy all','সব কপি'))}${btn(L('Done','ঠিক আছে'),'rent:list','main')}</div>`}
   if(rentPage==='new'){
     const d=rentDraft||(rentDraft=newDraft()),span=rentSpan(d.start,d.days);
     const f=(k,en,bn,type='text',more='')=>`<label>${L(en,bn)}<input id="r_${k}" data-r="${k}" type="${type}" value="${esc(d[k])}" ${more}></label>`;
@@ -56,11 +66,11 @@ function rentView(){
   if(c){const s=RENT_STATE[rentState(c)];return head+`<div class="card control">${c.logo?pic(c.logo,'','big').replace('data-img',`data-tid="${c.id}" data-logo`):''}<h3>${esc(c.name)}</h3>
     ${line(L('Customer ID','গ্রাহক আইডি'),esc(c.cid))}${line(L('Status','অবস্থা'),L(s[0],s[1]))}${line(L('Mobile','মোবাইল'),esc(c.mobile))}${line(L('Username','ইউজারনেম'),esc(c.user))}${line(L('Panel name','প্যানেলের নাম'),esc(c.panel))}
     ${line(L('Amount','ভাড়া'),'৳ '+(+c.amount||0))}${line(L('Payment','পেমেন্ট'),L(...(RENT_PAY[c.pay]||RENT_PAY.unpaid)))}${line(L('Duration','মেয়াদ'),+c.days+' '+L('days','দিন'))}${line(L('Start','শুরু'),dayText(c.start))}${line(L('Last day','শেষ দিন'),lastDay(c))}${line(L('Days left','বাকি দিন'),leftDays(c))}
-    ${copyBox(L('Customer login link','গ্রাহকের লগইন লিংক'),appUrl('panel.html'))}${copyBox(L('This customer\'s viewer link','এই গ্রাহকের দর্শক লিংক'),appUrl('public.html')+'?c='+c.id)}${btn('← '+L('All customers','সব গ্রাহক'),'rent:list')}</div>`}
+    <small>${L('Login link and username','লগইন লিংক ও ইউজারনেম')}</small><div class="gold" style="overflow-wrap:anywhere;user-select:all">${esc(appUrl('panel.html'))}</div>${sendBox(loginText(c.user),L('Copy','কপি'))}${copyBox(L('This customer\'s viewer link','এই গ্রাহকের দর্শক লিংক'),appUrl('public.html')+'?c='+c.id)}${btn('← '+L('All customers','সব গ্রাহক'),'rent:list')}</div>`}
   const list=rentList(),n=k=>list.filter(v=>rentState(v)===k).length;
   const stat=(v,en,bn)=>`<div class="stat"><b>${v}</b><span>${L(en,bn)}</span></div>`;
   return head+`<div class="stats">${stat(list.length,'Total','মোট গ্রাহক')}${stat(n('active'),'Active','সক্রিয়')}${stat(n('expired'),'Expired','মেয়াদ শেষ')}${stat(n('blocked'),'Blocked','ব্লক')}${stat(list.filter(v=>rentState(v)==='active'&&leftDays(v)<=7).length,'Ending in 7 days','৭ দিনে শেষ')}</div>
-  ${btn('➕ '+L('New customer','নতুন গ্রাহক'),'rent:new','main')}<input id="r_find" value="${esc(rentFind)}" placeholder="🔍 ${L('Search name, mobile, ID','নাম, মোবাইল বা আইডি খুঁজুন')}">
+  ${loginBox()}${btn('➕ '+L('New customer','নতুন গ্রাহক'),'rent:new','main')}<input id="r_find" value="${esc(rentFind)}" placeholder="🔍 ${L('Search name, mobile, ID','নাম, মোবাইল বা আইডি খুঁজুন')}">
   <div id="r_list" style="display:grid;gap:10px">${rent?rentRows(list):`<div class="card"><small>${L('Loading…','আনা হচ্ছে…')}</small></div>`}</div>${btn('← '+L('Dashboard','ড্যাশবোর্ড'),'tab:dash')}`;
 }
 /* the logo lives in the customer's own space, so it is fetched from there */
@@ -123,7 +133,11 @@ function rentClick(x,y){
   else if(x==='see'){rentPage=y;render();scrollTo(0,0)}
   else if(x==='logo'){photoFor=['rent'];chooser.click()}
   else if(x==='create')rentCreate();
-  else if(x==='copy'){const u=decodeURIComponent(y);navigator.clipboard?.writeText(u).then(()=>{rentNote=L('✓ Copied','✓ কপি হয়েছে');render()},()=>prompt('',u))}
+  else if(x==='copy'||x==='share'){
+    const u=decodeURIComponent(y);
+    if(x==='share'&&navigator.share){navigator.share({text:u}).catch(()=>{});return}
+    if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast(L('✓ Copied','✓ কপি হয়েছে')),()=>prompt('',u));else prompt('',u)
+  }
 }
 addEventListener('input',e=>{
   const k=e.target.dataset&&e.target.dataset.r;
