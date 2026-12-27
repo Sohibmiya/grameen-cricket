@@ -236,6 +236,10 @@ h3{display:flex;align-items:center;gap:8px}h3::before{content:'';flex:none;width
 .step{display:flex;align-items:center;gap:8px;margin-top:4px;font-weight:700;color:#ffd23a;border-bottom:1px solid #23498f;padding-bottom:4px}
 .step i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#ffd23a;color:#1b1300;font-size:.8rem}
 .kv{display:grid;gap:7px;padding:10px;border-radius:10px;background:#0b1d4a}
+.sqlist{display:grid;gap:5px}.sqrow{display:grid;grid-template-columns:28px minmax(0,1fr) 62px;gap:6px;align-items:center}
+.sqrow>b{height:28px;border-radius:50%;display:grid;place-items:center;background:#ffd23a;color:#1b1300;font-size:.8rem}
+.sqrow input{min-height:38px;padding:6px 8px}.sqrow small{text-align:right;line-height:1.2}.sqrow.bench>b{background:#56627e;color:#fff}
+.sqsize{display:grid;grid-template-columns:minmax(0,1fr) 48px 32px 48px;gap:6px;align-items:center;text-align:center}.sqsize span{text-align:left;font-size:.82rem}
 </style>
 </head><body>
 <header><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="none" stroke="#3fe02c" stroke-width="4"/><path d="M19 45 40 16l6 4-21 29z" fill="#fff"/><circle cx="19" cy="22" r="7" fill="#e3141c"/></svg><div class="brand">GRAMEEN<span>CRICKET</span></div><div class="slogan">গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</div><div id="status"></div><button id="lang" data-a="lang"></button></header>
@@ -566,6 +570,53 @@ function choose(k,v){
   else bat(I,v).ret=false;
   save();render();
 }
+/* ---- the two teams as numbered lists; names can be corrected while the match is on ----
+   A player is a place in the list (0,1,2…), so runs and wickets stay with the place. */
+let sqTeam=0,sqNote='';
+const squadLines=t=>M.cfg.squads[t].split('\n');
+/* places that already have a part in this match */
+const usedPlace=(t,i)=>M.inns.some(I=>I.bat===t?!!I.bats[i]||I.s===i||I.n===i:!!I.bowl[i]||I.bw===i||I.last===i);
+function placeState(t,i){
+  const I=inn();if(!I)return '';
+  if(I.bat===t){const b=I.bats[i];return I.s===i?'🏏 *':I.n===i?'🏏':b&&b.out?L('out','আউট'):b?L('batted','ব্যাট করেছে'):''}
+  return I.bw===i?'⚾':I.bowl[i]?L('bowled','বল করেছে'):'';
+}
+function squadCard(){
+  const t=sqTeam,lines=squadLines(t),size=M.cfg.size,n=Math.max(size,lines.filter(x=>x.trim()).length),x=matchTeam(t);
+  const spare=x?x.players.map(p=>p.name).filter(v=>!lines.slice(0,size).some(l=>l.trim()===v)):lines.slice(size).map(v=>v.trim()).filter(Boolean);
+  const row=i=>`<div class="sqrow${i<size?'':' bench'}"><b>${i+1}</b><input id="sq_${t}_${i}" data-sq="${i}" list="sqlist" maxlength="30" value="${esc((lines[i]||'').trim())}" placeholder="${plain(pname(t,i))}" aria-label="${L('Player','খেলোয়াড়')} ${i+1}"><small>${i<size?placeState(t,i):L('spare','অতিরিক্ত')}</small></div>`;
+  return `<div class="card" data-fold="squad"><h3>👥 ${L('Player list','খেলোয়াড় তালিকা')}</h3>
+  <div class="g g2">${[0,1].map(k=>btn(tname(k),'sqteam:'+k,k===t?'sel':'')).join('')}</div>
+  <small>${L('Type a name, or pick one from the list. Runs and wickets stay with the number.','নাম লিখুন বা তালিকা থেকে বাছুন। রান ও উইকেট ক্রমিক নম্বরের সাথে থাকে।')}</small>
+  ${sqNote?`<div class="gold">${sqNote}</div>`:''}
+  <div class="sqlist">${[...Array(n).keys()].map(row).join('')}</div>
+  <datalist id="sqlist">${spare.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+  <div class="sqsize"><span>${L('Players per side','প্রতি দলে খেলোয়াড়')}</span>${btn('−','sqsize:down')}<b>${size}</b>${btn('+','sqsize:up')}</div></div>`;
+}
+function renamePlace(i,value){
+  const t=sqTeam,name=value.trim().slice(0,30),lines=squadLines(t),old=(lines[i]||'').trim();sqNote='';
+  if(name===old)return;
+  while(lines.length<=i)lines.push('');
+  const j=name?lines.findIndex((v,k)=>k!==i&&v.trim()===name):-1;
+  if(j>=0){
+    /* bringing a spare player in swaps the two places; a player who already took part stays put */
+    if(usedPlace(t,j)){sqNote=L(name+' is already number '+(j+1)+'.',name+' আগে থেকেই '+(j+1)+' নম্বরে আছে।');render();return}
+    lines[j]=old;
+  }
+  lines[i]=name;
+  const text=lines.join('\n').replace(/\n+$/,'');M.cfg.squads[t]=text;
+  /* undo must not bring the old name back */
+  hist=hist.map(h=>{const m=JSON.parse(h);m.cfg.squads[t]=text;return JSON.stringify(m)});
+  save();
+  setTimeout(()=>{if(!(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.sq!==undefined))render()},400);
+}
+function squadSize(up){
+  let used=1;for(const t of [0,1])for(let i=0;i<15;i++)if(usedPlace(t,i))used=Math.max(used,i);
+  const v=Math.min(15,Math.max(used+1,M.cfg.size+(up?1:-1)));
+  sqNote='';if(v===M.cfg.size)return;
+  M.cfg.size=v;hist=hist.map(h=>{const m=JSON.parse(h);m.cfg.size=v;return JSON.stringify(m)});
+  save();render();
+}
 function manage(){
   const I=inn();
   const start=!I?btn('▶ '+L('Start match','ম্যাচ শুরু'),'start','blue'):M.cur===0&&done(I)?btn('▶ '+L('2nd innings','২য় ইনিংস'),'second','blue'):btn('▶ '+L('Resume','চালু'),'resume','blue');
@@ -630,7 +681,7 @@ function scoreView(){
     <div class="g g2 tools">${undo}${btn('⇄ '+L('SWAP','স্ট্রাইক বদল'),'swap','blue')}${btn(arm==='end'?L('TAP AGAIN','আবার চাপুন'):'🏁 '+L('END INNINGS','ইনিংস শেষ'),arm==='end'?'end2':'end',arm==='end'?'red':'main')}${!sheet&&ready?btn('🔁 '+L('Change bowler','বোলার বদল'),'chg'):''}</div>`;
   }
   const early=!isPlaying()&&(!I||!bowled()||M.showToss);
-  return `${early?tossCard():''}<div class="card control"><h3>✏️ ${L('Score control','স্কোর কন্ট্রোল')}</h3>${body}</div>${tvCard()}${early?'':tossCard()}${manage()}${boardCard()}
+  return `${early?tossCard():''}<div class="card control"><h3>✏️ ${L('Score control','স্কোর কন্ট্রোল')}</h3>${body}</div>${tvCard()}${early?'':tossCard()}${squadCard()}${manage()}${boardCard()}
   <div class="card" data-fold="live"><h3>📶 ${L('Live status','লাইভ অবস্থা')}</h3><div id="net">${sync.db?net:L('Not connected. Add the Firebase URL in Match Setup.','সংযোগ নেই। ম্যাচ সেটআপে Firebase URL দিন।')}</div></div>`;
 }
 let form={};
@@ -647,7 +698,7 @@ function welcomeView(){
   return `${btn('📊 '+L('Tournament dashboard','টুর্নামেন্ট ড্যাশবোর্ড'),'tab:dash','yel')}<div class="hello">${document.querySelector('header svg')?.outerHTML||''}<div><h1>${panelBrand()||'GRAMEEN <span>CRICKET</span>'}</h1><p>গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</p></div></div>
   ${homeExtra()}
   <div class="add"><input id="newt" maxlength="40" placeholder="${L('New tournament name','নতুন টুর্নামেন্টের নাম')}">${btn('➕ '+L('Add','যোগ'),'tadd','blue')}</div>
-  <small style="text-align:center">${L('Version 25','সংস্করণ ২৫')}</small>
+  <small style="text-align:center">${L('Version 26','সংস্করণ ২৬')}</small>
   <div class="zoomrow"><span>${L('Screen size','স্ক্রিনের মাপ')}: ${Math.round(zoom*100)}%</span>${btn('A−','zoom:down')}${btn('A+','zoom:up')}</div><h3>🏆 ${L('My tournaments','আমার টুর্নামেন্ট')} (${T.list.length})</h3><div class="tours">${cards}</div>
   ${signedIn()?`<div class="card"><div id="cnote" class="gold">${cnote}</div>${btn(TENANT?L('Log out','লগআউট'):L('Admin log out','অ্যাডমিন লগআউট'),'aout')}</div>`:loginCard()}`;
 }
@@ -1107,6 +1158,8 @@ document.addEventListener('click',ev=>{
   if(a==='tv'){showTv(x);return}
   if(a==='menu'){menuOpen=!menuOpen;render();return}
   if(menuOpen){menuOpen=false;document.body.classList.remove('menu')}
+  if(a==='sqteam'){sqTeam=+x;sqNote='';render();return}
+  if(a==='sqsize'){squadSize(x==='up');return}
   if(a==='zoom'){setZoom(zoom+(x==='up'?.1:-.1));render();return}
   if(a==='ovt'){setBoard(x,!board[x]);return}
   if(a==='ovbig'){pvBig=!pvBig;el.classList.toggle('full',pvBig);return}
@@ -1213,6 +1266,7 @@ document.addEventListener('change',ev=>{
   if(ev.target.dataset&&ev.target.dataset.ov){setBoard(ev.target.dataset.ov,ev.target.value);return}
   const e=ev.target,d=e.dataset,c=M.cfg;
   if(d.r!==undefined||e.id==='r_find')return;
+  if(d.sq!==undefined){renamePlace(+d.sq,e.value);return}
   if(tourneyChange(e))return;
   if(d.f){if(draft){draft[d.f]=e.value;if(d.f==='status')render()}return}
   if((d.tf||d.pf||d.copy||d.gadd||d.team||d.player)&&!isAdmin())return;
@@ -1233,7 +1287,10 @@ document.addEventListener('change',ev=>{
   if(d.sync){sync[d.sync]=d.sync==='code'?e.value.replace(/[^a-z0-9]/gi,''):e.value.trim();if(d.sync==='code'){tour().code=sync.code;tour().at=Date.now();saveT()}keep();push();render();return}
   if(e.id==='how'){form.how=e.value;render();return}
   if(d.n!==undefined)c.names[d.n]=e.value.trim();
-  else if(d.q!==undefined)c.squads[d.q]=e.value;
+  else if(d.q!==undefined){
+    /* names typed or pasted on one line with commas go one under another */
+    c.squads[d.q]=M.inns.length?e.value:e.value.split(/[\n,،]+/).map(v=>v.replace(/^\s*[0-9০-৯]+\s*[.)।-]\s*/,'').trim()).filter(Boolean).join('\n');e.value=c.squads[d.q];
+  }
   else if(d.c){const k=d.c;
     if(k==='freeHit')c[k]=e.value==='1';
     else{const lim={overs:[1,50],size:[2,15],max:[0,50],first:[0,1]}[k];c[k]=Math.min(lim[1],Math.max(lim[0],parseInt(e.value)||lim[0]))}}

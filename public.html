@@ -162,7 +162,7 @@ function fbButton(){
   const u=String(data.fb||'');
   return /^https:\/\/([a-z0-9-]+\.)?(facebook\.com|fb\.watch|fb\.com)\//i.test(u)?`<a class="btn fb" href="${esc(u)}" target="_blank" rel="noopener">▶ ${L('Watch live on Facebook','ফেসবুকে লাইভ দেখুন')}</a>`:'';
 }
-const SQ=(t)=>t.players.map(p=>`<div class="row">${img(p.photo,p.name)}<div class="g"><b>${esc(p.name)}</b>${p.captain?` <span class="tag done">${L('Captain','অধিনায়ক')}</span>`:''}</div>${p.jersey?`<small>#${esc(p.jersey)}</small>`:''}</div>`).join('')||`<small>${L('Players not added yet.','খেলোয়াড় যোগ করা হয়নি।')}</small>`;
+const SQ=(t)=>t.players.map((p,i)=>`<div class="row"><b class="gold" style="min-width:22px">${i+1}</b>${img(p.photo,p.name)}<div class="g"><b>${esc(p.name)}</b>${p.captain?` <span class="tag done">${L('Captain','অধিনায়ক')}</span>`:''}</div>${p.jersey?`<small>#${esc(p.jersey)}</small>`:''}</div>`).join('')||`<small>${L('Players not added yet.','খেলোয়াড় যোগ করা হয়নি।')}</small>`;
 function scorecard(m){
   return m.card.map(I=>{const over=balls((I.total.match(/\(([\d.]+)/)||[0,'0.0'])[1]);return `<div class="card"><div class="r"><div class="team">${img(teamBy(I.team).logo,I.team)}<span>${esc(I.team)}</span></div><div class="score gold">${esc(I.total)}</div></div>
   <div class="tw"><table><tr><th>${L('Batter','ব্যাটার')}</th><th>R</th><th>B</th><th>4</th><th>6</th><th>SR</th></tr>${I.bat.map(b=>`<tr><td><b>${esc(b.name)}</b><small>${esc(P(b.how))}</small></td><td><b>${+b.r}</b></td><td>${+b.b}</td><td>${+b.f}</td><td>${+b.x}</td><td>${sr(b.r,b.b)}</td></tr>`).join('')}</table></div>
