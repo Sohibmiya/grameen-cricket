@@ -255,6 +255,9 @@ body.homepg #tabs{display:none}body.homepg .shell{grid-template-columns:minmax(0
 .step span{flex:1;min-width:0}.step b,.step small{display:block}.step small{color:var(--mut);font-weight:400}
 .step em{flex:none;font-style:normal;font-size:.78rem;color:#ffd96a;border:1px solid #c9a51c;border-radius:20px;padding:4px 12px;background:#0a1736}
 .hubhead{text-align:center}.saved .r{align-items:center;gap:8px}.saved .r span{min-width:0}.saved .r small{display:block}.saved .r button{flex:none;width:auto}
+.sqrow.xi.on input{border-color:#2fd04a}
+#view .sqrow .tick{width:44px;min-height:42px;padding:0;font-size:1.2rem;font-weight:800;border:2px solid #4b6fc4;background:#0a1736}
+#view .sqrow.on .tick{background:#1c9c2a;border-color:#5dff6a}
 </style>
 </head><body>
 <header><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="none" stroke="#3fe02c" stroke-width="4"/><path d="M19 45 40 16l6 4-21 29z" fill="#fff"/><circle cx="19" cy="22" r="7" fill="#e3141c"/></svg><div class="brand">GRAMEEN<span>CRICKET</span></div><div class="slogan">গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</div><div id="status"></div><button id="lang" data-a="lang"></button></header>
@@ -597,8 +600,50 @@ function placeState(t,i){
   if(I.bat===t){const b=I.bats[i];return I.s===i?'🏏 *':I.n===i?'🏏':b&&b.out?L('out','আউট'):b?L('batted','ব্যাট করেছে'):''}
   return I.bw===i?'⚾':I.bowl[i]?L('bowled','বল করেছে'):'';
 }
+/* before the first ball the players for this match are ticked from a squad of 15 */
+const SQUAD=15;
+const squadRows=t=>Math.max(SQUAD,squadLines(t).length);
+/* places ticked to play; until someone ticks, the first named players */
+function picked(t){
+  const lines=squadLines(t),size=M.cfg.size,all=[...Array(squadRows(t)).keys()],own=M.cfg.sel&&M.cfg.sel[t];
+  if(own)return own.slice(0,size);
+  const named=all.filter(i=>(lines[i]||'').trim());
+  return (named.length?named:all).slice(0,size);
+}
+function togglePlayer(i){
+  const t=sqTeam,now=picked(t);sqNote='';
+  if(!now.includes(i)&&now.length>=M.cfg.size){sqNote=L(M.cfg.size+' players are already ticked. Untick one first.',M.cfg.size+' জন টিক দেওয়া হয়ে গেছে। আগে একজনের টিক তুলুন।');render();return}
+  M.cfg.sel=M.cfg.sel||[null,null];
+  M.cfg.sel[t]=now.includes(i)?now.filter(k=>k!==i):[...now,i].sort((a,b)=>a-b);
+  save();render();
+}
+/* a team that still needs ticks; -1 when both are ready */
+const shortTeam=()=>[0,1].findIndex(t=>{const named=squadLines(t).filter(v=>v.trim()).length;return picked(t).length<Math.min(M.cfg.size,named)});
+/* the ticked players move to the top of each list, which is where the match reads them from */
+function lineUp(){
+  const size=M.cfg.size;
+  M.cfg.squads=[0,1].map(t=>{
+    const lines=squadLines(t).map(v=>v.trim()),ids=picked(t),first=ids.map(i=>lines[i]||''),rest=lines.filter((v,i)=>v&&!ids.includes(i));
+    while(first.length<size)first.push('');
+    return [...first,...rest].join('\n').replace(/\n+$/,'');
+  });
+  M.cfg.sel=[0,1].map(()=>[...Array(size).keys()]);
+}
+function pickXI(){
+  const t=sqTeam,lines=squadLines(t),size=M.cfg.size,now=picked(t),x=matchTeam(t);
+  const spare=x?x.players.map(p=>p.name).filter(v=>!lines.some(l=>l.trim()===v)):[];
+  const row=i=>{const on=now.includes(i);return `<div class="sqrow xi${on?' on':''}"><b>${i+1}</b><input id="sq_${t}_${i}" data-sq="${i}" list="sqlist" maxlength="30" value="${esc((lines[i]||'').trim())}" placeholder="${L('Name','নাম')}" aria-label="${L('Player','খেলোয়াড়')} ${i+1}"><button class="tick" data-a="xi:${i}" role="checkbox" aria-checked="${on}" aria-label="${L('Plays','খেলবে')} ${i+1}">${on?'✓':''}</button></div>`};
+  return `<label>${L('How many play in each team?','প্রতি দলে কয়জন খেলবে?')}<input type="number" id="xi_size" data-c="size" inputmode="numeric" min="2" max="15" value="${size}"></label>
+  <div class="g g2">${[0,1].map(k=>btn(tname(k)+' • '+picked(k).length+'/'+size,'sqteam:'+k,k===t?'sel':'')).join('')}</div>
+  <small>${L('Tick who plays. The others stay as spare players.','যে খেলবে তার পাশে টিক দিন। বাকিরা অতিরিক্ত থাকবে।')}</small>
+  ${sqNote?`<div class="gold">${sqNote}</div>`:''}
+  <div class="sqlist">${[...Array(squadRows(t)).keys()].map(row).join('')}</div>
+  <datalist id="sqlist">${spare.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+  <button class="goldbtn" data-a="start">▶ ${L('Start match','ম্যাচ শুরু')}</button>`;
+}
 function squadCard(){
-  const t=sqTeam,lines=squadLines(t),size=M.cfg.size,n=Math.max(size,lines.filter(x=>x.trim()).length),x=matchTeam(t);
+  if(!inn())return '';
+  const t=sqTeam,lines=squadLines(t),size=M.cfg.size,n=Math.max(SQUAD,lines.length),x=matchTeam(t);
   const spare=x?x.players.map(p=>p.name).filter(v=>!lines.slice(0,size).some(l=>l.trim()===v)):lines.slice(size).map(v=>v.trim()).filter(Boolean);
   const row=i=>`<div class="sqrow${i<size?'':' bench'}"><b>${i+1}</b><input id="sq_${t}_${i}" data-sq="${i}" list="sqlist" maxlength="30" value="${esc((lines[i]||'').trim())}" placeholder="${plain(pname(t,i))}" aria-label="${L('Player','খেলোয়াড়')} ${i+1}"><small>${i<size?placeState(t,i):L('spare','অতিরিক্ত')}</small></div>`;
   return `<div class="card" data-fold="squad"><h3>👥 ${L('Player list','খেলোয়াড় তালিকা')}</h3>
@@ -684,7 +729,7 @@ function scoreView(){
   const I=inn();
   const undo=btn('↺ '+L('UNDO','আনডু'),'undo','purple');
   let body;
-  if(!I)body=`<div>${L('Set teams and players in Match Setup, then press Start match.','ম্যাচ সেটআপে দল ও খেলোয়াড় দিন, তারপর ম্যাচ শুরু চাপুন।')}</div>`;
+  if(!I)body=pickXI();
   else if(done(I))body=`<h3>${M.cur?result():L('First innings over','প্রথম ইনিংস শেষ')}</h3>${undo}`;
   else{
     const ready=I.s!==null&&I.n!==null&&I.bw!==null;
@@ -965,7 +1010,7 @@ function teamPick(){
 }
 function useTeam(t,id){
   const x=teams().find(y=>y.id===id),c=M.cfg;c.ids=c.ids||['',''];
-  c.ids[t]=x?x.id:'';c.names[t]=x?x.name:'';c.squads[t]=x?x.players.map(p=>p.name).join('\n'):'';
+  c.ids[t]=x?x.id:'';c.names[t]=x?x.name:'';c.squads[t]=x?x.players.map(p=>p.name).join('\n'):'';if(c.sel)c.sel[t]=null;
 }
 /* one file chooser kept outside the redrawn screen */
 const chooser=Object.assign(document.createElement('input'),{type:'file',accept:'image/*',id:'chooser',hidden:true});
@@ -1160,6 +1205,7 @@ document.addEventListener('click',ev=>{
   if(menuOpen){menuOpen=false;document.body.classList.remove('menu')}
   if(a==='sqteam'){sqTeam=+x;sqNote='';render();return}
   if(a==='sqsize'){squadSize(x==='up');return}
+  if(a==='xi'){togglePlayer(+x);return}
   if(a==='zoom'){setZoom(zoom+(x==='up'?.1:-.1));render();return}
   if(a==='ovt'){setBoard(x,!board[x]);return}
   if(a==='ovbig'){pvBig=!pvBig;el.classList.toggle('full',pvBig);return}
@@ -1230,7 +1276,10 @@ document.addEventListener('click',ev=>{
     if(T.cur===id){T.cur='?';openTour(T.list[0].id)}saveT();render();return}
   if(a==='lang'){lang=L('bn','en');try{localStorage.setItem('gramLang',lang)}catch(e){}}
   else if(a==='tab'){tab=x;sheet=null}
-  else if(a==='start'){snap();M.inns=[newInn(M.cfg.first)];M.cur=0}
+  else if(a==='start'){
+    const t=shortTeam();
+    if(t>=0){sqTeam=t;sqNote=L('Tick '+(M.cfg.size-picked(t).length)+' more players for '+plain(tname(t))+'.',plain(tname(t))+' দলে আরও '+(M.cfg.size-picked(t).length)+' জনকে টিক দিন।');tab='score';render();return}
+    snap();lineUp();sqNote='';M.inns=[newInn(M.cfg.first)];M.cur=0}
   else if(a==='second'){snap();M.inns.push(newInn(1-M.inns[0].bat));M.cur=1}
   else if(a==='undo'){if(hist.length){const c=M.cfg;M=JSON.parse(hist.pop());M.cfg=c;M.tv=null}sheet=null}
   else if(a==='pick'){const v=val('pick');if(v==='')return;snap();I[x]=+v;
@@ -1289,6 +1338,7 @@ document.addEventListener('change',ev=>{
   if(d.n!==undefined)c.names[d.n]=e.value.trim();
   else if(d.q!==undefined){
     /* names typed or pasted on one line with commas go one under another */
+    if(c.sel)c.sel[d.q]=null;
     c.squads[d.q]=M.inns.length?e.value:e.value.split(/[\n,،]+/).map(v=>v.replace(/^\s*[0-9০-৯]+\s*[.)।-]\s*/,'').trim()).filter(Boolean).join('\n');e.value=c.squads[d.q];
   }
   else if(d.c){const k=d.c;
@@ -1296,6 +1346,7 @@ document.addEventListener('change',ev=>{
     else{const lim={overs:[1,50],size:[2,15],max:[0,50],first:[0,1]}[k];c[k]=Math.min(lim[1],Math.max(lim[0],parseInt(e.value)||lim[0]))}}
   else return;
   save();document.getElementById('strip').innerHTML=renderStrip();
+  if(d.c==='size'){sqNote='';render()}
 });
 // A refresh stays on the page that was open.
 setZoom(zoom);
