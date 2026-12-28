@@ -241,6 +241,20 @@ h3{display:flex;align-items:center;gap:8px}h3::before{content:'';flex:none;width
 .sqrow>b{height:28px;border-radius:50%;display:grid;place-items:center;background:#ffd23a;color:#1b1300;font-size:.8rem}
 .sqrow input{min-height:38px;padding:6px 8px}.sqrow small{text-align:right;line-height:1.2}.sqrow.bench>b{background:#56627e;color:#fff}
 .sqsize{display:grid;grid-template-columns:minmax(0,1fr) 48px 32px 48px;gap:6px;align-items:center;text-align:center}.sqsize span{text-align:left;font-size:.82rem}
+/* home tiles and tournament steps */
+body.homepg #tabs{display:none}body.homepg .shell{grid-template-columns:minmax(0,1fr);max-width:520px}body.homepg #view{grid-template-columns:minmax(0,1fr)}
+#view .tile{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:14px 4px 11px;border-radius:18px;border:1px solid transparent;color:#fff;font-weight:700;text-decoration:none;text-align:center;background:linear-gradient(165deg,#173066,#08142f 70%) padding-box,linear-gradient(160deg,#ffe28a,#8a6a1a 35%,#24355f 65%,var(--a)) border-box;box-shadow:0 8px 16px #0009,inset 0 1px 0 #fff2}
+#view .tile.wide{flex-direction:row;gap:14px;padding:14px 18px;font-size:1.25rem;text-align:left}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ring{display:flex;flex:none;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 25%,color-mix(in srgb,var(--a) 55%,#0a1736),#0a1736 75%);border:1px solid var(--a);box-shadow:0 0 14px color-mix(in srgb,var(--a) 45%,transparent)}
+.ring svg{width:28px;height:28px}
+#view .goldbtn{width:100%;min-height:52px;border-radius:14px;font-size:1.15rem;font-weight:800;color:#231800;background:linear-gradient(#fff0a8,#f6c22a 48%,#d99a06);border:1px solid #ffeaa0;box-shadow:0 4px 0 #8a5f00,0 10px 20px #f6b80044,inset 0 1px 0 #fff;margin-bottom:4px}
+.livebox{border:2px solid #ffd31a;text-align:center;display:grid;gap:4px}.livebox .big{font-size:2.3rem;font-weight:800;color:#ffd31a;line-height:1.1}.livebox .badge{background:#e01822;border-radius:20px;padding:2px 10px;font-size:.72rem;font-weight:700}
+#view .step{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px;border-radius:16px;border:1px solid #2a58c0;background:#0e2050;color:#fff;box-shadow:0 8px 18px #0007,inset 0 1px 0 #ffffff14}
+.step i{flex:none;width:30px;height:30px;line-height:30px;border-radius:50%;text-align:center;font-style:normal;font-weight:800;background:#ffd31a;color:#111}.step i.ok{background:#2fd04a}
+.step span{flex:1;min-width:0}.step b,.step small{display:block}.step small{color:var(--mut);font-weight:400}
+.step em{flex:none;font-style:normal;font-size:.78rem;color:#ffd96a;border:1px solid #c9a51c;border-radius:20px;padding:4px 12px;background:#0a1736}
+.hubhead{text-align:center}.saved .r{align-items:center;gap:8px}.saved .r span{min-width:0}.saved .r small{display:block}.saved .r button{flex:none;width:auto}
 </style>
 </head><body>
 <header><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="none" stroke="#3fe02c" stroke-width="4"/><path d="M19 45 40 16l6 4-21 29z" fill="#fff"/><circle cx="19" cy="22" r="7" fill="#e3141c"/></svg><div class="brand">GRAMEEN<span>CRICKET</span></div><div class="slogan">গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</div><div id="status"></div><button id="lang" data-a="lang"></button></header>
@@ -254,6 +268,7 @@ h3{display:flex;align-items:center;gap:8px}h3::before{content:'';flex:none;width
 <script src="tenant.js?v=1"></script>
 <script src="tourney.js?v=12"></script>
 <script src="rental.js?v=5"></script>
+<script src="home.js?v=1"></script>
 <script src="board.js?v=3"></script>
 <script>
 const KEY='gramCricket1';
@@ -686,23 +701,6 @@ function scoreView(){
   <div class="card" data-fold="live"><h3>📶 ${L('Live status','লাইভ অবস্থা')}</h3><div id="net">${sync.db?net:L('Not connected. Add the Firebase URL in Match Setup.','সংযোগ নেই। ম্যাচ সেটআপে Firebase URL দিন।')}</div></div>`;
 }
 let form={};
-function welcomeView(){
-  const cards=T.list.map(t=>{
-    const m=t.id===T.cur?M:load(t.id),I=m.inns[m.cur];
-    const team=i=>esc(m.cfg.names[i]||teamDef(i));
-    const state=I?team(I.bat)+' '+I.runs+'/'+I.wk+' ('+ov(I.legal)+')':L('Match not started','ম্যাচ শুরু হয়নি');
-    return `<div class="card tour${t.id===T.cur?' now':''}">
-    <input aria-label="${L('Tournament name','টুর্নামেন্টের নাম')}" id="tn_${t.id}"  data-tn="${t.id}" readonly value="${esc(t.name)}" placeholder="${tourName(t)}" maxlength="40">
-    <small style="text-align:center;opacity:.65">${L('Double tap the name to edit','নাম বদলাতে দুইবার চাপুন')}</small>
-    <div class="vsline">${team(0)} <b>VS</b> ${team(1)}</div><div class="gold">${state}</div>
-    <div class="acts">${btn('🏏 '+L('Open','খুলুন'),'topen:'+t.id,'main')}${btn('👥 '+L('Teams','দল'),'tteams:'+t.id,'blue')}${T.list.length>1?btn(del===t.id?L('Tap again','আবার চাপুন'):'🗑','tdel:'+t.id,'red'):''}</div></div>`}).join('');
-  return `${btn('📊 '+L('Tournament dashboard','টুর্নামেন্ট ড্যাশবোর্ড'),'tab:dash','yel')}<div class="hello">${document.querySelector('header svg')?.outerHTML||''}<div><h1>${panelBrand()||'GRAMEEN <span>CRICKET</span>'}</h1><p>গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</p></div></div>
-  ${homeExtra()}
-  <div class="add"><input id="newt" maxlength="40" placeholder="${L('New tournament name','নতুন টুর্নামেন্টের নাম')}">${btn('➕ '+L('Add','যোগ'),'tadd','blue')}</div>
-  <small style="text-align:center">${L('Version 27','সংস্করণ ২৭')}</small>
-  <div class="zoomrow"><span>${L('Screen size','স্ক্রিনের মাপ')}: ${Math.round(zoom*100)}%</span>${btn('A−','zoom:down')}${btn('A+','zoom:up')}</div><h3>🏆 ${L('My tournaments','আমার টুর্নামেন্ট')} (${T.list.length})</h3><div class="tours">${cards}</div>
-  ${signedIn()?`<div class="card"><div id="cnote" class="gold">${cnote}</div>${btn(TENANT?L('Log out','লগআউট'):L('Admin log out','অ্যাডমিন লগআউট'),'aout')}</div>`:loginCard()}`;
-}
 function cardView(){
   if(!M.inns.length)return '<div class="card">'+L('The full scorecard appears here once the match starts.','ম্যাচ শুরু হলে এখানে পুরো স্কোরকার্ড দেখা যাবে।')+'</div>';
   return M.inns.map(I=>{const e=I.ex,ex=e.wd+e.nb+e.b+e.lb;return `<div class="card"><h3>${tname(I.bat)} ${I.runs}/${I.wk} (${ov(I.legal)})</h3>
@@ -1136,7 +1134,8 @@ function render(){
   queueMicrotask(drawPreview);queueMicrotask(foldCards);
   trackPage();
   bust();queueMicrotask(hydrate);queueMicrotask(rentLogos);queueMicrotask(panelPaint);
-  document.getElementById('strip').hidden=['teams','groups','fix','dash','panel','tform','results','rent'].includes(tab);
+  document.getElementById('strip').hidden=['teams','groups','fix','dash','panel','tform','results','rent',...HOME_PAGES].includes(tab);
+  document.body.classList.toggle('homepg',HOME_PAGES.includes(tab));
   document.body.classList.toggle('welcome',tab==='welcome');
   paintStatus();
   document.getElementById('lang').textContent=L('বাংলা','English');
@@ -1148,7 +1147,7 @@ function render(){
   document.getElementById('top').classList.toggle('plain',!playing);
   const mb=document.getElementById('menu');mb.hidden=!playing;mb.textContent=menuOpen?'✕':'☰';mb.setAttribute('aria-label',L('Menu','মেনু'));mb.setAttribute('aria-expanded',menuOpen);
   if(playing)document.getElementById('tabs').insertAdjacentHTML('beforeend',`<button data-a="lang">🌐 ${L('বাংলা','English')}</button>`);
-  document.getElementById('view').innerHTML=tab==='welcome'?welcomeView():tab==='score'?scoreView():tab==='card'?cardView():tab==='teams'?teamsView():tab==='groups'?groupsView():tab==='fix'?fixView():tab==='results'?resultsView():tab==='dash'?dashView():tab==='panel'?panelView():tab==='tform'?formView():tab==='rent'?rentView():tossCard()+teamPick()+setupView()+syncView();
+  document.getElementById('view').innerHTML=tab==='welcome'?welcomeView():tab==='score'?scoreView():tab==='card'?cardView():tab==='teams'?teamsView():tab==='groups'?groupsView():tab==='fix'?fixView():tab==='results'?resultsView():tab==='dash'?dashView():tab==='panel'?panelView():tab==='tform'?formView():tab==='rent'?rentView():tab==='tours'?toursView():tab==='hub'?hubView():tab==='sc'?scView():tab==='link'?linkView():tab==='settings'?settingsView():tossCard()+teamPick()+setupView()+syncView();
 }
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
 document.addEventListener('click',ev=>{
@@ -1164,7 +1163,7 @@ document.addEventListener('click',ev=>{
   if(a==='zoom'){setZoom(zoom+(x==='up'?.1:-.1));render();return}
   if(a==='ovt'){setBoard(x,!board[x]);return}
   if(a==='ovbig'){pvBig=!pvBig;el.classList.toggle('full',pvBig);return}
-  if(tourneyClick(a,x,y))return;
+  if(tourneyClick(a,x,y)||homeClick(a,x,y))return;
   if(a==='alogin'){adminLogin(val('aemail').trim(),val('apass'));return}
   if(a==='aout'){auth=null;tok='';cnote='';localStorage.removeItem('gramAuth');if(TENANT){localStorage.removeItem('gramRent');location.replace('panel.html');return}render();return}
   if(a==='rent'){x==='recheck'?panelCheck():rentClick(x,x==='sub'?[y,el.dataset.a.split(':')[3]]:y);return}
@@ -1222,7 +1221,7 @@ document.addEventListener('click',ev=>{
   if(a!=='end'&&a!=='new')arm=false;
   if(!['tdel','teamdel','gdel','gauto','fxcancel','fxdel'].includes(a))del=null;
   if(a==='tadd'){const n=val('newt').trim();if(!n){document.getElementById('newt').focus();return}
-    const id='t'+Date.now().toString(36);T.list.push({id,name:n,code:newCode(),at:Date.now()});saveT();openTour(id);push();tab='setup';render();return}
+    const id='t'+Date.now().toString(36);T.list.push({id,name:n,code:newCode(),at:Date.now()});saveT();openTour(id);push();tab='hub';render();scrollTo(0,0);return}
   if(a==='tteams'){openTour(x||'');tab='teams';render();scrollTo(0,0);return}
   if(a==='gteams'){tab='teams';render();scrollTo(0,0);return}
   if(a==='topen'){openTour(x||'');tab='score';push();render();return}
