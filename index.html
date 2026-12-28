@@ -268,7 +268,7 @@ body.homepg #tabs{display:none}body.homepg .shell{grid-template-columns:minmax(0
 <script src="tenant.js?v=1"></script>
 <script src="tourney.js?v=12"></script>
 <script src="rental.js?v=5"></script>
-<script src="home.js?v=1"></script>
+<script src="home.js?v=2"></script>
 <script src="board.js?v=3"></script>
 <script>
 const KEY='gramCricket1';
@@ -1131,7 +1131,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches('input[data-tn]'))e.target.readOnly=true});
 function render(){
-  queueMicrotask(drawPreview);queueMicrotask(foldCards);
+  queueMicrotask(drawPreview);queueMicrotask(foldCards);queueMicrotask(keepAwake);
   trackPage();
   bust();queueMicrotask(hydrate);queueMicrotask(rentLogos);queueMicrotask(panelPaint);
   document.getElementById('strip').hidden=['teams','groups','fix','dash','panel','tform','results','rent',...HOME_PAGES].includes(tab);

@@ -10,7 +10,7 @@ const ICONS={
 };
 const tileIn=(k,name)=>`<span class="ring">${icon(ICONS[k])}</span><span>${name}</span>`;
 const tile=(k,color,name,action,more='')=>`<button class="tile ${more}" style="--a:${color}" data-a="${action}">${tileIn(k,name)}</button>`;
-const version=()=>`<small style="text-align:center">${L('Version 28','সংস্করণ ২৮')}</small>`;
+const version=()=>`<small style="text-align:center">${L('Version 29','সংস্করণ ২৯')}</small>`;
 
 /* every match of one tournament that has been started: '' is the match outside the fixtures */
 const matchesOf=t=>['',...(t.fixtures||[]).map(x=>x.id)].map(fx=>{
@@ -90,3 +90,14 @@ function homeClick(a,x,y){
   }else return false;
   render();scrollTo(0,0);return true;
 }
+
+/* the phone's screen stays on while the scoring page is open */
+let screenLock=null,lockAsking=false;
+async function keepAwake(){
+  if(tab!=='score'){const l=screenLock;screenLock=null;if(l)l.release().catch(()=>{});return}
+  if(lockAsking||!navigator.wakeLock||document.visibilityState!=='visible'||screenLock&&!screenLock.released)return;
+  lockAsking=true;try{screenLock=await navigator.wakeLock.request('screen')}catch(e){}lockAsking=false;
+  if(tab!=='score')keepAwake();
+}
+/* the phone drops the lock when the app is left, so ask again on return and on taps */
+for(const n of ['visibilitychange','click','touchend','pageshow'])addEventListener(n,()=>keepAwake());
