@@ -1,16 +1,17 @@
 /* Home screen, tournament list, one tournament's steps, viewer link, settings and saved scorecards. */
-const HOME_PAGES=['tours','hub','link','settings','sc'];
+const HOME_PAGES=['tours','hub','link','settings','sc','themes','themeedit','themeup','themeperm'];
 const icon=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICONS={
   cup:'<path d="M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4c0 3 1.5 4.5 3.4 4.8M17 6h3c0 3-1.5 4.5-3.4 4.8M12 14v4M8 21h8M9.5 18h5"/>',
   cam:'<rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="M15.5 10.5l6-3v9l-6-3z"/>',
   link:'<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.4 1.4M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.4-1.4"/>',
   bag:'<rect x="3" y="7.5" width="18" height="13" rx="2.5"/><path d="M9 7.5V5.8A1.8 1.8 0 0 1 10.8 4h2.4A1.8 1.8 0 0 1 15 5.8v1.7M3 13h18M12 11.8v2.6"/>',
+  theme:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.4-2.2-.7-1.4.3-2.8 1.8-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z"/><circle cx="7.8" cy="11" r="1.2"/><circle cx="11" cy="7.5" r="1.2"/><circle cx="15.5" cy="8.8" r="1.2"/>',
   gear:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'
 };
 const tileIn=(k,name)=>`<span class="ring">${icon(ICONS[k])}</span><span>${name}</span>`;
 const tile=(k,color,name,action,more='')=>`<button class="tile ${more}" style="--a:${color}" data-a="${action}">${tileIn(k,name)}</button>`;
-const version=()=>`<small style="text-align:center">${L('Version 31','সংস্করণ ৩১')}</small>`;
+const version=()=>`<small style="text-align:center">${L('Version 32','সংস্করণ ৩২')}</small>`;
 
 /* every match of one tournament that has been started: '' is the match outside the fixtures */
 const matchesOf=t=>['',...(t.fixtures||[]).map(x=>x.id)].map(fx=>{
@@ -40,7 +41,7 @@ function welcomeView(){
   return `<div class="hello">${document.querySelector('header svg')?.outerHTML||''}<div><h1>${panelBrand()||'GRAMEEN <span>CRICKET</span>'}</h1><p>গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</p></div></div>
   ${TENANT?homeExtra():''}${ADMIN.apiKey&&!signedIn()?loginCard():''}${liveCard()}
   ${tile('cup','#ffc928',L('Tournament','টুর্নামেন্ট'),'tab:tours','wide')}
-  <div class="tiles ${owner?'':'three'}"><a class="tile" style="--a:#ff7a2f" href="${camera}">${tileIn('cam',L('Camera','ক্যামেরা'))}</a>${tile('link','#22d6c0',L('Viewer link','দর্শক লিংক'),'tab:link')}${owner?tile('bag','#3fe06b',L('Rental','ভাড়া'),'rent:open'):''}${tile('gear','#a760ff',L('Settings','সেটিংস'),'tab:settings')}</div>
+  <div class="tiles ${owner?'three':''}"><a class="tile" style="--a:#ff7a2f" href="${camera}">${tileIn('cam',L('Camera','ক্যামেরা'))}</a>${tile('link','#22d6c0',L('Viewer link','দর্শক লিংক'),'tab:link')}${owner?tile('bag','#3fe06b',L('Rental','ভাড়া'),'rent:open'):''}${tile('theme','#ff5fa2',L('Theme','থিম'),'tab:themes')}${tile('gear','#a760ff',L('Settings','সেটিংস'),'tab:settings')}</div>
   ${version()}`;
 }
 function toursView(){
@@ -77,6 +78,7 @@ const linkView=()=>publicCard()||`<div class="card"><h3>🔗 ${L('Viewer link','
 function settingsView(){
   return `<div class="card"><h3>⚙️ ${L('Settings','সেটিংস')}</h3>${btn('🌐 '+L('বাংলায় দেখুন','Show in English'),'lang','blue')}
   <div class="zoomrow"><span>${L('Screen size','স্ক্রিনের মাপ')}: ${Math.round(zoom*100)}%</span>${btn('A−','zoom:down')}${btn('A+','zoom:up')}</div></div>
+  ${btn('🎨 '+(TENANT?L('Theme settings','থিম সেটিং'):L('Theme Management','থিম ম্যানেজমেন্ট')),'tab:themes','purple')}
   ${btn('📊 '+L('Dashboard and backup','ড্যাশবোর্ড ও ব্যাকআপ'),'tab:dash','yel')}
   ${signedIn()?`<div class="card"><div id="cnote" class="gold">${cnote}</div>${btn(TENANT?L('Log out','লগআউট'):L('Admin log out','অ্যাডমিন লগআউট'),'aout','red')}</div>`:ADMIN.apiKey?loginCard():''}
   ${version()}`;

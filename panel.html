@@ -23,11 +23,14 @@ input:focus{outline:0;border-color:#ffd23a;box-shadow:0 0 0 3px #ffd23a33}
 <label><span id="lp"></span><span class="pw"><input id="p" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Show password">👁</button></span></label>
 <button id="go"></button><div id="note"></div><button type="button" id="lang"></button></form>
 <script src="tenant.js"></script>
+<script src="theme.js?v=1"></script>
 <script>
 const KEY='AIzaSyBtbgm0_JVFYuFn0kIJCojiq0i6_gAgSYY',$=i=>document.getElementById(i);
 let lang='en';try{if(localStorage.getItem('gramLang')==='bn')lang='bn'}catch(e){}
 const L=(en,bn)=>lang==='en'?en:bn;
 $('eye').onclick=()=>{$('p').type=$('p').type==='password'?'text':'password'};
+/* the login page wears the owner's default theme */
+Theme.apply(Theme.read('gramLoginTheme'));Theme.follow(DB_ROOT,null,'gramLoginTheme');
 const paint=()=>{$('sub').textContent=L('Customer panel login','গ্রাহক প্যানেল লগইন');$('lu').textContent=L('Username','ইউজারনেম');$('lp').textContent=L('Password','পাসওয়ার্ড');$('go').textContent=L('Log in','লগইন');$('lang').textContent=L('বাংলা','English')};
 $('lang').onclick=()=>{lang=L('bn','en');try{localStorage.setItem('gramLang',lang)}catch(e){}$('note').textContent='';paint()};
 paint();

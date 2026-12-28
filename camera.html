@@ -78,6 +78,7 @@ button.on{background:#f2c14e}
 <div class="note" id="help"></div>
 </form>
 <script src="tenant.js?v=1"></script>
+<script src="theme.js?v=1"></script>
 <script>
 const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);
 let lang='en';try{if(localStorage.getItem('gramLang')==='bn')lang='bn'}catch(e){}
@@ -106,6 +107,9 @@ async function token(){
 }
 const dbUrl=()=>$('db').value.trim().replace(/\/+$/,'');
 const HOME=DB_HOME;
+/* the panel's theme; a phone without it takes the copy the panel published */
+Theme.apply(Theme.read('gramTheme'));
+Theme.follow(DB_ROOT,TENANT?'/t/'+TENANT:'','gramTheme');
 /* a link for a second phone that may only switch cameras */
 const guest=/^[a-z0-9]{20,40}$/.test(q.get('ctl')||'')?q.get('ctl'):'';
 async function write(path,value){

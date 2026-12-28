@@ -74,6 +74,40 @@
           ".write": "auth != null && (auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2' || (root.child('rent/users/' + auth.uid).val() === $tid && root.child('rent/tenants/' + $tid + '/blocked').val() !== true && root.child('rent/tenants/' + $tid + '/deleted').val() !== true && now >= root.child('rent/tenants/' + $tid + '/start').val() && now < root.child('rent/tenants/' + $tid + '/expiry').val()))"
         }
       }
+    },
+    "theme": {
+      "list": {
+        ".read": true,
+        ".write": "auth != null && auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2'"
+      },
+      "global": {
+        ".read": true,
+        ".write": "auth != null && auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2'"
+      },
+      "perm": {
+        ".read": "auth != null && auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2'",
+        ".write": "auth != null && auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2'",
+        "$who": {
+          ".read": "auth != null && root.child('rent/users/' + auth.uid).val() === $who"
+        }
+      },
+      "choice": {
+        ".read": "auth != null && auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2'",
+        ".write": "auth != null && auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2'",
+        "$who": {
+          ".read": "auth != null && root.child('rent/users/' + auth.uid).val() === $who",
+          "id": {
+            ".write": "auth != null && root.child('rent/users/' + auth.uid).val() === $who && root.child('rent/tenants/' + $who + '/blocked').val() !== true && root.child('rent/tenants/' + $who + '/deleted').val() !== true && now >= root.child('rent/tenants/' + $who + '/start').val() && now < root.child('rent/tenants/' + $who + '/expiry').val() && root.child('theme/global/choice').val() !== false && root.child('theme/perm/' + $who + '/choice').val() !== false && root.child('theme/perm/' + $who + '/forced').val() === null && (!newData.exists() || newData.val() === 'classic' || ((newData.val() === 'blackgold' || newData.val() === 'ocean' || newData.val() === 'emerald' || newData.val() === 'purple' || newData.val() === 'light' || newData.val() === 'midnight' || root.child('theme/list/' + newData.val() + '/name').val() !== null) && root.child('theme/list/' + newData.val() + '/active').val() !== false && root.child('theme/list/' + newData.val() + '/users').val() !== false && (root.child('theme/perm/' + $who + '/only').val() === null || root.child('theme/perm/' + $who + '/only/' + newData.val()).val() === true)))"
+          },
+          "design": {
+            ".write": "auth != null && root.child('rent/users/' + auth.uid).val() === $who && root.child('rent/tenants/' + $who + '/blocked').val() !== true && root.child('rent/tenants/' + $who + '/deleted').val() !== true && now >= root.child('rent/tenants/' + $who + '/start').val() && now < root.child('rent/tenants/' + $who + '/expiry').val()",
+            "$k": {
+              ".validate": "newData.isString() && newData.val().length <= 12"
+            },
+            ".validate": "newData.hasChildren()"
+          }
+        }
+      }
     }
   }
 }

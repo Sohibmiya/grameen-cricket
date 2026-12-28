@@ -258,6 +258,19 @@ body.homepg #tabs{display:none}body.homepg .shell{grid-template-columns:minmax(0
 .sqrow.xi.on input{border-color:#2fd04a}
 #view .sqrow .tick{width:44px;min-height:42px;padding:0;font-size:1.2rem;font-weight:800;border:2px solid #4b6fc4;background:#0a1736}
 #view .sqrow.on .tick{background:#1c9c2a;border-color:#5dff6a}
+/* theme pages */
+.thgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.thcard.mine{border:2px solid var(--gold)}
+.thmini{width:100%;border-radius:10px;overflow:hidden;font-size:11px;line-height:1.5;border:1px solid #8886;aspect-ratio:2/1;object-fit:cover}
+.thmini i{display:block;font-style:italic;font-weight:700;padding:3px 8px}.thmini div{margin:7px;padding:6px 8px;border-radius:8px;display:grid;grid-template-columns:1fr auto auto auto;gap:2px 4px;align-items:center}
+.thmini b{font-size:17px}.thmini small{grid-row:2;font-size:10px}.thmini span{grid-row:1/span 2;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-weight:700}
+.thdots{display:flex;gap:4px}.thdots i{width:18px;height:18px;border-radius:50%;border:1px solid #8888}
+.thtags{display:flex;flex-wrap:wrap;gap:4px}.thtags span{font-size:.68rem;font-weight:700;border:1px solid var(--gold);color:var(--gold);border-radius:20px;padding:0 8px}
+.thcolor{display:grid;grid-template-columns:minmax(0,1fr) 48px 92px;gap:6px;align-items:center;font-size:.82rem}
+.thcolor input[type=color]{height:38px;min-height:38px;padding:2px}.thcolor input{text-transform:uppercase}
+.thcheck{display:flex;align-items:center;gap:10px;min-height:36px}.thcheck input{width:22px;min-height:22px;height:22px;flex:none}
+#thbar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;gap:6px;align-items:center;padding:8px;border-radius:14px;background:#000d;color:#fff;border:2px solid #ffd23a;max-width:520px;margin:auto}
+#thbar span{flex:1;font-weight:700}#thbar button{width:auto}
 </style>
 </head><body>
 <header><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="none" stroke="#3fe02c" stroke-width="4"/><path d="M19 45 40 16l6 4-21 29z" fill="#fff"/><circle cx="19" cy="22" r="7" fill="#e3141c"/></svg><div class="brand">GRAMEEN<span>CRICKET</span></div><div class="slogan">গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</div><div id="status"></div><button id="lang" data-a="lang"></button></header>
@@ -269,10 +282,12 @@ body.homepg #tabs{display:none}body.homepg .shell{grid-template-columns:minmax(0
 </main>
 </div>
 <script src="tenant.js?v=1"></script>
+<script src="theme.js?v=1"></script>
 <script src="tourney.js?v=12"></script>
 <script src="rental.js?v=5"></script>
-<script src="home.js?v=2"></script>
+<script src="home.js?v=3"></script>
 <script src="board.js?v=3"></script>
+<script src="themeui.js?v=1"></script>
 <script>
 const KEY='gramCricket1';
 let lang='en';
@@ -1176,7 +1191,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches('input[data-tn]'))e.target.readOnly=true});
 function render(){
-  queueMicrotask(drawPreview);queueMicrotask(foldCards);queueMicrotask(keepAwake);
+  queueMicrotask(drawPreview);queueMicrotask(foldCards);queueMicrotask(keepAwake);queueMicrotask(themeTick);
   trackPage();
   bust();queueMicrotask(hydrate);queueMicrotask(rentLogos);queueMicrotask(panelPaint);
   document.getElementById('strip').hidden=['teams','groups','fix','dash','panel','tform','results','rent',...HOME_PAGES].includes(tab);
@@ -1192,7 +1207,7 @@ function render(){
   document.getElementById('top').classList.toggle('plain',!playing);
   const mb=document.getElementById('menu');mb.hidden=!playing;mb.textContent=menuOpen?'✕':'☰';mb.setAttribute('aria-label',L('Menu','মেনু'));mb.setAttribute('aria-expanded',menuOpen);
   if(playing)document.getElementById('tabs').insertAdjacentHTML('beforeend',`<button data-a="lang">🌐 ${L('বাংলা','English')}</button>`);
-  document.getElementById('view').innerHTML=tab==='welcome'?welcomeView():tab==='score'?scoreView():tab==='card'?cardView():tab==='teams'?teamsView():tab==='groups'?groupsView():tab==='fix'?fixView():tab==='results'?resultsView():tab==='dash'?dashView():tab==='panel'?panelView():tab==='tform'?formView():tab==='rent'?rentView():tab==='tours'?toursView():tab==='hub'?hubView():tab==='sc'?scView():tab==='link'?linkView():tab==='settings'?settingsView():tossCard()+teamPick()+setupView()+syncView();
+  document.getElementById('view').innerHTML=tab==='welcome'?welcomeView():tab==='score'?scoreView():tab==='card'?cardView():tab==='teams'?teamsView():tab==='groups'?groupsView():tab==='fix'?fixView():tab==='results'?resultsView():tab==='dash'?dashView():tab==='panel'?panelView():tab==='tform'?formView():tab==='rent'?rentView():tab==='tours'?toursView():tab==='hub'?hubView():tab==='sc'?scView():tab==='link'?linkView():tab==='settings'?settingsView():THEME_PAGES.includes(tab)?themeView():tossCard()+teamPick()+setupView()+syncView();
 }
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
 document.addEventListener('click',ev=>{
@@ -1314,6 +1329,7 @@ document.addEventListener('click',ev=>{
 document.addEventListener('change',ev=>{
   if(ev.target.dataset&&ev.target.dataset.ov){setBoard(ev.target.dataset.ov,ev.target.value);return}
   const e=ev.target,d=e.dataset,c=M.cfg;
+  if(d.th!==undefined||d.only!==undefined||e.id==='thfile')return;
   if(d.r!==undefined||e.id==='r_find')return;
   if(d.sq!==undefined){renamePlace(+d.sq,e.value);return}
   if(tourneyChange(e))return;

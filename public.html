@@ -66,11 +66,15 @@ nav{background:linear-gradient(#0a1f4f,#050f2c);box-shadow:0 -6px 18px #0008}
 <header id="head"></header>
 <main id="view"></main>
 <nav id="nav" hidden></nav>
+<script src="theme.js?v=1"></script>
 <script>
 /* ?c=<id> shows a rented panel's matches */
 const CUST=(/^c[a-z0-9]{12}$/.exec(new URLSearchParams(location.search).get('c')||'')||[''])[0];
 const DB='https://grameen-cricket-default-rtdb.asia-southeast1.firebasedatabase.app'+(CUST?'/t/'+CUST:'');
 let brand='';
+/* the colours of the panel whose matches these are */
+{const key='gramPubTheme:'+CUST,root=DB.replace(/\/t\/c[a-z0-9]+$/,'');Theme.apply(Theme.read(key));Theme.follow(root,CUST?'/t/'+CUST:'',key);
+ addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Theme.follow(root,CUST?'/t/'+CUST:'',key)})}
 const $=i=>document.getElementById(i);
 let lang='en';try{if(localStorage.getItem('gramLang')==='bn')lang='bn'}catch(e){}
 const L=(en,bn)=>lang==='en'?en:bn;
