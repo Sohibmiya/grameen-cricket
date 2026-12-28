@@ -37,6 +37,21 @@ button.on{background:#f2c14e}
 .cl{background:#08193f;border:1px solid #23498f;border-radius:10px;padding:6px 8px;margin:6px 0}.cl span{font-size:14px;font-weight:700}
 #set details{border:1px solid #23498f;border-radius:10px;padding:8px 10px}#set summary{cursor:pointer;font-weight:700}#set details label{margin-top:8px}
 #lang{width:auto;justify-self:end;min-height:36px;padding:6px 16px;border-radius:20px}
+/* same look as the home screen */
+#set,#ctl{background:linear-gradient(180deg,#0a1f4d,#04102a 300px),#04102a}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#set #home,#ctlback{display:inline-block;width:auto;padding:8px 16px;border-radius:20px;text-decoration:none;font-weight:700;color:#ffd96a;background:#0a1736;border:1px solid #c9a51c}
+#set #lang{color:#ffd96a;background:#0a1736;border:1px solid #c9a51c}
+.head{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;border:1px solid transparent;background:linear-gradient(165deg,#173066,#08142f 70%) padding-box,linear-gradient(160deg,#ffe28a,#8a6a1a 35%,#24355f 65%,#ff7a2f) border-box;box-shadow:0 8px 16px #0009}
+.head b{font-size:19px}
+.ring{display:flex;flex:none;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#8a4a24,#0a1736 75%);border:1px solid #ff7a2f;box-shadow:0 0 14px #ff7a2f66}.ring svg{width:26px;height:26px}
+.cl{background:linear-gradient(165deg,#132a5c,#0a1736);border-color:#2a58c0;border-radius:14px;padding:8px 10px;box-shadow:0 6px 14px #0007,inset 0 1px 0 #ffffff14}
+#set details{border-radius:14px}
+#set button.big{min-height:52px;border-radius:14px;font-size:15px;font-weight:800;color:#231800;background:linear-gradient(#fff0a8,#f6c22a 48%,#d99a06);border:1px solid #ffeaa0;box-shadow:0 4px 0 #8a5f00,0 10px 20px #f6b80044,inset 0 1px 0 #fff;margin-bottom:4px}
+#set button.big.alt{color:#fff;background:linear-gradient(#2f7ff0,#14459c);border-color:#8cc0ff;box-shadow:0 4px 0 #0b2a63,0 10px 20px #2f7ff044,inset 0 1px 0 #fff5}
+.tile{border-radius:14px;box-shadow:0 8px 18px #0009}.tile.sel{box-shadow:0 0 16px #ffd60a88}.tile.air{box-shadow:0 0 16px #e3141c99}
+#pick button{min-height:48px;border-radius:14px;color:#fff;background:linear-gradient(165deg,#173066,#08142f);border:1px solid #c9a51c;box-shadow:0 6px 12px #0008,inset 0 1px 0 #ffffff22}
+#pick button.on{color:#231800;background:linear-gradient(#fff0a8,#f6c22a 48%,#d99a06)}
 </style></head><body>
 <div id="stage"></div>
 <div id="board"></div>
@@ -48,8 +63,8 @@ button.on{background:#f2c14e}
 <div id="big" hidden><small>🪙 TOSS</small><b id="bigvs"></b><span id="bigtext"></span></div>
 <div id="score"><div><span style="display:flex;align-items:center;gap:8px;justify-content:flex-start"><img id="logo" class="pp" alt="" hidden><img id="photo" class="pp" alt="" hidden><b id="title"></b></span><b id="sc"></b></div><div><span id="batters"></span><span id="bowler"></span></div><div><span id="balls"></span><span id="info"></span></div><div id="toss"></div></div>
 <form id="set">
-<button type="button" id="lang"></button>
-<b data-t="Camera control|ক্যামেরা কন্ট্রোল"></b>
+<div class="top"><a id="home" data-t="← Home|← হোম"></a><button type="button" id="lang"></button></div>
+<div class="head"><span class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="M15.5 10.5l6-3v9l-6-3z"/></svg></span><b data-t="Camera control|ক্যামেরা কন্ট্রোল"></b></div>
 <div id="who" class="note"></div>
 <details id="adv"><summary data-t="Connection settings|সংযোগের সেটিং"></summary><label>Firebase Database URL<input id="db"></label>
 <label><span data-t="Match code|ম্যাচ কোড"></span><input id="code"></label>
@@ -156,6 +171,7 @@ const paint=()=>{document.querySelectorAll('[data-t]').forEach(e=>e.textContent=
   $('help').textContent=L('To go live on Facebook: on the broadcast screen phone, use a screen-streaming app such as PRISM Live Studio. Start and stop the stream there. Changing cameras does not stop it.','ফেসবুকে লাইভ করতে ব্রডকাস্ট স্ক্রিনের ফোনে PRISM Live Studio-র মতো স্ক্রিন স্ট্রিমিং অ্যাপ ব্যবহার করুন। লাইভ শুরু ও বন্ধ ওই অ্যাপ থেকে করবেন। ক্যামেরা বদলালে লাইভ বন্ধ হয় না।');links();ctlLink()};
 $('lang').onclick=()=>{lang=L('bn','en');try{localStorage.setItem('gramLang',lang)}catch(e){}paint()};
 $('cam').oninput=links;
+$('home').href='index.html'+(TENANT?'?c='+TENANT:'');
 if(q.get('go')==='live'&&/^[a-zA-Z0-9]{6,40}$/.test(q.get('cam')||''))$('cam').value=q.get('cam');
 paint();const named=shareName().then(links);
 /* ---- state: a camera is "connected" only after its video player reports a real connection ---- */
@@ -196,10 +212,21 @@ function begin(m){
   if(cfg.cam.length<6){$('adv').open=true;$('cam').focus();return false}
   if(!guest){try{localStorage.setItem('gramCam',JSON.stringify(cfg))}catch(x){}
     if(signedIn())write('admin/cam',cfg.cam);}
-  mode=m;history.replaceState({mode:m},'');$('set').style.display='none';navigator.wakeLock?.request('screen').catch(()=>{});
+  mode=m;history.replaceState({mode:m},'');$('set').style.display='none';keepAwake();
   if(guest){key=guest;follow()}
   else{listen(cfg.code+'_cam',picked);follow();setInterval(loadKey,10000)}
   return true;
+}
+/* the screen stays on while a camera screen is open; the phone drops the lock when the app is left, so ask again */
+let screenLock=null,lockAsking=false;
+async function keepAwake(){
+  if(!mode||lockAsking||!navigator.wakeLock||document.visibilityState!=='visible'||screenLock&&!screenLock.released)return;
+  lockAsking=true;try{screenLock=await navigator.wakeLock.request('screen')}catch(e){}lockAsking=false;
+}
+for(const n of ['visibilitychange','click','touchend','pageshow'])addEventListener(n,()=>keepAwake(),true);
+/* back to this page's first screen; the go=live part is dropped so it does not start again by itself */
+function leave(){
+  const u=new URL(location.href);u.searchParams.delete('go');history.replaceState(null,'',u);location.reload();
 }
 function scoreFeed(d){
   score=d;
@@ -218,6 +245,7 @@ $('set').onsubmit=e=>{
   frames=[1,2,3,4].map(n=>{const f=frame(n,n>1?'&noaudio':'');$('stage').appendChild(f);return f});
   [0,1,2,3].forEach(i=>btn('',()=>choose(i)));
   btn(L('Touch video','ভিডিওতে চাপ দিন'),()=>{$('catch').hidden=true;$('bar').hidden=true;setTimeout(()=>$('catch').hidden=false,6000)});
+  btn(L('← Back','← পিছনে'),leave);
   btn(L('Full screen','ফুল স্ক্রিন'),()=>document.documentElement.requestFullscreen?.().catch(()=>{}));
   Board.draw($('board'),null);paintPrg();show();listen(cfg.code,scoreFeed);
   beat();setInterval(beat,5000);
@@ -238,11 +266,12 @@ function paintCtl(){
 $('goctl').onclick=()=>{
   if(!begin('ctl'))return;
   $('ctl').hidden=false;
-  $('ctl').innerHTML=`<div class="note"><b>🎛 ${L('Camera controller','ক্যামেরা কন্ট্রোলার')}</b></div><div id="grid">${[0,1,2,3].map(i=>`<div class="tile" id="tile${i}"><div class="view"><button type="button" data-n="${i}" aria-label="Camera ${i+1}"></button></div><div class="cap"></div></div>`).join('')}</div>
+  $('ctl').innerHTML=`${guest?'':`<div class="note"><button type="button" id="ctlback">${L('← Back','← পিছনে')}</button></div>`}<div class="note"><b>🎛 ${L('Camera controller','ক্যামেরা কন্ট্রোলার')}</b></div><div id="grid">${[0,1,2,3].map(i=>`<div class="tile" id="tile${i}"><div class="view"><button type="button" data-n="${i}" aria-label="Camera ${i+1}"></button></div><div class="cap"></div></div>`).join('')}</div>
   <div class="row" id="pick">${[0,1,2,3].map(i=>`<button type="button" data-n="${i}">${L('Cam','ক্যাম')} ${i+1}</button>`).join('')}</div>
   <div class="note" id="cnote" style="color:#ffd60a"></div><div class="note" id="prgstate"></div><div class="note" id="cscore"></div>`;
   /* small, silent previews to save the camera phones' data and battery */
   frames=[1,2,3,4].map(n=>{const f=frame(n,'&noaudio&videobitrate=300');$('tile'+(n-1)).querySelector('.view').prepend(f);return f});
+  if(!guest)$('ctlback').onclick=leave;
   $('ctl').onclick=e=>{const b=e.target.closest('[data-n]');if(b)choose(+b.dataset.n)};
   /* only updates that arrive while we watch prove the broadcast screen is running */
   let first=true;
