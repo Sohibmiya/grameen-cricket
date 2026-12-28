@@ -235,6 +235,7 @@ h3{display:flex;align-items:center;gap:8px}h3::before{content:'';flex:none;width
 .avatar{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.1rem;color:#1b1300;background:linear-gradient(#ffdc3d,#e5ab06)}
 .step{display:flex;align-items:center;gap:8px;margin-top:4px;font-weight:700;color:#ffd23a;border-bottom:1px solid #23498f;padding-bottom:4px}
 .step i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#ffd23a;color:#1b1300;font-size:.8rem}
+.red.small{min-height:32px;padding:4px 10px;justify-self:start;width:auto}
 .kv{display:grid;gap:7px;padding:10px;border-radius:10px;background:#0b1d4a}
 .sqlist{display:grid;gap:5px}.sqrow{display:grid;grid-template-columns:28px minmax(0,1fr) 62px;gap:6px;align-items:center}
 .sqrow>b{height:28px;border-radius:50%;display:grid;place-items:center;background:#ffd23a;color:#1b1300;font-size:.8rem}
@@ -252,7 +253,7 @@ h3{display:flex;align-items:center;gap:8px}h3::before{content:'';flex:none;width
 </div>
 <script src="tenant.js?v=1"></script>
 <script src="tourney.js?v=12"></script>
-<script src="rental.js?v=4"></script>
+<script src="rental.js?v=5"></script>
 <script src="board.js?v=3"></script>
 <script>
 const KEY='gramCricket1';
@@ -698,7 +699,7 @@ function welcomeView(){
   return `${btn('📊 '+L('Tournament dashboard','টুর্নামেন্ট ড্যাশবোর্ড'),'tab:dash','yel')}<div class="hello">${document.querySelector('header svg')?.outerHTML||''}<div><h1>${panelBrand()||'GRAMEEN <span>CRICKET</span>'}</h1><p>গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</p></div></div>
   ${homeExtra()}
   <div class="add"><input id="newt" maxlength="40" placeholder="${L('New tournament name','নতুন টুর্নামেন্টের নাম')}">${btn('➕ '+L('Add','যোগ'),'tadd','blue')}</div>
-  <small style="text-align:center">${L('Version 26','সংস্করণ ২৬')}</small>
+  <small style="text-align:center">${L('Version 27','সংস্করণ ২৭')}</small>
   <div class="zoomrow"><span>${L('Screen size','স্ক্রিনের মাপ')}: ${Math.round(zoom*100)}%</span>${btn('A−','zoom:down')}${btn('A+','zoom:up')}</div><h3>🏆 ${L('My tournaments','আমার টুর্নামেন্ট')} (${T.list.length})</h3><div class="tours">${cards}</div>
   ${signedIn()?`<div class="card"><div id="cnote" class="gold">${cnote}</div>${btn(TENANT?L('Log out','লগআউট'):L('Admin log out','অ্যাডমিন লগআউট'),'aout')}</div>`:loginCard()}`;
 }
@@ -1166,7 +1167,7 @@ document.addEventListener('click',ev=>{
   if(tourneyClick(a,x,y))return;
   if(a==='alogin'){adminLogin(val('aemail').trim(),val('apass'));return}
   if(a==='aout'){auth=null;tok='';cnote='';localStorage.removeItem('gramAuth');if(TENANT){localStorage.removeItem('gramRent');location.replace('panel.html');return}render();return}
-  if(a==='rent'){x==='recheck'?panelCheck():rentClick(x,y);return}
+  if(a==='rent'){x==='recheck'?panelCheck():rentClick(x,x==='sub'?[y,el.dataset.a.split(':')[3]]:y);return}
   if(a==='tnew'){if(!isAdmin())return;editId=null;amsg='';draft=Object.assign(info({}),{name:''});tab='tform';render();scrollTo(0,0);return}
   if(a==='tedit'){const t=T.list.find(v=>v.id===(x||''));if(!t||!isAdmin())return;editId=t.id;amsg='';draft=Object.assign(info(t),{name:t.name});tab='tform';render();scrollTo(0,0);return}
   if(a==='tpanel'){panelId=x||'';del=null;tab='panel';render();scrollTo(0,0);return}
