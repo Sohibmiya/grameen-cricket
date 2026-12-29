@@ -48,6 +48,11 @@ button.on{background:#f2c14e}
 .tvoff{background:#c8202c!important;color:#fff!important;min-height:46px;border-radius:14px}
 .adrow{padding:8px 10px;border-radius:14px;border:1px solid #2a58c0;background:linear-gradient(165deg,#132a5c,#0a1736);display:grid;gap:6px}
 .adrow div{display:flex;gap:6px}.adrow button{flex:1;padding:9px 6px;font-size:13px;color:#fff;background:#1f6fe0}.adrow button.on{background:#f2c14e;color:#231800}
+.step3{border:1px solid #2a58c0;border-radius:16px;padding:10px;background:#07163acc;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.step3 h2{margin:0;display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.35}
+.step3 h2 i{font-style:normal;flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#231800;background:linear-gradient(#fff0a8,#f6c22a 48%,#d99a06)}
+#gate{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:#04102aee;border:0;width:100%;color:#fff;border-radius:0}
+#gate b{font-size:clamp(22px,7vw,40px);color:#231800;background:linear-gradient(#fff0a8,#f6c22a 48%,#d99a06);padding:18px 34px;border-radius:18px;box-shadow:0 6px 0 #8a5f00}
 /* same look as the home screen */
 #set,#ctl{background:linear-gradient(180deg,#0a1f4d,#04102a 300px),#04102a}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -77,16 +82,14 @@ button.on{background:#f2c14e}
 <div class="top"><a id="home" data-t="← Home|← হোম"></a><button type="button" id="lang"></button></div>
 <div class="head"><span class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="M15.5 10.5l6-3v9l-6-3z"/></svg></span><b data-t="Camera control|ক্যামেরা কন্ট্রোল"></b></div>
 <div id="who" class="note"></div>
+<section class="step3"><h2><i>1</i><span data-t="Camera phones: send one link to each|ক্যামেরা ফোন: প্রত্যেককে একটা করে লিংক পাঠান"></span></h2><div id="links" style="word-break:break-all"></div></section>
+<section class="step3"><h2><i>2</i><span data-t="Live phone: send this link, or press the button on this phone|লাইভ ফোন: এই লিংক পাঠান, অথবা এই ফোনেই হলে বাটন চাপুন"></span></h2><div id="golive"></div><button class="big" data-t="📡 Broadcast screen (the phone that goes live)|📡 ব্রডকাস্ট স্ক্রিন (যে ফোন থেকে লাইভ যাবে)"></button></section>
+<section class="step3"><h2><i>3</i><span data-t="Control phone: send this link (only if someone else runs the cameras)|কন্ট্রোল ফোন: এই লিংক পাঠান (অন্য কেউ ক্যামেরা চালালে)"></span></h2><div id="ctllink"></div><button type="button" class="big alt" id="goctl" data-t="🎛 Camera controller (a separate phone)|🎛 ক্যামেরা কন্ট্রোলার (আলাদা ফোন)"></button></section>
+<details id="vidbox"><summary data-t="📢 Video adverts (on this live phone)|📢 ভিডিও বিজ্ঞাপন (এই লাইভ ফোনে)"></summary><div class="note" data-t="Choose the videos on the phone that goes live. They play from this phone, with no internet used.|যে ফোন থেকে লাইভ যাবে সেখানে ভিডিও বেছে রাখুন। ভিডিও এই ফোন থেকেই চলবে, ইন্টারনেট লাগবে না।"></div><label class="addvid"><span data-t="➕ Add a video|➕ ভিডিও যোগ করুন"></span><input type="file" id="vidfile" accept="video/*" hidden></label><div id="vidlist"></div><div class="note" id="vidnote" style="color:#ffd60a"></div></details>
 <details id="adv"><summary data-t="Connection settings|সংযোগের সেটিং"></summary><label>Firebase Database URL<input id="db"></label>
 <label><span data-t="Match code|ম্যাচ কোড"></span><input id="code"></label>
 <label><span data-t="Secret camera name (letters and numbers)|ক্যামেরার গোপন নাম (ইংরেজি অক্ষর ও সংখ্যা)"></span><input id="cam"></label>
 </details>
-<div id="links" style="word-break:break-all"></div>
-<div id="ctllink"></div>
-<div id="golive"></div>
-<details id="vidbox"><summary data-t="📢 Video adverts (on this live phone)|📢 ভিডিও বিজ্ঞাপন (এই লাইভ ফোনে)"></summary><div class="note" data-t="Choose the videos on the phone that goes live. They play from this phone, with no internet used.|যে ফোন থেকে লাইভ যাবে সেখানে ভিডিও বেছে রাখুন। ভিডিও এই ফোন থেকেই চলবে, ইন্টারনেট লাগবে না।"></div><label class="addvid"><span data-t="➕ Add a video|➕ ভিডিও যোগ করুন"></span><input type="file" id="vidfile" accept="video/*" hidden></label><div id="vidlist"></div><div class="note" id="vidnote" style="color:#ffd60a"></div></details>
-<button class="big" data-t="📡 Broadcast screen (the phone that goes live)|📡 ব্রডকাস্ট স্ক্রিন (যে ফোন থেকে লাইভ যাবে)"></button>
-<button type="button" class="big alt" id="goctl" data-t="🎛 Camera controller (a separate phone)|🎛 ক্যামেরা কন্ট্রোলার (আলাদা ফোন)"></button>
 <div class="note" id="help"></div>
 </form>
 <script src="tenant.js?v=1"></script>
@@ -170,15 +173,16 @@ function follow(){
   followed.addEventListener('put',ev=>{const m=JSON.parse(ev.data),old=first;first=false;if(old&&!guest)return;if(m.path==='/'&&m.data)picked(m.data)});
 }
 function picked(d){if(d.n>=0&&d.n<4){sel=d.n;if(mode==='prg'){paintPrg();beat()}else paintCtl()}}
-const camUrl=n=>`https://vdo.ninja/?push=${name()}c${n}&webcam&quality=1`;
+/* back camera, and it starts sending by itself once the phone allows the camera */
+const camUrl=n=>`https://vdo.ninja/?push=${name()}c${n}&webcam&quality=1&facing=rear&autostart`;
 /* one link that opens straight on the picture that goes to Facebook */
 const liveUrl=()=>location.href.split(/[?#]/)[0]+'?'+new URLSearchParams(Object.assign({db:dbUrl(),code:$('code').value.trim(),cam:name(),go:'live',lang},TENANT?{c:TENANT}:{}));
-const goLive=()=>{$('golive').innerHTML=`<b>📺 ${L('Facebook live','ফেসবুক লাইভ')}</b><div class="cl"><span>🔴 ${L('Live screen link','লাইভ স্ক্রিন লিংক')}</span><button type="button" data-live="copy">${L('Copy','কপি')}</button><button type="button" data-live="share">${L('Send','পাঠান')}</button></div>
-  <div class="note" style="text-align:left">${[L('Open this link on the live phone (or press Broadcast screen below).','লাইভ ফোনে এই লিংক খুলুন (অথবা নিচের ব্রডকাস্ট স্ক্রিন চাপুন)।'),L('Open PRISM → LIVE → Screen.','PRISM খুলুন → LIVE → Screen।'),L('Choose Facebook, press Go Live.','Facebook বেছে Go Live চাপুন।'),L('Come back to this screen, turn the phone sideways, press Full screen.','এই স্ক্রিনে ফিরে আসুন, ফোন আড়াআড়ি করে ফুল স্ক্রিন চাপুন।')].map((t,i)=>`${i+1}. ${t}`).join('<br>')}</div>`};
+const goLive=()=>{$('golive').innerHTML=`<div class="cl"><span>🔴 ${L('Live screen link','লাইভ স্ক্রিন লিংক')}</span><button type="button" data-live="copy">${L('Copy','কপি')}</button><button type="button" data-live="share">${L('Send','পাঠান')}</button></div>
+  <div class="note" style="text-align:left">${L('On the live phone: open the link, press ▶ Start, then go live with PRISM (LIVE → Screen).','লাইভ ফোনে: লিংক খুলুন, ▶ চালু করুন চাপুন, তারপর PRISM দিয়ে লাইভ দিন (LIVE → Screen)।')}</div>`};
 $('golive').onclick=e=>{const b=e.target.closest('[data-live]');if(!b)return;const u=liveUrl();
   if(b.dataset.live==='share'&&navigator.share){navigator.share({title:'Live screen',url:u}).catch(()=>{});return}
   navigator.clipboard?.writeText(u).then(()=>{b.textContent='✓'},()=>prompt('',u))};
-const links=()=>{goLive();$('links').innerHTML='<b>'+L('Send one link to each camera phone:','প্রতিটি ক্যামেরা ফোনে একটি করে লিংক পাঠান:')+'</b>'+[1,2,3,4].map(n=>`<div class="cl"><span>📷 ${L('Camera','ক্যামেরা')} ${n}</span><button type="button" data-copy="${n}">${L('Copy','কপি')}</button><button type="button" data-share="${n}">${L('Send','পাঠান')}</button></div>`).join('')};
+const links=()=>{goLive();$('links').innerHTML=[1,2,3,4].map(n=>`<div class="cl"><span>📷 ${L('Camera','ক্যামেরা')} ${n}</span><button type="button" data-copy="${n}">${L('Copy','কপি')}</button><button type="button" data-share="${n}">${L('Send','পাঠান')}</button></div>`).join('')};
 $('links').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.copy||b.dataset.share,u=camUrl(n);
   if(b.dataset.share&&navigator.share){navigator.share({title:'Camera '+n,url:u}).catch(()=>{});return}
   navigator.clipboard?.writeText(u).then(()=>{b.textContent='✓'},()=>{})};
@@ -325,8 +329,13 @@ function scoreFeed(d){
 }
 $('set').onsubmit=e=>{
   e.preventDefault();if(!begin('prg'))return;
-  /* sound comes from camera 1 only */
-  frames=[1,2,3,4].map(n=>{const f=frame(n,n>1?'&noaudio':'');$('stage').appendChild(f);return f});
+  /* sound comes from camera 1 only; a phone only plays sound after a tap, so a page opened from a link asks for one */
+  const startVideo=()=>{frames=[1,2,3,4].map(n=>{const f=frame(n,n>1?'&noaudio':'');$('stage').appendChild(f);return f});paintPrg()};
+  if(navigator.userActivation&&navigator.userActivation.hasBeenActive)startVideo();
+  else{const g=document.createElement('button');g.type='button';g.id='gate';
+    g.innerHTML=`<b>▶ ${L('Start the live screen','লাইভ স্ক্রিন চালু করুন')}</b><span>${L('Press once to show the camera and its sound.','ক্যামেরার ছবি আর শব্দ আনতে একবার চাপুন।')}</span>`;
+    g.onclick=()=>{g.remove();startVideo();keepAwake();document.documentElement.requestFullscreen?.().catch(()=>{})};
+    document.body.appendChild(g)}
   [0,1,2,3].forEach(i=>btn('',()=>choose(i)));
   btn(L('Touch video','ভিডিওতে চাপ দিন'),()=>{$('catch').hidden=true;$('bar').hidden=true;setTimeout(()=>$('catch').hidden=false,6000)});
   btn(L('← Back','← পিছনে'),leave);
