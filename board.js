@@ -77,6 +77,43 @@ const css=`
 @container (max-aspect-ratio:1/1){.gc{font-size:2.3cqw}.gc-bar{width:98%}.gc-r3{margin:0 1em}}
 `;
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
+const css2=`
+/* the camera page has its own .head box; the TV screens must not borrow it */
+.gc-full:not(.card) .head{display:block;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.gc-full .vs>b{font-size:2.4em;color:#ffd23a;font-style:italic}
+.gc-full .logo-big{width:7em!important;height:7em!important;border:.3em solid #ffd23a;box-shadow:0 0 1.5em #ffd23a88}
+.gc-full .title{font-size:3.6em;font-weight:900;font-style:italic;line-height:1.1;max-width:100%;overflow-wrap:anywhere;background:linear-gradient(#fff6c2,#ffd23a 55%,#e59a00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gc-full.win{background:radial-gradient(circle at 50% 35%,#5a3c00,#0b1f4e 55%,#02060f)}
+.gc-full.win .cup{font-size:4em;line-height:1}
+.gc-full.win .head{font-size:2em}
+.gc-full.win>:not(.confetti){position:relative}
+.confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.confetti i{position:absolute;top:-8%;width:.7em;height:1.3em;border-radius:.15em;animation:gc-fall linear infinite}
+@keyframes gc-fall{to{transform:translateY(62em) rotate(720deg)}}
+.gc-full.lists,.gc-full.table{justify-content:flex-start;gap:.7em;padding:2.5%;font-size:min(1.9cqw,calc(94cqh / (var(--rows) * 1.75 + 9)))}
+.gc-full.table{justify-content:center;font-size:min(2.7cqw,calc(92cqh / (var(--rows) * 1.75 + 9)))}
+.gc-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2em;width:100%}
+.gc-lists h4,.gc-table h4{margin:0;display:flex;align-items:center;justify-content:center;gap:.6em;padding:.35em .6em;font-size:1.35em;font-style:italic;background:linear-gradient(90deg,#0f6b33,#173f9e);border:.1em solid #ffd23a;border-radius:.6em;overflow-wrap:anywhere}
+.gc-lists ol{margin:.4em 0 0;padding:0;list-style:none;counter-reset:n;text-align:left}
+.gc-lists li{counter-increment:n;display:flex;gap:.6em;padding:.18em .5em;border-bottom:.06em solid #ffffff22;background:#06153acc;font-weight:700;white-space:nowrap;overflow:hidden;line-height:1.35}
+.gc-lists li::before{content:counter(n);color:#ffd23a;min-width:1.4em;text-align:right}
+.gc-table{display:grid;gap:1em;width:100%;align-items:start;grid-template-columns:minmax(0,1fr)}
+.gc-table.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gc-table table{margin-top:.3em}
+.gc-table th:first-child,.gc-table td:first-child{width:40%}
+.gc-table.best th:nth-child(2),.gc-table.best td:nth-child(2){width:36%;text-align:left;color:#b9cbee}
+.gc-full.ad{background:radial-gradient(circle at 50% 0,#2b2150,#02060f 70%)}
+.gc-full.ad .art{max-width:92%;max-height:62%;min-height:0;object-fit:contain;border-radius:1em;border:.2em solid #ffd23a;background:#fff}
+.gc-full.ad .tag{font-size:1.1em;letter-spacing:.3em;color:#cfe0ff}
+.gc-strip{position:absolute;left:50%;translate:-50% 0;bottom:calc(2.5% + 8.2em);display:flex;align-items:center;gap:.7em;max-width:72%;padding:.45em 1.1em .45em .5em;border-radius:1em;border:.15em solid #ffd23a;background:linear-gradient(120deg,#3a2a05,#0b2a6b 75%);box-shadow:0 0 1em #000a}
+.gc-strip img{width:3.4em;height:3.4em;border-radius:.6em;object-fit:cover;background:#fff;flex:none}
+.gc-strip b{display:block;font-size:1.35em;color:#ffd23a;line-height:1.15;overflow-wrap:anywhere}.gc-strip span{display:block;overflow-wrap:anywhere}
+.gc-strip.low{bottom:3%}.gc.top .gc-strip{bottom:3%;left:50%}
+.gc.anim .gc-strip.in{animation:gc-in .6s ease-out}
+.gc-video{position:absolute;left:25%;top:36%;width:50%;text-align:center;padding:1em;border-radius:1em;background:#000c;border:.15em solid #ffd23a;font-size:1.5em;font-weight:800}
+@container (max-aspect-ratio:1/1){.gc-full.lists,.gc-full.table{font-size:2.3cqw}.gc-table.two{grid-template-columns:minmax(0,1fr)}}
+`;
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css2}));
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MARK=`<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 44C2 24 16 6 34 6" fill="none" stroke="#e3141c" stroke-width="4" stroke-linecap="round"/><path d="M52 16c6 20-8 38-26 38" fill="none" stroke="#3fe02c" stroke-width="4" stroke-linecap="round"/><g fill="#fff" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="27" cy="18" r="5" stroke="none"/><path d="M27 26l4 11-9 12M31 37l10 5 1 8M28 27l9 3" fill="none" stroke-width="5"/><path d="M37 29l11-17" fill="none" stroke-width="4"/></g></svg>`;
 const shield=name=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#0c2a63"/><text x="20" y="28" font-size="22" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#fff">${esc([...String(name||'?')][0])}</text></svg>`);
@@ -89,6 +126,29 @@ function loadPics(el,db){
   });
 }
 const kind=l=>/ W$/.test(l)?'w':/^(Wd|Nb)/.test(l)?'x':l==='0'?'z':l==='4'?'f':l==='6'?'s':'';
+/* the screens added later; every text from the database is escaped */
+function screen(tv,cls,img){
+  const head=tv.head?`<div class="head">${esc(tv.head)}</div>`:'';
+  const art=(id,name,c)=>/^i[a-z0-9]+$/.test(id||'')?img(id,name,c):'';
+  if(tv.type==='win'){
+    const colors=['#ffd23a','#3fe06b','#3aa0ff','#ff5fa2','#fff','#ff7a2f'];
+    const party=tv.party?`<div class="confetti">${Array.from({length:40},(_,i)=>`<i style="left:${(i*37)%100}%;background:${colors[i%6]};animation-duration:${3+(i%5)*.7}s;animation-delay:-${(i%9)*.6}s"></i>`).join('')}</div>`:'';
+    return `<div class="gc-full win${cls}">${party}<div class="cup">🏆</div>${head}${tv.party?img(tv.logo,tv.name,'gc-logo logo-big'):''}<div class="title">${esc(tv.name)}</div><div class="line">${esc(tv.line)}</div><div class="sub">${esc(tv.sub)}</div></div>`;
+  }
+  if(tv.type==='lists'){
+    const rows=Math.max(6,...tv.cols.map(c=>c.rows.length));
+    return `<div class="gc-full lists${cls}" style="--rows:${rows}">${head}<div class="gc-lists">${tv.cols.map(c=>`<div><h4>${art(c.logo,c.title,'gc-logo')}<span>${esc(c.title)}</span></h4><ol>${c.rows.map(n=>`<li>${esc(n)}</li>`).join('')}</ol></div>`).join('')}</div></div>`;
+  }
+  if(tv.type==='table'){
+    const two=tv.tables.length>1,best=tv.k==='top';
+    const rows=Math.max(5,two&&tv.tables.length>2?tv.tables.reduce((n,t)=>Math.max(n,t.rows.length),0)*2+3:tv.tables.reduce((n,t)=>Math.max(n,t.rows.length),0));
+    const tr=(c,t)=>`<tr>${c.map(v=>`<${t}>${esc(v)}</${t}>`).join('')}</tr>`;
+    return `<div class="gc-full table${cls}" style="--rows:${rows}">${head}<div class="gc-table${two?' two':''}${best?' best':''}">${tv.tables.map(t=>`<div>${t.title?`<h4>${esc(t.title)}</h4>`:''}<table>${tr(t.cols,'th')}${t.rows.map(r=>tr(r,'td')).join('')}</table></div>`).join('')}</div></div>`;
+  }
+  if(tv.type==='versus')return `<div class="gc-full${cls}">${head}<div class="vs">${tv.teams.map(t=>`<div class="side">${img(t.logo,t.n,'gc-logo')}<span>${esc(t.n)}</span></div>`).join(`<b>${esc(tv.vs)}</b>`)}</div><div class="line">${esc(tv.line)}</div>${tv.sub?`<div class="sub">${esc(tv.sub)}</div>`:''}</div>`;
+  if(tv.type==='ad')return `<div class="gc-full ad${cls}">${/^i[a-z0-9]+$/.test(tv.img||'')?`<img class="art" alt="" src="${shield(tv.name)}" data-id="${esc(tv.img)}">`:'<div class="huge">📢</div>'}<div class="title">${esc(tv.name)}</div>${tv.text?`<div class="line">${esc(tv.text)}</div>`:''}</div>`;
+  return `<div class="gc-full${cls}">${head}${art(tv.photo,tv.name||'?','gc-logo logo-big')}${tv.big?`<div class="huge">${esc(tv.big)}</div>`:''}${tv.name?`<div class="title">${esc(tv.name)}</div>`:''}${tv.line?`<div class="line">${esc(tv.line)}</div>`:''}<div class="sub">${esc(tv.sub)}</div></div>`;
+}
 function draw(el,d,db){
   el.classList.add('gc-host');
   const ui=Object.assign({show:true,anim:true,pos:'bottom',size:'medium',compact:false},d&&d.ui);
@@ -122,10 +182,13 @@ function draw(el,d,db){
     el._was={score:o.runs+'/'+o.wk,seq,shown:true};
   }else el._was={};
   /* a big screen picked by the scorer covers the video until it is closed or the next ball */
-  const tv=d&&d.tv;let full='';
+  let tv=d&&d.tv,full='',video='';
+  /* a video advert plays on the live phone itself; only the admin's small preview names it */
+  if(tv&&tv.type==='video'){if(el.id==='pv')video=`<div class="gc-video">🎬 ${esc(tv.label)}</div>`;tv=null}
   if(tv){
     const cls=el._tv!==tv.k?' in':'',side=(n,logo)=>`${img(logo,n,'gc-logo')}<span>${esc(n)}</span>`;
-    if(tv.k==='toss')full=`<div class="gc-full${cls}"><div class="head">🪙 ${esc(tv.head)}</div><div class="vs">${tv.teams.map(t=>`<div class="side">${side(t.n,t.logo)}</div>`).join(`<b>${esc(tv.vs)}</b>`)}</div><div class="line">${esc(tv.line)}</div></div>`;
+    if(tv.type)full=screen(tv,cls,img);
+    else if(tv.k==='toss')full=`<div class="gc-full${cls}"><div class="head">🪙 ${esc(tv.head)}</div><div class="vs">${tv.teams.map(t=>`<div class="side">${side(t.n,t.logo)}</div>`).join(`<b>${esc(tv.vs)}</b>`)}</div><div class="line">${esc(tv.line)}</div></div>`;
     else if(tv.k==='target')full=`<div class="gc-full${cls}"><div class="head">🎯 ${esc(tv.head)}</div><div class="name">${side(tv.team,tv.logo)}</div><div class="huge">${+tv.target}</div><div class="line">${esc(tv.line)}</div><div class="sub">${esc(tv.sub)}</div></div>`;
     else{
       const T=tv.T,bat=tv.bat||[],bowl=tv.bowl||[],tr=(c,t='td')=>`<tr>${c.map(v=>`<${t}>${esc(v)}</${t}>`).join('')}</tr>`;
@@ -136,8 +199,16 @@ function draw(el,d,db){
     bar='';splash='';
   }
   el._tv=tv?tv.k:null;
+  /* a small advert stays over the game, clear of the score */
+  const ad=!tv&&d&&d.banner;let strip='';
+  if(ad){strip=`<div class="gc-strip${bar?'':' low'}${el._ad===ad.name?'':' in'}">${ad.img?`<img alt="" src="${shield(ad.name)}" data-id="${esc(ad.img)}">`:''}<div><b>${esc(ad.name)}</b>${ad.text?`<span>${esc(ad.text)}</span>`:''}</div></div>`}
+  el._ad=ad?ad.name:null;
+  /* the same big screen is not drawn again, so its pictures and confetti do not restart with every update */
+  const same=tv&&el._full===JSON.stringify(tv)+JSON.stringify(ui);
+  el._full=tv?JSON.stringify(tv)+JSON.stringify(ui):null;
+  if(same)return;
   el.innerHTML=`<div class="gc ${ui.size==='small'||ui.size==='large'?ui.size:''}${ui.pos==='top'?' top':''}${ui.compact?' compact':''}${ui.anim?' anim':''}">
-    <div class="gc-mark" id="${el.id}_mark">${MARK}<span>GRAMEEN<b>CRICKET</b></span></div><div class="gc-live"><b>● LIVE</b><small>Facebook Live</small></div>${bar}${splash}${full}</div>`;
+    <div class="gc-mark" id="${el.id}_mark">${MARK}<span>GRAMEEN<b>CRICKET</b></span></div><div class="gc-live"><b>● LIVE</b><small>Facebook Live</small></div>${bar}${strip}${splash}${video}${full}</div>`;
   loadPics(el,db);
 }
 window.Board={draw};

@@ -72,6 +72,22 @@
         "admin": {
           ".read": "auth != null && (auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2' || (root.child('rent/users/' + auth.uid).val() === $tid && root.child('rent/tenants/' + $tid + '/blocked').val() !== true && root.child('rent/tenants/' + $tid + '/deleted').val() !== true && now >= root.child('rent/tenants/' + $tid + '/start').val() && now < root.child('rent/tenants/' + $tid + '/expiry').val()))",
           ".write": "auth != null && (auth.uid === 'HNKUTMLP5PeMscCfuxQBkroSt9k2' || (root.child('rent/users/' + auth.uid).val() === $tid && root.child('rent/tenants/' + $tid + '/blocked').val() !== true && root.child('rent/tenants/' + $tid + '/deleted').val() !== true && now >= root.child('rent/tenants/' + $tid + '/start').val() && now < root.child('rent/tenants/' + $tid + '/expiry').val()))"
+        },
+        "tvctl": {
+          "$key": {
+            ".read": "$key.length >= 20 && root.child('t/' + $tid + '/admin/ctlkey').val() === $key",
+            ".write": "$key.length >= 20 && root.child('t/' + $tid + '/admin/ctlkey').val() === $key && root.child('rent/tenants/' + $tid + '/blocked').val() !== true && root.child('rent/tenants/' + $tid + '/deleted').val() !== true && now >= root.child('rent/tenants/' + $tid + '/start').val() && now < root.child('rent/tenants/' + $tid + '/expiry').val()",
+            ".validate": "newData.hasChildren(['k', 'at'])",
+            "k": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         }
       }
     },
@@ -106,6 +122,22 @@
             },
             ".validate": "newData.hasChildren()"
           }
+        }
+      }
+    },
+    "tvctl": {
+      "$key": {
+        ".read": "$key.length >= 20 && root.child('admin/ctlkey').val() === $key",
+        ".write": "$key.length >= 20 && root.child('admin/ctlkey').val() === $key",
+        ".validate": "newData.hasChildren(['k', 'at'])",
+        "k": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "at": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }

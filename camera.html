@@ -37,6 +37,17 @@ button.on{background:#f2c14e}
 .cl{background:#08193f;border:1px solid #23498f;border-radius:10px;padding:6px 8px;margin:6px 0}.cl span{font-size:14px;font-weight:700}
 #set details{border:1px solid #23498f;border-radius:10px;padding:8px 10px}#set summary{cursor:pointer;font-weight:700}#set details label{margin-top:8px}
 #lang{width:auto;justify-self:end;min-height:36px;padding:6px 16px;border-radius:20px}
+#advid{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:3;pointer-events:none}
+.addvid{display:block!important;text-align:center;padding:12px;margin:8px 0;border:1px dashed #c9a51c;border-radius:12px;cursor:pointer;font-size:14px!important;color:#ffd96a!important}
+.tvc{max-width:760px;width:100%;margin:auto;display:grid;gap:8px}.tvc h4{margin:6px 0 0;color:#ffd96a;font-size:15px}
+.tvgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tvgrid button{display:flex;align-items:center;gap:8px;text-align:left;min-height:52px;font-size:13px;line-height:1.25;padding:8px 10px;color:#fff;background:linear-gradient(165deg,#1a3670,#08142f);border:1px solid #c9a51c;border-radius:14px;box-shadow:0 5px 10px #0007,inset 0 1px 0 #ffffff22}
+.tvgrid button i{font-style:normal;font-size:20px;flex:none}
+.tvgrid button.on{color:#231800;background:linear-gradient(#fff0a8,#f6c22a 48%,#d99a06)}
+.tvgrid button:disabled{opacity:.38}
+.tvoff{background:#c8202c!important;color:#fff!important;min-height:46px;border-radius:14px}
+.adrow{padding:8px 10px;border-radius:14px;border:1px solid #2a58c0;background:linear-gradient(165deg,#132a5c,#0a1736);display:grid;gap:6px}
+.adrow div{display:flex;gap:6px}.adrow button{flex:1;padding:9px 6px;font-size:13px;color:#fff;background:#1f6fe0}.adrow button.on{background:#f2c14e;color:#231800}
 /* same look as the home screen */
 #set,#ctl{background:linear-gradient(180deg,#0a1f4d,#04102a 300px),#04102a}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -57,7 +68,7 @@ button.on{background:#f2c14e}
 <div id="board"></div>
 <div id="catch"></div>
 <div id="lost" hidden></div>
-<script src="board.js?v=3"></script>
+<script src="board.js?v=4"></script>
 <div id="ctl" hidden></div>
 <div id="bar" hidden></div>
 <div id="big" hidden><small>🪙 TOSS</small><b id="bigvs"></b><span id="bigtext"></span></div>
@@ -73,6 +84,7 @@ button.on{background:#f2c14e}
 <div id="links" style="word-break:break-all"></div>
 <div id="ctllink"></div>
 <div id="golive"></div>
+<details id="vidbox"><summary data-t="📢 Video adverts (on this live phone)|📢 ভিডিও বিজ্ঞাপন (এই লাইভ ফোনে)"></summary><div class="note" data-t="Choose the videos on the phone that goes live. They play from this phone, with no internet used.|যে ফোন থেকে লাইভ যাবে সেখানে ভিডিও বেছে রাখুন। ভিডিও এই ফোন থেকেই চলবে, ইন্টারনেট লাগবে না।"></div><label class="addvid"><span data-t="➕ Add a video|➕ ভিডিও যোগ করুন"></span><input type="file" id="vidfile" accept="video/*" hidden></label><div id="vidlist"></div><div class="note" id="vidnote" style="color:#ffd60a"></div></details>
 <button class="big" data-t="📡 Broadcast screen (the phone that goes live)|📡 ব্রডকাস্ট স্ক্রিন (যে ফোন থেকে লাইভ যাবে)"></button>
 <button type="button" class="big alt" id="goctl" data-t="🎛 Camera controller (a separate phone)|🎛 ক্যামেরা কন্ট্রোলার (আলাদা ফোন)"></button>
 <div class="note" id="help"></div>
@@ -193,7 +205,74 @@ function paintPrg(){
   $('lost').hidden=conn[sel];$('lost').textContent=L(`Camera ${sel+1} is not connected`,`ক্যামেরা ${sel+1} যুক্ত নেই`);
 }
 /* the broadcast screen tells the controller what it is really showing */
-function beat(){if(mode==='prg'&&cfg.code)write(`live/${cfg.code}_prg`,{n:sel,up:conn,at:Date.now()})}
+function beat(){if(mode==='prg'&&cfg.code)write(`live/${cfg.code}_prg`,{n:sel,up:conn,at:Date.now(),vids:vids.map(v=>[v.id,v.name])})}
+/* ---- video adverts: kept on the live phone ---- */
+let vids=[],playing='';
+const vdb=new Promise(res=>{try{const r=indexedDB.open('gramVids'+(TENANT?'-'+TENANT:''),1);r.onupgradeneeded=()=>r.result.createObjectStore('v',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
+async function vdo(kind,fn){const d=await vdb;if(!d)throw 0;return new Promise((res,rej)=>{const t=d.transaction('v',kind),q=fn(t.objectStore('v'));t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error)})}
+function paintVids(){
+  $('vidlist').textContent='';
+  for(const v of vids){
+    const row=document.createElement('div'),name=document.createElement('span'),del=document.createElement('button');
+    row.className='cl';row.style.gridTemplateColumns='minmax(0,1fr) auto';name.textContent='🎬 '+v.name;del.type='button';del.textContent='🗑';
+    del.onclick=async()=>{if(del.textContent==='🗑'){del.textContent=L('Tap again','আবার চাপুন');return}await vdo('readwrite',s=>s.delete(v.id));await loadVids();beat()};
+    row.append(name,del);$('vidlist').appendChild(row);
+  }
+}
+async function loadVids(){try{vids=await vdo('readonly',s=>s.getAll())}catch(e){vids=[]}paintVids()}
+$('vidfile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const say=t=>$('vidnote').textContent=t;
+  if(!f.type.startsWith('video/'))return say(L('That is not a video.','এটা ভিডিও ফাইল নয়।'));
+  if(f.size>150e6)return say(L('Too big. Use a video under 150 MB.','ফাইল অনেক বড়। ১৫০ MB-র ছোট ভিডিও দিন।'));
+  if(vids.length>=12)return say(L('12 videos at most. Delete one first.','সর্বোচ্চ ১২টা ভিডিও। আগে একটা মুছুন।'));
+  say(L('Saving…','সেভ হচ্ছে…'));
+  try{await vdo('readwrite',s=>s.put({id:'v'+Date.now().toString(36),name:f.name.replace(/\.[^.]+$/,'').slice(0,40),blob:f}));try{navigator.storage.persist()}catch(x){}await loadVids();say(L('✓ Saved on this phone.','✓ এই ফোনে সেভ হয়েছে।'));beat()}
+  catch(x){say(L('Could not save. The phone may be out of space.','সেভ হয়নি। ফোনে জায়গা কম থাকতে পারে।'))}
+};
+loadVids();
+function stopVideo(){const v=$('advid');if(v){v.pause();URL.revokeObjectURL(v.src);v.remove()}}
+function playVideo(tv){
+  const id=tv&&tv.type==='video'?tv.id+':'+tv.at:'';
+  if(id===playing)return;playing=id;stopVideo();
+  const rec=id&&vids.find(v=>v.id===tv.id);
+  /* videos still loading from the phone: try again at the next update */
+  if(!rec){playing='';return}
+  const v=document.createElement('video');v.id='advid';v.playsInline=true;v.src=URL.createObjectURL(rec.blob);v.onended=stopVideo;
+  document.body.appendChild(v);
+  /* a phone that has not been tapped yet only allows silent playing */
+  v.play().catch(()=>{v.muted=true;v.play().catch(stopVideo)});
+}
+/* ---- the TV screens, run from the controller ---- */
+let tvNote='',tvHtml='',tvWait=0;
+async function tvSend(k){
+  if(!guest&&!key){await loadKey();if(!key&&!await makeKey()){tvNote=L('Log in as admin first.','আগে অ্যাডমিন লগইন করুন।');return paintTv()}}
+  let ok=false;try{ok=(await fetch(`${HOME}/tvctl/${guest||key}.json`,{method:'PUT',body:JSON.stringify({k,at:Date.now()})})).ok}catch(e){}
+  tvNote=ok?L('Sent to the scoring phone…','স্কোরিং ফোনে পাঠানো হলো…'):L('Could not send. Publish the new Firebase rules, or ask for a new link.','পাঠানো যায়নি। Firebase-এর নতুন Rules বসান, অথবা নতুন লিংক নিন।');
+  clearTimeout(tvWait);
+  if(ok){const before=score&&score.menu?score.menu.now+'|'+score.menu.banner:'';
+    tvWait=setTimeout(()=>{const after=score&&score.menu?score.menu.now+'|'+score.menu.banner:'';
+      tvNote=after===before&&!k.startsWith('vid:')?L('The scoring phone did not answer. Keep the panel open there, logged in.','স্কোরিং ফোন সাড়া দেয়নি। ওই ফোনে লগইন করা অবস্থায় প্যানেল খোলা রাখুন।'):'';paintTv()},7000)}
+  paintTv();
+}
+function paintTv(){
+  const box=$('tvc');if(!box)return;
+  const m=score&&score.menu,h=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const on=(k)=>m&&m.now===k?'on':'';
+  let html=`<h4>🖥️ ${L('Show on TV','টিভিতে দেখান')}</h4>`;
+  if(!m)html+=`<div class="note">${L('Waiting for the scoring phone. Open the panel there.','স্কোরিং ফোনের অপেক্ষা। ওই ফোনে প্যানেল খুলুন।')}</div>`;
+  else{
+    html+=`<div class="tvgrid">${m.items.map(([k,i,en,bn,ok])=>`<button type="button" class="${on(k)}" data-tv="${h(k)}" ${ok?'':'disabled'}><i>${h(i)}</i>${h(L(en,bn))}</button>`).join('')}</div>`;
+    if(m.now)html+=`<button type="button" class="tvoff" data-tv="">✖ ${L('Close the screen','স্ক্রিন বন্ধ করুন')}</button>`;
+    html+=`<h4>📢 ${L('Adverts','বিজ্ঞাপন')}</h4>`;
+    html+=(m.ads||[]).map(([id,name])=>`<div class="adrow"><b>🖼️ ${h(name)}</b><div><button type="button" class="${on('ad:'+id)}" data-tv="ad:${h(id)}">${L('Full screen','পুরো স্ক্রিন')}</button><button type="button" class="${m.banner===id?'on':''}" data-tv="banner:${m.banner===id?'':h(id)}">${m.banner===id?L('✖ Remove strip','✖ ছোটটা সরান'):L('Small strip','নিচে ছোট')}</button></div></div>`).join('');
+    html+=(air.vids||[]).map(([id,name])=>`<div class="adrow"><b>🎬 ${h(name)}</b><div><button type="button" class="${on('vid:'+id)}" data-tv="vid:${h(id)}">▶ ${L('Play','চালান')}</button></div></div>`).join('');
+    if(!(m.ads||[]).length&&!(air.vids||[]).length)html+=`<div class="note">${L('No advert yet. Add one in the score panel.','এখনো বিজ্ঞাপন নেই। স্কোর প্যানেলে যোগ করুন।')}</div>`;
+  }
+  html+=`<div class="note" style="color:#ffd60a">${h(tvNote)}</div>`;
+  /* left alone when nothing changed, so a tap is never lost to a redraw */
+  if(html!==tvHtml){tvHtml=html;box.innerHTML=html}
+}
 async function choose(n){
   if(mode==='prg'){sel=n;paintPrg();show()}
   if(!cfg.code)return;
@@ -238,6 +317,7 @@ function scoreFeed(d){
   $('title').textContent=(d.title||'')+(d.bowl?' '+L('vs','বনাম')+' '+d.bowl:'');
   for(const k of ['logo','photo']){const e=$(k),id=d[k]||'';if(e.dataset.id===id)continue;e.dataset.id=id;e.hidden=true;
     if(/^i[a-z0-9]+$/.test(id))fetch(`${cfg.db}/live/${id}.json`).then(r=>r.json()).then(v=>{if(v&&e.dataset.id===id){e.src=v;e.hidden=false}}).catch(()=>{e.dataset.id=''})}
+  if(mode==='prg')playVideo(d.tv);
   $('bigvs').textContent=d.vs||'';$('bigtext').textContent=d.big||'';$('big').hidden=!d.big||!!d.tv;
   /* an older scoring page sends no board data: keep the plain bar for it */
   $('score').style.display=d.o?'none':'block';
@@ -266,21 +346,23 @@ function paintCtl(){
   $('prgstate').textContent=fresh?L('📡 Broadcast screen is running (📡 ✓ = that camera reaches it).','📡 ব্রডকাস্ট স্ক্রিন চালু আছে (📡 ✓ মানে ওই ক্যামেরা সেখানে পৌঁছেছে)।'):L('📡 No signal from the broadcast screen. Open it on the live phone with admin logged in.','📡 ব্রডকাস্ট স্ক্রিনের সাড়া নেই। লাইভের ফোনে অ্যাডমিন লগইন করে সেটা খুলুন।');
   $('cscore').textContent=score?[score.title,score.score,score.bowl&&L('bowling: ','বোলিং: ')+score.bowl].filter(Boolean).join('  •  '):'';
   $('cnote').textContent=note;
+  paintTv();
 }
 $('goctl').onclick=()=>{
   if(!begin('ctl'))return;
   $('ctl').hidden=false;
   $('ctl').innerHTML=`${guest?'':`<div class="note"><button type="button" id="ctlback">${L('← Back','← পিছনে')}</button></div>`}<div class="note"><b>🎛 ${L('Camera controller','ক্যামেরা কন্ট্রোলার')}</b></div><div id="grid">${[0,1,2,3].map(i=>`<div class="tile" id="tile${i}"><div class="view"><button type="button" data-n="${i}" aria-label="Camera ${i+1}"></button></div><div class="cap"></div></div>`).join('')}</div>
   <div class="row" id="pick">${[0,1,2,3].map(i=>`<button type="button" data-n="${i}">${L('Cam','ক্যাম')} ${i+1}</button>`).join('')}</div>
-  <div class="note" id="cnote" style="color:#ffd60a"></div><div class="note" id="prgstate"></div><div class="note" id="cscore"></div>`;
+  <div class="note" id="cnote" style="color:#ffd60a"></div><div class="note" id="prgstate"></div><div class="note" id="cscore"></div><div class="tvc" id="tvc"></div>`;
+  tvHtml='';
   /* small, silent previews to save the camera phones' data and battery */
   frames=[1,2,3,4].map(n=>{const f=frame(n,'&noaudio&videobitrate=300');$('tile'+(n-1)).querySelector('.view').prepend(f);return f});
   if(!guest)$('ctlback').onclick=leave;
-  $('ctl').onclick=e=>{const b=e.target.closest('[data-n]');if(b)choose(+b.dataset.n)};
+  $('ctl').onclick=e=>{const t=e.target.closest('[data-tv]');if(t){const k=t.dataset.tv;tvSend(score&&score.menu&&score.menu.now===k&&k&&!k.startsWith('vid:')?'':k);return}const b=e.target.closest('[data-n]');if(b)choose(+b.dataset.n)};
   /* only updates that arrive while we watch prove the broadcast screen is running */
   let first=true;
   if(cfg.db&&cfg.code){const es=new EventSource(`${cfg.db}/live/${cfg.code}_prg.json`);
-    es.addEventListener('put',ev=>{const m=JSON.parse(ev.data);if(first){first=false;return}if(m.path==='/'&&m.data){air={n:m.data.n,up:m.data.up,seen:Date.now()};paintCtl()}})}
+    es.addEventListener('put',ev=>{const m=JSON.parse(ev.data);if(first){first=false;if(m.data&&m.data.vids){air.vids=m.data.vids;paintCtl()}return}if(m.path==='/'&&m.data){air={n:m.data.n,up:m.data.up,vids:m.data.vids||air.vids,seen:Date.now()};paintCtl()}})}
   listen(cfg.code,d=>{score=d;paintCtl()});
   paintCtl();setInterval(paintCtl,3000);
 };
