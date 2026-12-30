@@ -43,14 +43,66 @@ const css=`
 @keyframes gc-pop{0%{scale:0}70%{scale:1.3}}
 @keyframes gc-in{from{translate:0 3em;opacity:0}}
 @keyframes gc-blink{50%{opacity:.55}}
-.gc-splash{position:absolute;left:50%;top:42%;translate:-50% -50%;min-width:42%;max-width:92%;text-align:center;padding:.6em 2em .8em;border-radius:1.2em;border:.25em solid #ffd23a;background:linear-gradient(#0f6b33,#04130a);box-shadow:0 0 2em #000b}
-.gc-splash b{display:block;font-size:4.6em;font-style:italic;font-weight:900;line-height:1.05;letter-spacing:.04em;white-space:nowrap}
-.gc-splash span{display:block;font-size:1.7em;font-weight:800;overflow-wrap:anywhere}.gc-splash small{display:block;font-size:1.25em;color:#ffe58a;overflow-wrap:anywhere}
-.gc-splash.k4{background:linear-gradient(#1f6fe0,#071a44)}
-.gc-splash.k6{background:linear-gradient(#ffdc4a,#b57900);border-color:#fff;color:#111}.gc-splash.k6 small{color:#111}
-.gc-splash.kout{background:linear-gradient(#e3242f,#4a0509);border-color:#fff}
-.gc.anim .gc-splash{animation:gc-splash 4s both;animation-delay:var(--from)}
-@keyframes gc-splash{0%{scale:.2;opacity:0}10%{scale:1.12;opacity:1}16%,90%{scale:1;opacity:1}100%{scale:.9;opacity:0}}
+.gc-splash{position:absolute;inset:0;overflow:hidden;--c1:#1877f2;--c2:#041a4d;--e:#7fd0ff}
+.gc-splash.k6{--c1:#f7b500;--c2:#4a2600;--e:#fff0a8}.gc-splash.kout{--c1:#e01f2d;--c2:#3b0207;--e:#ffb0a8}
+.gc-splash *{box-sizing:border-box}.gc-splash>*,.gc-sp-band>*,.gc-sp-stumps>*{position:absolute}
+.gc-sp-dim{inset:0;background:radial-gradient(ellipse at 50% 46%,#0004,#000c)}
+.gc-sp-slash{top:-4em;bottom:-4em;left:-30em;width:23em;transform:skewX(-22deg);background:linear-gradient(90deg,transparent,var(--c1),transparent);opacity:.55}
+.gc-sp-slash.thin{width:8em;background:var(--e)}
+.gc-sp-band{left:-3em;right:-3em;top:calc(41% - 7.9em);height:15.9em;transform:skewY(-4deg);overflow:hidden;background:linear-gradient(105deg,var(--c2),var(--c1) 46%,var(--c2));border-top:.4em solid var(--e);border-bottom:.4em solid var(--e);box-shadow:0 0 4em var(--c1),0 1.3em 3.4em #000b}
+.gc-sp-stripes{inset:0;background:repeating-linear-gradient(115deg,#fff1 0 .2em,transparent .2em 1.5em)}
+.gc-sp-shine{top:-1em;bottom:-1em;left:-15em;width:10em;transform:skewX(-22deg);background:linear-gradient(90deg,transparent,#ffffffb0,transparent)}
+.gc-sp-ring{left:50%;top:41%;width:2.7em;height:2.7em;margin:-1.35em;border-radius:50%;border:.34em solid var(--e);opacity:0}.gc-sp-ring.two{border-width:.14em}
+.gc-sp-dot{left:50%;top:41%;border-radius:.6em;opacity:0}
+.gc-sp-main{left:0;right:0;top:calc(41% - 7.4em);height:14.8em;display:flex;align-items:center;justify-content:center;gap:2.8em}
+.gc-sp-num{font-size:20em;font-weight:900;font-style:italic;line-height:.9;padding:0 .05em;background:linear-gradient(#fff 20%,#fff5c8 46%,var(--e) 52%,#fff 82%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(.02em .023em 0 var(--c2)) drop-shadow(0 0 .07em #0008)}
+.gc-splash .gc-sp-txt small{display:block;color:var(--e);font-size:2em;font-weight:700;letter-spacing:.46em;white-space:nowrap}
+.gc-sp-word{display:flex;font-size:10em;font-style:italic;font-weight:900;line-height:1;text-shadow:.033em .04em 0 var(--c2),0 0 .2em #0009}
+.gc-sp-word i{display:inline-block;padding-right:.03em;font-style:italic}
+.gc-sp-low{left:0;right:0;top:calc(41% + 7.5em);display:flex;flex-direction:column;align-items:center;gap:.5em}
+.gc-sp-plate{display:flex;align-items:stretch;min-width:52%;max-width:88%;min-height:3.9em;transform:skewX(-12deg);box-shadow:0 .7em 1.8em #000a}
+.gc-sp-plate b{flex:1;min-width:0;display:flex;align-items:center;padding:.1em .9em;background:linear-gradient(#fff,#dfe6f2);color:#0a1330;font-size:2em;text-transform:uppercase;overflow-wrap:anywhere}
+.gc-sp-plate span{display:flex;align-items:center;gap:.3em;padding:0 .8em;font-size:2em;font-weight:800;white-space:nowrap;background:linear-gradient(var(--c1),var(--c2));border-left:.17em solid var(--e)}
+.gc-splash .gc-sp-plate span small{color:inherit;font-size:.72em;opacity:.85}
+.gc-sp-how{max-width:88%;padding:.2em 1em;border-radius:1em;background:#000b;color:#fff;font-size:1.45em;font-weight:700;text-align:center;overflow-wrap:anywhere}
+.gc-sp-stumps{position:relative;width:11.4em;height:13.4em}
+.gc-sp-stumps u{bottom:0;width:1.35em;height:11.4em;border-radius:.6em;background:linear-gradient(90deg,#fff6d0,#d99a2b);box-shadow:0 0 .9em #0009;transform-origin:bottom;left:1.9em;transform:rotate(-24deg)}
+.gc-sp-stumps u:nth-child(2){left:5.1em;transform:rotate(9deg) translateY(-.5em)}.gc-sp-stumps u:nth-child(3){left:8.3em;transform:rotate(27deg)}
+.gc-sp-stumps s{top:1.5em;left:2.3em;width:3.5em;height:.8em;border-radius:.4em;background:#ffd23a;transform:translate(-5.4em,-4.7em) rotate(-260deg)}
+.gc-sp-stumps s.two{left:5.8em;transform:translate(6em,-6.2em) rotate(310deg)}
+.gc-sp-stumps em{left:.5em;top:3.5em;width:3.6em;height:3.6em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a7a,#b3000c 70%);box-shadow:0 0 1em #000a;transform:translate(3.5em,.4em)}
+/* every part keeps its place in time even when the screen is drawn again: --from is how long ago it began */
+.gc.anim .gc-splash{animation:gc-sp-out .4s var(--at,0s) forwards;--at:calc(var(--from) + 3.6s)}
+.gc.anim .gc-splash *{animation-delay:calc(var(--from) + var(--d,0s));animation-fill-mode:both}
+.gc.anim .gc-sp-dim{animation-name:gc-sp-fade;animation-duration:.3s}
+.gc.anim .gc-sp-slash{animation-name:gc-sp-run;animation-duration:1s;animation-timing-function:cubic-bezier(.3,.6,.3,1)}
+.gc.anim .gc-sp-band{animation-name:gc-sp-band;animation-duration:.5s;animation-timing-function:cubic-bezier(.2,.9,.25,1)}
+.gc.anim .gc-sp-stripes{animation-name:gc-sp-drift;animation-duration:4s;animation-timing-function:linear}
+.gc.anim .gc-sp-shine{animation-name:gc-sp-run;animation-duration:.85s;animation-timing-function:ease-in}
+.gc.anim .gc-sp-ring{animation-name:gc-sp-ring;animation-duration:.9s;animation-timing-function:ease-out}
+.gc.anim .gc-sp-dot{animation-name:gc-sp-dot;animation-duration:1.3s;animation-timing-function:cubic-bezier(.1,.7,.3,1)}
+.gc.anim .gc-sp-num{animation-name:gc-sp-slam;animation-duration:.5s;animation-timing-function:cubic-bezier(.2,1.5,.4,1)}
+.gc.anim .gc-sp-txt small{animation-name:gc-sp-rise;animation-duration:.4s}
+.gc.anim .gc-sp-word i{animation-name:gc-sp-letter;animation-duration:.45s;animation-timing-function:cubic-bezier(.2,1.6,.4,1)}
+.gc.anim .gc-sp-low{animation-name:gc-sp-rise;animation-duration:.45s}
+.gc.anim .gc-sp-stumps u{animation-name:gc-sp-stump;animation-duration:.5s;animation-timing-function:cubic-bezier(.2,1.3,.4,1)}
+.gc.anim .gc-sp-stumps s{animation-name:gc-sp-bail;animation-duration:.8s;animation-timing-function:cubic-bezier(.2,.8,.4,1)}
+.gc.anim .gc-sp-stumps em{animation-name:gc-sp-ball;animation-duration:.4s;animation-timing-function:ease-in}
+.gc.anim .gc-splash.kout .gc-sp-main{animation-name:gc-sp-shake;animation-duration:.35s}
+@keyframes gc-sp-out{to{opacity:0;transform:translateX(8em)}}
+@keyframes gc-sp-fade{from{opacity:0}}
+@keyframes gc-sp-run{from{left:-30em}90%{opacity:.55}to{left:170%;opacity:0}}
+@keyframes gc-sp-band{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes gc-sp-drift{to{background-position:9em 0}}
+@keyframes gc-sp-ring{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(17)}}
+@keyframes gc-sp-dot{0%{opacity:0;transform:translate(0,0) rotate(var(--a)) scale(.2)}12%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--a))}}
+@keyframes gc-sp-slam{from{opacity:0;transform:scale(3.4) rotate(-14deg)}}
+@keyframes gc-sp-rise{from{opacity:0;translate:0 1.2em}}
+@keyframes gc-sp-letter{from{opacity:0;transform:translateY(.45em) skewX(-18deg)}}
+@keyframes gc-sp-stump{from{transform:none}}
+@keyframes gc-sp-bail{from{transform:none}}
+@keyframes gc-sp-ball{from{transform:translate(-23em,-6em) rotate(-500deg)}}
+@keyframes gc-sp-shake{20%{transform:translate(-.8em,.35em)}40%{transform:translate(.7em,-.4em)}60%{transform:translate(-.5em,.2em)}80%{transform:translate(.27em,-.14em)}}
 .gc-full{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6em;padding:3%;box-sizing:border-box;text-align:center;background:radial-gradient(circle at 50% 0,#12401f,#04102a 55%,#02060f);font-size:min(2cqw,3.4cqh)}
 .gc-full .head{font-size:1.5em;font-weight:900;letter-spacing:.3em;color:#ffd23a;text-transform:uppercase}
 .gc-full .vs{display:flex;align-items:center;justify-content:center;gap:2em;width:100%}
@@ -149,6 +201,23 @@ function screen(tv,cls,img){
   if(tv.type==='ad')return `<div class="gc-full ad${cls}">${/^i[a-z0-9]+$/.test(tv.img||'')?`<img class="art" alt="" src="${shield(tv.name)}" data-id="${esc(tv.img)}">`:'<div class="huge">📢</div>'}<div class="title">${esc(tv.name)}</div>${tv.text?`<div class="line">${esc(tv.text)}</div>`:''}</div>`;
   return `<div class="gc-full${cls}">${head}${art(tv.photo,tv.name||'?','gc-logo logo-big')}${tv.big?`<div class="huge">${esc(tv.big)}</div>`:''}${tv.name?`<div class="title">${esc(tv.name)}</div>`:''}${tv.line?`<div class="line">${esc(tv.line)}</div>`:''}<div class="sub">${esc(tv.sub)}</div></div>`;
 }
+/* a four, six or wicket across the whole screen */
+function splashHtml(ev,ago){
+  const out=ev.k==='out',word=out?'OUT!':ev.k==='4'?'FOUR':'SIX!',at=s=>`--d:${s}s`;
+  const cols=out?['#fff','#ff5a4d','#ffd23a']:ev.k==='4'?['#fff','#7fd0ff','#2f8bff']:['#fff','#ffd84a','#ff9d00'];
+  /* the sparks are placed by their number, so they stay put when the screen is drawn again */
+  let dots='';
+  for(let i=0;i<44;i++){const a=i*2.39996,far=13+i*37%23,w=.8+i*7%10/10;
+    dots+=`<i class="gc-sp-dot" style="width:${w.toFixed(1)}em;height:${(w/4).toFixed(2)}em;background:${cols[i%3]};--x:${(Math.cos(a)*far).toFixed(1)}em;--y:${(Math.sin(a)*far*.62).toFixed(1)}em;--a:${a.toFixed(2)}rad;--d:${(.45+i%9*.03).toFixed(2)}s"></i>`}
+  const fig=ev.r===undefined?'':`<span>${+ev.r} <small>(${+ev.b})</small></span>`;
+  return `<div class="gc-splash k${out?'out':ev.k==='4'?'4':'6'}" style="--from:-${ago}ms"><div class="gc-sp-dim"></div>
+    <div class="gc-sp-slash"></div><div class="gc-sp-slash thin" style="${at(.12)}"></div>
+    <div class="gc-sp-band"><div class="gc-sp-stripes"></div><div class="gc-sp-shine" style="${at(1.15)}"></div></div>
+    <div class="gc-sp-ring" style="${at(.42)}"></div><div class="gc-sp-ring two" style="${at(.6)}"></div>${dots}
+    <div class="gc-sp-main" style="${at(.5)}">${out?`<div class="gc-sp-stumps">${[0,1,2].map(()=>`<u style="${at(.5)}"></u>`).join('')}<s style="${at(.5)}"></s><s class="two" style="${at(.5)}"></s><em style="${at(.14)}"></em></div>`:`<div class="gc-sp-num" style="${at(.2)}">${ev.k==='4'?4:6}</div>`}
+      <div class="gc-sp-txt"><small style="${at(.35)}">${out?'WICKET':ev.k==='4'?'BOUNDARY':'MAXIMUM'}</small><div class="gc-sp-word">${[...word].map((c,i)=>`<i style="${at((.42+i*.055).toFixed(3))}">${c}</i>`).join('')}</div></div></div>
+    <div class="gc-sp-low" style="${at(.8)}"><div class="gc-sp-plate"><b>${esc(ev.n)}</b>${fig}</div>${ev.how?`<div class="gc-sp-how">${esc(ev.how)}</div>`:''}</div></div>`;
+}
 function draw(el,d,db){
   el.classList.add('gc-host');
   const ui=Object.assign({show:true,anim:true,pos:'bottom',size:'medium',compact:false},d&&d.ui);
@@ -164,7 +233,7 @@ function draw(el,d,db){
   }
   let splash='';
   if(el._splash&&ui.big&&ev&&ev.id===el._splash.id)
-    splash=`<div class="gc-splash k${esc(ev.k)}" style="--from:-${Date.now()-el._splash.at}ms"><b>${ev.k==='4'?'FOUR!':ev.k==='6'?'SIX!':'OUT!'}</b><span>${esc(ev.n)}${ev.k==='out'?` &nbsp;${+ev.r} (${+ev.b})`:''}</span>${ev.how?`<small>${esc(ev.how)}</small>`:''}</div>`;
+    splash=splashHtml(ev,Date.now()-el._splash.at);
   else el._splash=null;
   const img=(id,name,cls)=>`<img class="${cls}" alt="" src="${shield(name)}" data-id="${esc(id||'')}">`;
   let bar='';

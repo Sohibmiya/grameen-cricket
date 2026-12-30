@@ -311,7 +311,7 @@ body:not(.playing):not(.welcome):not(.nonav) .shell{padding-bottom:calc(84px + e
 <script src="tourney.js?v=12"></script>
 <script src="rental.js?v=5"></script>
 <script src="home.js?v=7"></script>
-<script src="board.js?v=4"></script>
+<script src="board.js?v=5"></script>
 <script src="tvmore.js?v=1"></script>
 <script src="themeui.js?v=1"></script>
 <script>
@@ -570,7 +570,7 @@ function deliver(d){
   if(d.type==='ok'){I.legal++;bw.b++;I.fh=false}
   if(d.type==='nb'&&M.cfg.freeHit)I.fh=true;
   if(d.w){out(I,d.w);label+=' W';outEvent(I,d.w.who)}
-  else if(d.src==='bat'&&(r===4||r===6))I.ev={id:Date.now(),k:String(r),n:plain(pname(I.bat,I.order.find(i=>I.bats[i]===st)))};
+  else if(d.src==='bat'&&(r===4||r===6))I.ev={id:Date.now(),k:String(r),n:plain(pname(I.bat,I.order.find(i=>I.bats[i]===st))),r:st.r,b:st.b};
   I.over.push(label);
   I.l6=[...(I.l6||[]),label].slice(-6);I.seq=(I.seq||0)+1;
   if(d.type==='ok'&&I.legal%6===0){
