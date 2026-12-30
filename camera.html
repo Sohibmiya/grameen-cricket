@@ -329,14 +329,17 @@ function scoreFeed(d){
 }
 $('set').onsubmit=e=>{
   e.preventDefault();if(!begin('prg'))return;
-  /* sound comes from camera 1 only; a phone only plays sound after a tap, so a page opened from a link asks for one */
-  const startVideo=()=>{frames=[1,2,3,4].map(n=>{const f=frame(n,n>1?'&noaudio':'');$('stage').appendChild(f);return f});paintPrg()};
+  /* every camera starts silent: a phone may refuse to start a video that has sound, and the speaker feeds the camera's microphone */
+  const startVideo=()=>{frames=[1,2,3,4].map(n=>{const f=frame(n,'&noaudio');$('stage').appendChild(f);return f});paintPrg()};
   if(navigator.userActivation&&navigator.userActivation.hasBeenActive)startVideo();
   else{const g=document.createElement('button');g.type='button';g.id='gate';
-    g.innerHTML=`<b>▶ ${L('Start the live screen','লাইভ স্ক্রিন চালু করুন')}</b><span>${L('Press once to show the camera and its sound.','ক্যামেরার ছবি আর শব্দ আনতে একবার চাপুন।')}</span>`;
+    g.innerHTML=`<b>▶ ${L('Start the live screen','লাইভ স্ক্রিন চালু করুন')}</b><span>${L('Press once to show the camera.','ক্যামেরার ছবি আনতে একবার চাপুন।')}</span>`;
     g.onclick=()=>{g.remove();startVideo();keepAwake();document.documentElement.requestFullscreen?.().catch(()=>{})};
     document.body.appendChild(g)}
   [0,1,2,3].forEach(i=>btn('',()=>choose(i)));
+  /* sound, when wanted, is camera 1's; its player has to be loaded again to change that */
+  let sound=false;const soundText=()=>sound?'🔊 '+L('Sound on','শব্দ চালু আছে'):'🔇 '+L('Sound off','শব্দ বন্ধ');
+  btn(soundText(),()=>{if(!frames[0])return;sound=!sound;conn[0]=false;frames[0].src=frame(1,sound?'':'&noaudio').src;[...$('bar').children][4].textContent=soundText();paintPrg();show()});
   btn(L('Touch video','ভিডিওতে চাপ দিন'),()=>{$('catch').hidden=true;$('bar').hidden=true;setTimeout(()=>$('catch').hidden=false,6000)});
   btn(L('← Back','← পিছনে'),leave);
   btn(L('Full screen','ফুল স্ক্রিন'),()=>document.documentElement.requestFullscreen?.().catch(()=>{}));
