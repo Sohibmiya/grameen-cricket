@@ -308,9 +308,9 @@ body:not(.playing):not(.welcome):not(.nonav) .shell{padding-bottom:calc(84px + e
 </div>
 <script src="tenant.js?v=1"></script>
 <script src="theme.js?v=2"></script>
-<script src="tourney.js?v=12"></script>
+<script src="tourney.js?v=13"></script>
 <script src="rental.js?v=5"></script>
-<script src="home.js?v=7"></script>
+<script src="home.js?v=8"></script>
 <script src="board.js?v=5"></script>
 <script src="tvmore.js?v=1"></script>
 <script src="themeui.js?v=1"></script>
@@ -350,7 +350,7 @@ function tvData(){
   if(!I)return null;
   const e=I.ex;
   return {k,team:plain(tname(I.bat)),logo:logoOf(I.bat),total:I.runs+'/'+I.wk,ov:ov(I.legal),
-    extras:(e.wd+e.nb+e.b+e.lb)+' (wd '+e.wd+', nb '+e.nb+', b '+e.b+', lb '+e.lb+')',
+    extras:(e.wd+e.nb+e.b+e.lb+(e.pen||0))+' (wd '+e.wd+', nb '+e.nb+', b '+e.b+', lb '+e.lb+(e.pen?', pen '+e.pen:'')+')',
     bat:I.order.map(i=>{const x=I.bats[i];return {n:plain(pname(I.bat,i)),how:x.out?plain(howText(I,x.how)):x.ret?L('Retired','অবসর'):L('Not out','অপরাজিত'),r:x.r,b:x.b,f:x.f,x:x.x}}),
     bowl:I.bo.map(i=>{const x=I.bowl[i];return {n:plain(pname(1-I.bat,i)),o:ov(x.b),m:x.m,r:x.r,w:x.w}}),
     T:{bat:L('Batter','ব্যাটসম্যান'),bowler:L('Bowler','বোলার'),r:L('R','রান'),b:L('B','বল'),o:L('O','ওভার'),m:L('M','মেডেন'),w:L('W','উই'),extras:L('Extras','অতিরিক্ত'),overs:L('Overs','ওভার'),total:L('Total','মোট')}};
@@ -768,7 +768,7 @@ function scoreView(){
     const color={4:'blue',5:'yel',6:'yel'};
     const pad=sheet?sheetView(I):M.paused?`<div class="gold">${L('Match paused. Press Resume to continue.','খেলা বিরতিতে আছে। চালু করতে "চালু" চাপুন।')}</div>`:!ready?`<div class="gold">${L('Choose striker, non-striker and bowler below.','নিচে স্ট্রাইকার, নন-স্ট্রাইকার ও বোলার বাছুন।')}</div>`:
     `<div class="keys"><div class="pad">${[0,1,2,3,4,5,6].map(n=>btn(n,'run:'+n,'run '+(color[n]||''))).join('')}${btn('OUT','wk','red out')}</div>
-    <div class="g">${btn(L('WIDE','ওয়াইড'),'open:wd')}${btn(L('NO BALL','নো বল'),'open:nb')}${btn(L('BYE','বাই'),'open:b')}${btn(L('LEG BYE','লেগ বাই'),'open:lb')}</div></div>`;
+    <div class="g">${btn(L('WIDE','ওয়াইড'),'open:wd')}${btn(L('NO BALL','নো বল'),'open:nb')}${btn(L('BYE','বাই'),'open:b')}${btn(L('LEG BYE','লেগ বাই'),'open:lb')}</div>${btn(arm==='pen'?L('Tap again: 5 penalty runs','আবার চাপুন: ৫ পেনাল্টি রান'):L('PENALTY +5','পেনাল্টি +৫'),arm==='pen'?'pen2':'pen',arm==='pen'?'red':'')}</div>`;
     body=`<div class="balls">${I.over.length?I.over.map(x=>`<span>${x}</span>`).join(''):'<small>'+L('New over','নতুন ওভার')+'</small>'}</div>${pad}
     ${sheet?'':'<div class="players">'+who(I,'s')+who(I,'n')+who(I,'bw')+'</div>'}
     <div class="g g2 tools">${undo}${btn('⇄ '+L('SWAP','স্ট্রাইক বদল'),'swap','blue')}${btn(arm==='end'?L('TAP AGAIN','আবার চাপুন'):'🏁 '+L('END INNINGS','ইনিংস শেষ'),arm==='end'?'end2':'end',arm==='end'?'red':'main')}${!sheet&&ready?btn('🔁 '+L('Change bowler','বোলার বদল'),'chg'):''}</div>`;
@@ -782,9 +782,9 @@ function scoreView(){
 let form={};
 function cardView(){
   if(!M.inns.length)return '<div class="card">'+L('The full scorecard appears here once the match starts.','ম্যাচ শুরু হলে এখানে পুরো স্কোরকার্ড দেখা যাবে।')+'</div>';
-  return M.inns.map(I=>{const e=I.ex,ex=e.wd+e.nb+e.b+e.lb;return `<div class="card"><h3>${tname(I.bat)} ${I.runs}/${I.wk} (${ov(I.legal)})</h3>
+  return M.inns.map(I=>{const e=I.ex,ex=e.wd+e.nb+e.b+e.lb+(e.pen||0);return `<div class="card"><h3>${tname(I.bat)} ${I.runs}/${I.wk} (${ov(I.legal)})</h3>
   <div class="tw"><table><tr><th>${L('Batter','ব্যাটার')}</th><th>${L('R','রান')}</th><th>${L('B','বল')}</th><th>4</th><th>6</th><th>SR</th></tr>${I.order.map(i=>{const b=I.bats[i];return `<tr><td>${photoId(I.bat,i)?pic(photoId(I.bat,i),'','mini'):''}${pname(I.bat,i)}<br><small>${b.how?howText(I,b.how):b.ret?how('rethurt'):L('not out','নট আউট')}</small></td><td><b>${b.r}</b></td><td>${b.b}</td><td>${b.f}</td><td>${b.x}</td><td>${b.b?(b.r*100/b.b).toFixed(0):'-'}</td></tr>`}).join('')}</table></div>
-  <div>${L('Extras','অতিরিক্ত')} ${ex} <small>(${L('wd','ওয়াইড')} ${e.wd}, ${L('nb','নো বল')} ${e.nb}, ${L('b','বাই')} ${e.b}, ${L('lb','লেগ বাই')} ${e.lb})</small></div>
+  <div>${L('Extras','অতিরিক্ত')} ${ex} <small>(${L('wd','ওয়াইড')} ${e.wd}, ${L('nb','নো বল')} ${e.nb}, ${L('b','বাই')} ${e.b}, ${L('lb','লেগ বাই')} ${e.lb}${e.pen?', '+L('pen','পেনাল্টি')+' '+e.pen:''})</small></div>
   <div class="tw"><table><tr><th>${L('Bowler','বোলার')}</th><th>${L('O','ওভার')}</th><th>${L('M','মেডেন')}</th><th>${L('R','রান')}</th><th>${L('W','উইকেট')}</th><th>${L('Econ','ইকো')}</th></tr>${I.bo.map(i=>{const b=I.bowl[i];return `<tr><td>${pname(1-I.bat,i)}</td><td>${ov(b.b)}</td><td>${b.m}</td><td>${b.r}</td><td>${b.w}</td><td>${b.b?(b.r*6/b.b).toFixed(1):'-'}</td></tr>`}).join('')}</table></div>
   ${I.fow.length?`<small>${L('Fall of wickets','উইকেট পতন')}: ${I.fow.map(x=>fowText(I,x)).join(', ')}</small>`:''}</div>`}).join('');
 }
@@ -901,6 +901,13 @@ function fxState(t,x){
   return o.done?['done',outcomeText(t,x,o)]:['live',withM(m,()=>{const I=inn();return tname(I.bat)+' '+I.runs+'/'+I.wk+' ('+ov(I.legal)+')'})];
 }
 const started_=x=>{const m=matchOf(tour(),x);return !!(m&&m.inns.length)};
+/* removes the match, its score and its super over; the tombstone stops other phones bringing it back */
+function deleteFx(id){
+  tour().fixtures=(tour().fixtures||[]).filter(v=>v.id!==id);(tour().fxGone=tour().fxGone||{})[id]=Date.now();
+  for(const k of [id,id+'~so'])try{localStorage.removeItem(mkey(T.cur,k))}catch(e){}
+  if(curFx(T.cur).split('~')[0]===id){delete FX[T.cur];keepFx();M=load(T.cur);hist=[];sheet=null;arm=false}
+  fxMore='';saveT();push();render();
+}
 function saveFx(x){tour().fixtures=[...(tour().fixtures||[]).filter(v=>v.id!==x.id),Object.assign(x,{at:Date.now()})];saveT()}
 function submitFx(){
   const d=fxDraft,fail=m=>{xmsg=m;render()};if(!d)return;
@@ -975,7 +982,7 @@ function fxActions(x,{on,begun,known,done_}){
   const rest=!open?'':`<div class="g g2">${canToss&&canPlay?btn('🪙 '+L('Toss','টস'),'toss:'+x.id):''}${on&&x.toss&&!done_?btn('📺 '+L('Show toss on screen','টস স্ক্রিনে দেখান'),'fxshow:'+x.id):''}
     ${on&&!done_?btn('✏️ '+L('Edit','সম্পাদনা'),'fxedit:'+x.id):''}
     ${!begun?btn(on?(del==='c'+x.id?L('Tap again','আবার চাপুন'):'✖ '+L('Cancel match','ম্যাচ বাতিল')):'↺ '+L('Restore','ফিরিয়ে আনুন'),'fxcancel:'+x.id):''}
-    ${!begun&&!x.ko&&!x.stage?btn(del===x.id?L('Tap again','আবার চাপুন'):'🗑 '+L('Delete','মুছুন'),'fxdel:'+x.id,'red'):''}</div>`;
+    ${!x.ko&&!x.stage?btn(del===x.id?(begun||done_?L('Tap again: score will be erased','আবার চাপুন: স্কোরসহ মুছে যাবে'):L('Tap again','আবার চাপুন')):'🗑 '+(begun||done_?L('Delete match and score','ম্যাচ ও স্কোর মুছুন'):L('Delete','মুছুন')),'fxdel:'+x.id,'red'):''}</div>`;
   return `<div class="fxa">${first}${btn((open?'▴ ':'⋯ ')+L('More','আরও'),'fxmore:'+x.id)}</div>${rest}`;
 }
 function fixView(){
@@ -1292,7 +1299,7 @@ document.addEventListener('click',ev=>{
       if(f.status!=='cancelled'){if(del!=='c'+x){del='c'+x;render();return}del=null;f.status='cancelled';saveFx(f)}
       else{const g=clash(Object.assign({},f,{status:'scheduled'}),fixtures());if(g)xmsg=L('Time clash with match '+fxNo(g)+'. Edit it first.','ম্যাচ '+fxNo(g)+'-এর সাথে সময় মিলে যায়। আগে সময় বদলান।');else{f.status='scheduled';saveFx(f)}}
       render()}
-    else if(a==='fxdel'&&f&&!started_(f)){if(del!==x){del=x;render();return}del=null;tour().fixtures=(tour().fixtures||[]).filter(v=>v.id!==x);(tour().fxGone=tour().fxGone||{})[x]=Date.now();saveT();render()}
+    else if(a==='fxdel'&&f&&!f.ko&&!f.stage&&isAdmin()){if(del!==x){del=x;render();return}del=null;deleteFx(x)}
     else if(a==='fxplay')openMatch(x);
     else if(a==='fxshow'&&f&&f.toss){openMatch(x);if(curFx(T.cur)===x){M.showToss=true;save();render()}}
     return}
@@ -1312,7 +1319,7 @@ document.addEventListener('click',ev=>{
   if(a==='teamdel'){if(del!==x){del=x;render();return}del=null;tour().teams=teams().filter(v=>v.id!==x);touchTeams();render();return}
   if(a==='login'){login(val('pw'));return}
   if(a==='logout'){delete sync.key;keep();cnote='';render();return}
-  if(a!=='end'&&a!=='new')arm=false;
+  if(a!=='end'&&a!=='new'&&a!=='pen')arm=false;
   if(!['tdel','teamdel','gdel','gauto','fxcancel','fxdel'].includes(a))del=null;
   if(a==='tadd'){const n=val('newt').trim();if(!n){document.getElementById('newt').focus();return}
     const id='t'+Date.now().toString(36);T.list.push({id,name:n,code:newCode(),at:Date.now()});saveT();openTour(id);push();tab='hub';render();scrollTo(0,0);return}
@@ -1353,6 +1360,9 @@ document.addEventListener('click',ev=>{
   else if(a==='chg'){snap();I.bw=null}
   else if(a==='end')arm='end';
   else if(a==='end2'){snap();I.closed=true}
+  else if(a==='pen')arm='pen';
+  /* to the batting side: no ball is counted and the bowler is not charged */
+  else if(a==='pen2'){snap();M.tv=null;M.tvOff=false;I.runs+=5;I.ex.pen=(I.ex.pen||0)+5}
   else if(a==='new')arm='new';
   else if(a==='pause'){if(!I)return;M.paused=true;sheet=null}
   else if(a==='resume')M.paused=false;

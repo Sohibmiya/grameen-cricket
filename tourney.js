@@ -303,7 +303,7 @@ const pageUrl=()=>new URL('public.html',location.href.split(/[?#]/)[0]).href+(TE
 const both=fn=>{const hold=lang;try{lang='en';const en=fn();lang='bn';return [en,fn()]}finally{lang=hold}};
 function publicData(t){
   const i=info(t),list=sorted(t),champ=champion(t);
-  const card=(x,m)=>m&&m.inns.length?withM(m,()=>m.inns.map(I=>({team:plain(tname(I.bat)),total:I.runs+'/'+I.wk+' ('+ov(I.legal)+')',extras:I.ex.wd+I.ex.nb+I.ex.b+I.ex.lb,
+  const card=(x,m)=>m&&m.inns.length?withM(m,()=>m.inns.map(I=>({team:plain(tname(I.bat)),total:I.runs+'/'+I.wk+' ('+ov(I.legal)+')',extras:I.ex.wd+I.ex.nb+I.ex.b+I.ex.lb+(I.ex.pen||0),
     bat:I.order.map(k=>{const b=I.bats[k];return {name:plain(pname(I.bat,k)),how:both(()=>plain(b.how?howText(I,b.how):b.ret?how('rethurt'):L('not out','নট আউট'))),r:b.r,b:b.b,f:b.f,x:b.x}}),
     bowl:I.bo.map(k=>{const b=I.bowl[k];return {name:plain(pname(1-I.bat,k)),o:ov(b.b),m:b.m,r:b.r,w:b.w}})}))):[];
   const st=stats(t);
