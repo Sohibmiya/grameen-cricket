@@ -79,6 +79,7 @@ function sheet(){
   R('header,#head','background:var(--t-header);color:var(--on-header);border-color:var(--t-accent)'),
   R('header .brand,header .slogan,header small,header #status','color:var(--on-header)'),
   R('#tabs button,#tabs a,nav,nav button,.sub button','background:var(--t-sidebar);color:var(--on-sidebar);border-color:var(--t-border)'),
+  R('body:not(.playing) #tabs','background:var(--t-sidebar);border-color:var(--t-border)'),
   R('nav button.on,.sub button.on','color:var(--on-sidebar);border-color:var(--t-accent);text-shadow:none'),
   R('button,a.btn,.linkbtn,#set button,#pick button',`background:${grad('--t-button')};color:var(--t-buttonText);border-color:var(--t-border)`),
   solid('button.sel,button.main,#tabs button.sel,#view .sqrow.on .tick,#set button.big,#go','success'),

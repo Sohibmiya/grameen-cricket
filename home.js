@@ -1,5 +1,5 @@
 /* Home screen, tournament list, one tournament's steps, viewer link, settings and saved scorecards. */
-const HOME_PAGES=['tours','hub','link','settings','sc','themes','themeedit','themeup','themeperm'];
+const HOME_PAGES=['tours','hub','newm','more','adv','link','settings','sc','themes','themeedit','themeup','themeperm'];
 const icon=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICONS={
   cup:'<path d="M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4c0 3 1.5 4.5 3.4 4.8M17 6h3c0 3-1.5 4.5-3.4 4.8M12 14v4M8 21h8M9.5 18h5"/>',
@@ -10,7 +10,7 @@ const ICONS={
 };
 const tileIn=(k,name)=>`<span class="ring">${icon(ICONS[k])}</span><span>${name}</span>`;
 const tile=(k,color,name,action,more='')=>`<button class="tile ${more}" style="--a:${color}" data-a="${action}">${tileIn(k,name)}</button>`;
-const version=()=>`<small style="text-align:center">${L('Version 35','সংস্করণ ৩৫')}</small>`;
+const version=()=>`<small style="text-align:center">${L('Version 36','সংস্করণ ৩৬')}</small>`;
 
 /* every match of one tournament that has been started: '' is the match outside the fixtures */
 const matchesOf=t=>['',...(t.fixtures||[]).map(x=>x.id)].map(fx=>{
@@ -54,19 +54,90 @@ function toursView(){
     <div class="acts">${btn('🏏 '+L('Open','খুলুন'),'thub:'+t.id,'main')}${T.list.length>1?btn(del===t.id?L('Tap again','আবার চাপুন'):'🗑','tdel:'+t.id,'red'):''}</div></div>`}).join('');
   return `<h3>🏆 ${L('My tournaments','আমার টুর্নামেন্ট')} (${T.list.length})</h3>
   <div class="add"><input id="newt" maxlength="40" placeholder="${L('New tournament name','নতুন টুর্নামেন্টের নাম')}">${btn('➕ '+L('Add','যোগ'),'tadd','blue')}</div>
-  <div class="tours">${cards}</div>${btn('📊 '+L('Tournament dashboard','টুর্নামেন্ট ড্যাশবোর্ড'),'tab:dash','yel')}`;
+  <div class="tours">${cards}</div>${btn('📊 '+L('Tournament dashboard','টুর্নামেন্ট ড্যাশবোর্ড'),'tab:dash')}`;
 }
+const row=(mark,name,note,action,href='')=>{const inner=`<i class="ok">${mark}</i><span><b>${name}</b>${note?`<small>${note}</small>`:''}</span><em>›</em>`;return href?`<a class="step" href="${href}">${inner}</a>`:`<button class="step" data-a="${action}">${inner}</button>`};
 function hubView(){
-  const t=tour(),list=matchesOf(t),live=list.some(v=>unfinished(v.m));
-  const step=(mark,ok,name,note,action)=>`<button class="step" data-a="${action}"><i class="${ok?'ok':''}">${ok?'✓':mark}</i><span><b>${name}</b><small>${note}</small></span><em>${L('Open','খুলুন')} ›</em></button>`;
+  const t=tour(),list=matchesOf(t),live=list.find(v=>v.fx===curFx(t.id)&&unfinished(v.m))||list.find(v=>unfinished(v.m));
   const saved=list.map(v=>`<div class="r"><span><b>${versus(v.m)}</b><small>${scoreLine(v.m)}</small></span><button class="small" data-a="tsc:${v.fx}">${L('Scorecard','স্কোরকার্ড')}</button></div>`).join('');
-  return `<div class="card hubhead"><h3>🏆 ${tourName(t)}</h3><small>${L('Do these from top to bottom','ওপর থেকে নিচে পরপর করুন')}</small></div>
-  ${step('১',teams().length>1,L('Teams and players','দল ও খেলোয়াড়'),L('Names, logos, photos','নাম, লোগো, ছবি'),'tteams:'+t.id)}
-  ${step('২',fixtures().length>0,L('Fixtures','ফিক্সচার'),L('Who plays whom, and when','কার সাথে কার খেলা, কবে'),'tfix:'+t.id)}
-  ${step('৩',live,L('Match setup','ম্যাচ সেটআপ'),L('Overs, toss, players','ওভার, টস, খেলোয়াড়'),'tab:setup')}
-  <button class="goldbtn" data-a="topen:${t.id}">🏏 ${live?L('Score now','স্কোর দিন'):L('Start the match','খেলা শুরু করুন')}</button>
-  ${step('🏆',false,L('Results and points','ফলাফল ও পয়েন্ট'),L('Points table, knockout, statistics','পয়েন্ট টেবিল, নকআউট, পরিসংখ্যান'),'tres:'+t.id)}
+  return `<div class="card hubhead"><h3>🏆 ${tourName(t)}</h3></div>
+  <button class="goldbtn" data-a="nmopen">➕ ${L('Start a new match','নতুন ম্যাচ শুরু করুন')}</button>
+  ${live?`<div class="card livebox"><small>${L('Match in progress','চলমান খেলা')}</small><div class="vsline">${versus(live.m)}</div><div class="gold">${scoreLine(live.m)}</div>${btn('🏏 '+L('Score now','স্কোর দিন'),'tlive:'+t.id+':'+live.fx,'main')}</div>`:''}
+  ${row('👥',L('Teams and players','দল ও খেলোয়াড়'),L(teams().length+' teams',teams().length+'টি দল'),'tteams:'+t.id)}
+  ${row('📅',L('Fixtures','ম্যাচ সূচি'),L(fixtures().length+' matches',fixtures().length+'টি ম্যাচ'),'tfix:'+t.id)}
+  ${row('🏆',L('Results and points','ফলাফল ও পয়েন্ট'),'','tres:'+t.id)}
   <div class="card saved"><h3>📋 ${L('Scorecards','স্কোরকার্ড')}</h3>${saved||`<small>${L('No match has been played yet.','এখনো কোনো খেলা হয়নি।')}</small>`}</div>`;
+}
+/* ---- new match: teams, overs and toss on one page, then the players ---- */
+let nm=null,nmNote='';
+const nmFresh=()=>({tour:T.cur,a:'',b:'',overs:info(tour()).overs,size:11,w:'',c:''});
+/* a scheduled match of the two chosen teams that nobody has started yet */
+const waiting=()=>sorted().filter(x=>x.status!=='cancelled'&&!x.nr&&!x.award&&x.a&&x.b&&!started_(x));
+function newmView(){
+  if(!isAdmin())return `<h3>➕ ${L('New match','নতুন ম্যাচ')}</h3>${loginCard()}`;
+  if(!nm||nm.tour!==T.cur)nm=nmFresh();
+  const list=teams().filter(t=>t.status!=='inactive');
+  const sel=(k,label)=>`<label>${label}<select id="nm_${k}" data-nm="${k}"><option value="">${L('Choose','বাছুন')}</option>${list.map(t=>`<option value="${t.id}" ${nm[k]===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>`;
+  const num=(k,label,min,max)=>`<label>${label}<input type="number" id="nm_${k}" data-nm="${k}" inputmode="numeric" min="${min}" max="${max}" value="${nm[k]}"></label>`;
+  const name=k=>nm[k]?esc(teamName(tour(),nm[k])):L(k==='a'?'Team 1':'Team 2',k==='a'?'দল ১':'দল ২');
+  const pickb=(act,on,text)=>btn(text,act,on?'sel':'');
+  const sched=waiting().slice(0,6).map(x=>btn('📅 '+esc(teamName(tour(),x.a))+' VS '+esc(teamName(tour(),x.b)),'nmfx:'+x.id)).join('');
+  return `<h3>➕ ${L('New match','নতুন ম্যাচ')} • ${tourName(tour())}</h3>
+  ${sched?`<div class="card"><small>${L('Already in the fixtures. Tap to fill it in.','সূচিতে আছে। চাপলে নিচে বসে যাবে।')}</small>${sched}</div>`:''}
+  <div class="card"><h3>${L('1. Teams','১. কোন দুই দল')}</h3>${sel('a',L('Team 1','দল ১'))}${sel('b',L('Team 2','দল ২'))}
+    <div class="add"><input id="nmteam" maxlength="40" placeholder="${L('New team name','নতুন দলের নাম')}">${btn('➕ '+L('Add','যোগ'),'nmadd','blue')}</div></div>
+  <div class="card"><h3>${L('2. Overs','২. কত ওভার')}</h3><div class="g g2">${num('overs',L('Overs','ওভার'),1,50)}${num('size',L('Players per side','প্রতি দলে খেলোয়াড়'),2,15)}</div></div>
+  <div class="card"><h3>${L('3. Toss','৩. টস')}</h3><small>${L('Who won the toss?','টস কে জিতল?')}</small>
+    <div class="g g2">${pickb('nmw:a',nm.w==='a',name('a'))}${pickb('nmw:b',nm.w==='b',name('b'))}</div>
+    <small>${L('What did they choose?','কী নিল?')}</small>
+    <div class="g g2">${pickb('nmc:bat',nm.c==='bat','🏏 '+L('Batting','ব্যাটিং'))}${pickb('nmc:bowl',nm.c==='bowl','⚾ '+L('Bowling','বোলিং'))}</div></div>
+  ${nmNote?`<div class="info gold" id="nmnote">${nmNote}</div>`:''}
+  <button class="goldbtn" data-a="nmgo">${L('Next: choose the players','পরের ধাপ: খেলোয়াড় বাছুন')} ›</button>`;
+}
+function nmClick(a,x){
+  if(a==='nmopen'){nm=nmFresh();nmNote='';tab='newm';render();scrollTo(0,0);return true}
+  if(!isAdmin()||!nm)return true;
+  const fail=m=>{nmNote=m;render();return true};
+  nmNote='';
+  if(a==='nmw'||a==='nmc')nm[a.slice(2)]=x;
+  else if(a==='nmfx'){const f=fixtures().find(v=>v.id===x);if(f)Object.assign(nm,{a:f.a,b:f.b,overs:f.overs,w:f.toss?f.toss.winner:'',c:f.toss?f.toss.choice:''})}
+  else if(a==='nmadd'){
+    const name=val('nmteam').trim();if(!name)return fail(L('Write the team name first.','আগে দলের নাম লিখুন।'));
+    let t=teams().find(v=>v.name===name);
+    if(!t){t={id:'g'+newCode(),name,logo:'',players:[]};tour().teams=[...teams(),t];touchTeams()}
+    nm[nm.a?'b':'a']=t.id;
+  }
+  else if(a==='nmgo'){
+    if(!nm.a||!nm.b||nm.a===nm.b)return fail(L('Choose two different teams.','দুটি আলাদা দল বাছুন।'));
+    if(!nm.w||!nm.c)return fail(L('Choose who won the toss and what they took.','টস কে জিতল আর কী নিল, বাছুন।'));
+    const overs=Math.min(50,Math.max(1,parseInt(nm.overs)||info(tour()).overs)),size=Math.min(15,Math.max(2,parseInt(nm.size)||11));
+    const old=waiting().find(f=>(f.a===nm.a&&f.b===nm.b)||(!f.ko&&!f.stage&&f.a===nm.b&&f.b===nm.a));
+    /* the toss winner is kept as a side of the fixture, so follow the fixture if its sides are the other way round */
+    const flip=old&&old.a!==nm.a,w=flip?(nm.w==='a'?'b':'a'):nm.w;
+    const f=Object.assign({id:'f'+newCode(),a:nm.a,b:nm.b,date:new Date().toLocaleDateString('en-CA'),time:'',venue:'',status:'scheduled'},old);
+    const A=teamOf(tour(),f.a),B=teamOf(tour(),f.b);
+    f.overs=overs;f.toss={winner:w,choice:nm.c,ta:f.a,tb:f.b};
+    if(!old)f.group=A&&B&&A.group&&A.group===B.group?A.group:'';
+    saveFx(f);openMatch(f.id);
+    if(curFx(T.cur)===f.id){M.cfg.size=size;M.cfg.sel=null;sqTeam=0;sqNote='';save();nm=null;render()}
+    return true;
+  }
+  render();return true;
+}
+/* everything that has no button at the bottom of the screen */
+function moreView(){
+  const camera=`camera.html?db=${encodeURIComponent(sync.db)}&code=${encodeURIComponent(sync.code)}`,owner=!TENANT&&signedIn();
+  return `<h3>☰ ${L('More','আরও')}</h3>
+  ${row('🏆',L('Tournaments','টুর্নামেন্ট'),'','tab:tours')}
+  ${row('📋',L('Scorecard','স্কোরকার্ড'),'','tab:card')}
+  ${row('🥇',L('Results and points','ফলাফল ও পয়েন্ট'),'','tab:results')}
+  ${row('⚙️',L('Match setup','ম্যাচ সেটআপ'),L('Names, overs, free hit','নাম, ওভার, ফ্রি হিট'),'tab:setup')}
+  ${row('🎥',L('Camera','ক্যামেরা'),'','',camera)}
+  ${row('🔗',L('Viewer link','দর্শক লিংক'),'','tab:link')}
+  ${row('📊',L('Dashboard and backup','ড্যাশবোর্ড ও ব্যাকআপ'),'','tab:dash')}
+  ${owner?row('💼',L('Rental management','ভাড়া ব্যবস্থাপনা'),'','rent:open'):''}
+  ${row('🎨',L('Settings','সেটিংস'),L('Language, screen size, theme','ভাষা, লেখার মাপ, থিম'),'tab:settings')}
+  ${TENANT?'':row('🔧',L('Advanced: connection','উন্নত: সংযোগ সেটিংস'),L('Change only if you must','দরকার না হলে বদলাবেন না'),'tab:adv')}`;
 }
 /* one saved match, shown without changing which match is being scored */
 function scView(){
@@ -78,12 +149,12 @@ function settingsView(){
   return `<div class="card"><h3>⚙️ ${L('Settings','সেটিংস')}</h3>${btn('🌐 '+L('বাংলায় দেখুন','Show in English'),'lang','blue')}
   <div class="zoomrow"><span>${L('Screen size','স্ক্রিনের মাপ')}: ${Math.round(zoom*100)}%</span>${btn('A−','zoom:down')}${btn('A+','zoom:up')}</div></div>
   ${btn('🎨 '+(TENANT?L('Theme settings','থিম সেটিং'):L('Theme Management','থিম ম্যানেজমেন্ট')),'tab:themes','purple')}
-  ${btn('📊 '+L('Dashboard and backup','ড্যাশবোর্ড ও ব্যাকআপ'),'tab:dash','yel')}
   ${signedIn()?`<div class="card"><div id="cnote" class="gold">${cnote}</div>${btn(TENANT?L('Log out','লগআউট'):L('Admin log out','অ্যাডমিন লগআউট'),'aout','red')}</div>`:ADMIN.apiKey?loginCard():''}
   ${version()}`;
 }
 /* buttons that belong to these pages */
 function homeClick(a,x,y){
+  if(a.startsWith('nm'))return nmClick(a,x);
   if(a==='thub'){openTour(x);del=null;tab='hub';}
   else if(a==='tsc'){panelId=x||'';tab='sc';}
   else if(a==='tlive'){
