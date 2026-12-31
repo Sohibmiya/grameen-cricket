@@ -10,7 +10,7 @@ const ICONS={
 };
 const tileIn=(k,name)=>`<span class="ring">${icon(ICONS[k])}</span><span>${name}</span>`;
 const tile=(k,color,name,action,more='')=>`<button class="tile ${more}" style="--a:${color}" data-a="${action}">${tileIn(k,name)}</button>`;
-const version=()=>`<small style="text-align:center">${L('Version 41','সংস্করণ ৪১')}</small>`;
+const version=()=>`<small style="text-align:center">${L('Version 42','সংস্করণ ৪২')}</small>`;
 
 /* every match of one tournament that has been started: '' is the match outside the fixtures */
 const matchesOf=t=>['',...(t.fixtures||[]).map(x=>x.id)].map(fx=>{
@@ -145,16 +145,34 @@ function scView(){
   return v?withM(v.m,()=>`<h3>${versus(v.m)}</h3>${cardView()}`):hubView();
 }
 const linkView=()=>publicCard()||`<div class="card"><h3>🔗 ${L('Viewer link','দর্শক লিংক')}</h3><div class="gold" style="overflow-wrap:anywhere;user-select:all">${esc(pageUrl())}</div></div>`;
+/* customers install from their own login page */
+const appShareUrl=()=>new URL(TENANT?'panel.html':'./',location.href).href;
+let appNote='';
+function appClick(a){
+  if(a==='appget'){
+    const g=window.gcApp;
+    appNote=g&&g.installed()?L('The app is already installed.','অ্যাপ আগেই ইনস্টল করা আছে।'):g&&g.install()?'':L('In Chrome press ⋮ then "Add to Home screen". On iPhone, in Safari press Share then "Add to Home Screen".','Chrome-এ ⋮ চেপে "Add to Home screen" দিন। iPhone-এ Safari-তে Share চেপে "Add to Home Screen" দিন।');
+  }else{
+    const u=appShareUrl(),done=()=>{appNote=L('Link copied.','লিংক কপি হয়েছে।');render()},no=()=>{appNote=L('Press and hold the link above to copy it.','ওপরের লিংকটা চেপে ধরে কপি করুন।');render()};
+    if(navigator.share)navigator.share({title:'Grameen Cricket',url:u}).catch(()=>{});
+    else if(navigator.clipboard)navigator.clipboard.writeText(u).then(done,no);else no();
+    return true;
+  }
+  render();return true;
+}
 function settingsView(){
   return `<div class="card"><h3>⚙️ ${L('Settings','সেটিংস')}</h3>${btn('🌐 '+L('বাংলায় দেখুন','Show in English'),'lang','blue')}
   <div class="zoomrow"><span>${L('Screen size','স্ক্রিনের মাপ')}: ${Math.round(zoom*100)}%</span>${btn('A−','zoom:down')}${btn('A+','zoom:up')}</div></div>
   ${btn('🎨 '+(TENANT?L('Theme settings','থিম সেটিং'):L('Theme Management','থিম ম্যানেজমেন্ট')),'tab:themes','purple')}
+  <div class="card"><h3>📲 ${L('App','অ্যাপ')}</h3>${btn('📲 '+L('Install the app','অ্যাপ ইনস্টল করুন'),'appget','blue')}${btn('🔗 '+L('Send the app link','অ্যাপের লিংক পাঠান'),'appsend')}
+  <div class="gold" style="overflow-wrap:anywhere;user-select:all">${esc(appShareUrl())}</div>${appNote?`<div>${esc(appNote)}</div>`:''}</div>
   ${signedIn()?`<div class="card"><div id="cnote" class="gold">${cnote}</div>${btn(TENANT?L('Log out','লগআউট'):L('Admin log out','অ্যাডমিন লগআউট'),'aout','red')}</div>`:ADMIN.apiKey?loginCard():''}
   ${version()}`;
 }
 /* buttons that belong to these pages */
 function homeClick(a,x,y){
   if(a.startsWith('nm'))return nmClick(a,x);
+  if(a==='appget'||a==='appsend')return appClick(a);
   if(a==='thub'){openTour(x);del=null;tab='hub';}
   else if(a==='tsc'){panelId=x||'';tab='sc';}
   else if(a==='tlive'){
