@@ -222,6 +222,7 @@ function show(){$('bar').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$
 function btn(t,fn){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;$('bar').appendChild(b)}
 function paintPrg(){
   frames.forEach((f,i)=>f.classList.toggle('on',i===sel));[...$('bar').children].forEach((b,i)=>{if(i<4){b.classList.toggle('on',i===sel);b.textContent=(conn[i]?'🟢 ':'⚪ ')+L('Cam','ক্যাম')+' '+(i+1)}});
+  const r=$('rpb');if(r)r.textContent=!rp?L('🎬 Replay: OFF','🎬 রিপ্লে: বন্ধ'):conn[0]?L('🎬 Replay: ON','🎬 রিপ্লে: চালু'):L('🎬 Replay: ON, but camera 1 is missing','🎬 রিপ্লে চালু, কিন্তু ক্যামেরা ১ নেই');
   $('lost').hidden=conn[sel];$('lost').textContent=L(`Camera ${sel+1} is not connected`,`ক্যামেরা ${sel+1} যুক্ত নেই`);
 }
 /* the broadcast screen tells the controller what it is really showing */
@@ -376,13 +377,15 @@ function scoreFeed(d){
 $('set').onsubmit=e=>{
   e.preventDefault();if(!begin('prg'))return;
   /* every camera starts silent: a phone may refuse to start a video that has sound, and the speaker feeds the camera's microphone */
+  /* the second, delayed copy of camera 1 that the replay is cut from */
+  const lateFrame=()=>{late=document.createElement('iframe');late.id='late';late.allow='autoplay; fullscreen';late.src=`https://vdo.ninja/?view=${cfg.cam}c1&cleanoutput&autoplay&noaudio&chunkbuffer=${RPDELAY}&chunkbufferadaptive=0${cover()}`;$('stage').appendChild(late);
+    document.fonts?.load('40px Anton');document.fonts?.load('900 20px Montserrat')};
   const startVideo=()=>{frames=[1,2,3,4].map(n=>{const f=frame(n,'&noaudio');$('stage').appendChild(f);return f});
-    if(rp){late=document.createElement('iframe');late.id='late';late.allow='autoplay; fullscreen';late.src=`https://vdo.ninja/?view=${cfg.cam}c1&cleanoutput&autoplay&noaudio&chunkbuffer=${RPDELAY}&chunkbufferadaptive=0${cover()}`;$('stage').appendChild(late);
-      document.fonts?.load('40px Anton');document.fonts?.load('900 20px Montserrat')}
+    if(rp)lateFrame();
     paintPrg()};
   if(navigator.userActivation&&navigator.userActivation.hasBeenActive)startVideo();
   else{const g=document.createElement('button');g.type='button';g.id='gate';
-    g.innerHTML=`<b>▶ ${L('Start the live screen','লাইভ স্ক্রিন চালু করুন')}</b><span>${L('Press once to show the camera.','ক্যামেরার ছবি আনতে একবার চাপুন।')}</span>`;
+    g.innerHTML=`<b>▶ ${L('Start the live screen','লাইভ স্ক্রিন চালু করুন')}</b><span>${L('Press once to show the camera.','ক্যামেরার ছবি আনতে একবার চাপুন।')}</span><span>${rp?L('🎬 Auto replay: ON','🎬 অটো রিপ্লে: চালু'):L('🎬 Auto replay: OFF (tap the picture later to switch it on)','🎬 অটো রিপ্লে: বন্ধ (পরে ছবিতে চাপ দিয়ে চালু করা যাবে)')}</span>`;
     g.onclick=()=>{g.remove();startVideo();keepAwake();document.documentElement.requestFullscreen?.().catch(()=>{})};
     document.body.appendChild(g)}
   [0,1,2,3].forEach(i=>btn('',()=>choose(i)));
@@ -401,6 +404,16 @@ $('set').onsubmit=e=>{
     if(cover()!==was){conn.fill(false);paintPrg()}
   };
   sized();$('bar').appendChild(size);
+  /* replay can be switched on here, so a live phone opened with an old link does not stay without it */
+  const rpb=document.createElement('button');rpb.type='button';rpb.id='rpb';
+  rpb.onclick=()=>{
+    if(!frames[0])return;rpStop();rp=!rp;try{localStorage.setItem('gramReplay',rp?'1':'0')}catch(e){}
+    const u=new URL(location.href);if(u.searchParams.get('go')){rp?u.searchParams.set('rp','1'):u.searchParams.delete('rp');history.replaceState(history.state,'',u)}
+    if(rp)lateFrame();else if(late){late.remove();late=null}
+    frames.forEach(f=>{const base=f.src.replace(/&nochunked(?=&|$)/,'').replace(/&cover(?=&|$)/,'');f.src=base+(rp?'&nochunked':'')+cover()});
+    conn.fill(false);paintPrg();rpText();links();show();
+  };
+  $('bar').appendChild(rpb);
   Board.draw($('board'),null);paintPrg();show();listen(cfg.code,scoreFeed);
   beat();setInterval(beat,5000);
 };
