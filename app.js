@@ -25,7 +25,7 @@
     const lang=document.querySelector('header #lang');
     if(lang){
       lang.before(top);
-      const css=document.createElement('style');css.textContent='body.welcome header{gap:8px}body.welcome header>#appbtn{display:block}';document.head.appendChild(css);
+      const css=document.createElement('style');css.textContent='body.welcome header{gap:8px}body.welcome header>#appbtn,body.welcome header>#rebtn{display:block}';document.head.appendChild(css);
       new MutationObserver(label).observe(lang,{childList:true});
     }else{top.style.cssText+=';position:fixed;top:12px;right:12px;z-index:5';document.body.appendChild(top)}
     top.onclick=()=>{
@@ -35,6 +35,25 @@
       if(typeof appClick==='function'){tab='settings';appClick('appget');scrollTo(0,document.body.scrollHeight)}
       else{const n=document.getElementById('note');if(n)n.textContent=bangla()?'Chrome-এ ⋮ চেপে "Add to Home screen" দিন।':'In Chrome press ⋮ then "Add to Home screen".'}
     };
+  }
+  if(installed()){
+    /* an app is not reloaded by pulling the page down; there is a button for that */
+    const css=document.createElement('style');css.textContent='html,body{overscroll-behavior-y:contain}';document.head.appendChild(css);
+    const re=document.createElement('button');re.type='button';re.id='rebtn';re.textContent='⟳';re.setAttribute('aria-label','Refresh');
+    re.style.cssText=top.style.cssText+';font-size:1rem;line-height:1.1';
+    if(top.parentNode===document.body)re.style.right='96px';
+    re.onclick=()=>location.reload();top.before(re);
+    /* a newly published version is picked up by itself, but never during a match or while something is being filled in */
+    const page=()=>fetch(location.pathname,{cache:'no-store'}).then(r=>r.ok?r.text():null).catch(()=>null);
+    let first=null,newer=false;page().then(t=>first=t);
+    const busy=()=>document.body.classList.contains('playing')||
+      [...document.querySelectorAll('input,textarea')].some(i=>i===document.activeElement||(!['checkbox','radio','file','range','color'].includes(i.type)&&i.value!==i.defaultValue));
+    const check=async()=>{
+      if(document.visibilityState!=='visible'||!navigator.onLine)return;
+      if(!newer){const now=await page();if(first===null){first=now;return}newer=now!==null&&now!==first}
+      if(newer&&!busy())location.reload();
+    };
+    addEventListener('visibilitychange',check);setInterval(check,5*60000);
   }
   addEventListener('appinstalled',()=>{ask=null;label()});
 })();
