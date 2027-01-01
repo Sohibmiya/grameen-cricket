@@ -1,6 +1,6 @@
 /* lets the panel be installed on the phone like an app */
 (()=>{
-  const customer=/panel\.html$/.test(location.pathname)||/[?&](c=c|db=[^&]*%2Ft%2Fc)/.test(location.search);
+  const customer=/(\/|\/index\.html|\/panel\.html)$/.test(location.pathname)||/[?&](c=c|db=[^&]*%2Ft%2Fc)/.test(location.search);
   const link=document.createElement('link');link.rel='manifest';link.href=customer?'panel.webmanifest':'app.webmanifest';document.head.appendChild(link);
   if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
   let ask=null;

@@ -202,7 +202,7 @@ const rpText=()=>{$('rpsw').textContent=rp?L('🎬 Auto replay: ON','🎬 অট
 $('rpsw').onclick=()=>{rp=!rp;try{localStorage.setItem('gramReplay',rp?'1':'0')}catch(e){}rpText();links()};
 $('lang').onclick=()=>{lang=L('bn','en');try{localStorage.setItem('gramLang',lang)}catch(e){}paint()};
 $('cam').oninput=links;
-$('home').href='index.html'+(TENANT?'?c='+TENANT:'');
+$('home').href='admin.html'+(TENANT?'?c='+TENANT:'');
 if(q.get('go')==='live'&&/^[a-zA-Z0-9]{6,40}$/.test(q.get('cam')||''))$('cam').value=q.get('cam');
 paint();const named=shareName().then(links);
 /* ---- state: a camera is "connected" only after its video player reports a real connection ---- */

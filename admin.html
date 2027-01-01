@@ -1,0 +1,1418 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>গ্রাম ক্রিকেট স্কোরার</title>
+<meta name="claude:search" content="Bengali mobile cricket scoring panel. A scorer enters runs, wides, no balls, byes and wickets and sees a live score strip and full scorecard. Overs, squad size and player names are editable.">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-180.png">
+<script src="app.js?v=6" defer></script>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#04102a;--card:#0a1c46;--fg:#fff;--mut:#a9bbe0;--line:#2a5cc4;--gold:#ffd60a;--green:#17a81f;--red:#e3141c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 100% 0,#1c4fa8 0,transparent 45%),linear-gradient(#04102a 60%,#0b3d16);background-attachment:fixed;color:var(--fg);font:16px/1.4 'Hind Siliguri',sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-bottom:2px solid var(--line);background:#06153a}
+header svg{width:52px;height:52px;flex:none}
+.brand{font-weight:700;font-size:1.25rem;line-height:1;font-style:italic}.brand span{display:block;color:#3fe02c}
+.slogan{flex:1 1 200px;text-align:center;font-weight:700;border-bottom:3px solid var(--green);order:3}
+#status{margin-left:auto;text-align:right;font-size:.85rem}
+.live{display:inline-block;background:#56627e;border-radius:20px;padding:1px 12px;font-weight:700}.live.on{background:var(--red)}
+.shell{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);max-width:1100px;margin:auto;padding:10px 10px 30px}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-content:start}
+main{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr);align-content:start}
+@media(min-width:860px){.shell{grid-template-columns:190px minmax(0,1fr)}#tabs{grid-template-columns:1fr}.slogan{order:0}}
+button,select,input,textarea{font:inherit;color:#fff;background:linear-gradient(#123a86,#0b2458);border:1.5px solid var(--line);border-radius:10px;padding:10px 6px;min-width:0;width:100%}
+input,textarea{background:#061332}
+button{cursor:pointer;font-weight:700;box-shadow:0 3px 8px #0008}button:active{transform:translateY(2px)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold)}
+button:disabled{opacity:.55}select:disabled{opacity:1;color:#fff;cursor:default}
+.sel,.main{background:linear-gradient(#2fce32,#0e7a18);border-color:#6dff6a}
+.red{background:linear-gradient(#ff3b3b,#b00012);border-color:#ff8a8a}
+.blue{background:linear-gradient(#1f86ff,#0a4fcf);border-color:#7cc0ff}
+.yel{background:linear-gradient(#ffe13b,#e8a800);border-color:#fff3a0;color:#1b1300}
+.purple{background:linear-gradient(#8b2cf5,#5310b0);border-color:#c692ff}
+.orange{background:linear-gradient(#ff9a1f,#e05a00);border-color:#ffc47a}
+.strip{display:grid;gap:6px;min-width:0}
+.teams{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:stretch}
+.team{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:14px;padding:10px 6px;font-weight:700;border:2px solid #4da0ff;background:linear-gradient(135deg,#0d55d8,#06215f);overflow-wrap:anywhere;min-width:0}
+.team.b{border-color:#59f25a;background:linear-gradient(225deg,#19a424,#07420f)}.team.bat{box-shadow:0 0 14px var(--gold)}
+.vs{align-self:center;color:var(--gold);font:italic 700 2rem/1 sans-serif;text-shadow:0 0 12px #f90}
+.bar,.info{border:1.5px solid var(--line);border-radius:12px;background:#071a46;padding:8px 10px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.sc{color:var(--gold);font-size:2rem;font-variant-numeric:tabular-nums}
+.r{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.gold{color:var(--gold);font-weight:700}
+.card{background:linear-gradient(#0a1f52,#061332);border:1.5px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px;min-width:0}
+.control{border:2.5px solid var(--gold);box-shadow:0 0 14px #ffd60a55}
+.pad{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.pad .run{grid-column:span 1}.pad .out{grid-column:4;grid-row:1/span 3;font-size:1.5rem}
+.run{font-size:1.6rem;min-height:58px}
+.g{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.who{display:grid;grid-template-columns:105px minmax(0,1fr);align-items:center;gap:8px;border:1.5px solid var(--gold);border-radius:12px;padding:6px 8px;color:var(--gold);font-weight:700}
+label{display:grid;gap:4px;color:var(--mut);font-size:.9rem}label.who{display:grid;color:var(--gold);font-size:.95rem}
+.balls{display:flex;gap:6px;flex-wrap:wrap}.balls span{border:1.5px solid var(--gold);border-radius:20px;padding:0 9px;min-width:30px;text-align:center}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid #2a4a8c;padding:5px 4px;text-align:right}td:first-child,th:first-child{text-align:left}
+small{color:var(--mut)}h3{margin:0;font-size:1.1rem}
+#lang{width:auto;justify-self:end;padding:4px 14px}
+body{margin:0}#tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+#tabs a{display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;text-decoration:none;font-weight:700;background:linear-gradient(#123a86,#0b2458);border:1.5px solid var(--line);border-radius:10px;padding:8px 4px}
+.cup{display:none}.keys,.players{display:grid;gap:8px}
+/* wide screens and phones held sideways: the layout of the supplied picture */
+@media(min-width:640px){
+header{flex-wrap:nowrap;padding:8px 14px}.slogan{order:0;flex:1}
+.shell{grid-template-columns:150px minmax(0,1fr);max-width:1200px}
+#tabs{grid-template-columns:1fr;gap:6px}
+#tabs button,#tabs a{text-align:left;justify-content:flex-start;padding:10px}
+.cup{display:grid;justify-items:center;text-align:center;border:1.5px solid var(--line);border-radius:14px;padding:12px 4px;background:#071a46;color:var(--gold)}
+.cup i{font-style:normal;font-size:3rem}.cup span{color:#fff;font-size:.8rem}
+main{position:relative}#lang{position:absolute;right:0;top:0;z-index:2;font-size:.8rem;padding:2px 10px}
+.strip{margin-top:30px}
+.keys{grid-template-columns:minmax(0,3fr) minmax(0,1fr)}.keys .g{grid-template-columns:1fr}.keys .run{min-height:48px}
+.players{grid-template-columns:repeat(2,minmax(0,1fr))}.who{grid-template-columns:auto minmax(0,1fr)}
+#view{grid-template-columns:repeat(2,minmax(0,1fr))}#view>*{grid-column:1/-1}
+#view>.control~.card{grid-column:auto}
+}
+body.welcome header,body.welcome #tabs,body.welcome #strip{display:none}
+body.welcome .shell{grid-template-columns:minmax(0,1fr);max-width:520px}
+body.welcome #lang{position:static}
+body.welcome #view{grid-template-columns:minmax(0,1fr)}body.welcome #view>.control~.card{grid-column:1/-1}
+.hello{text-align:center}.hello svg{width:110px;height:110px}
+.hello h1{margin:6px 0 0;font-size:2.2rem;font-style:italic;line-height:1.1}.hello h1 span{color:#3fe02c}
+.hello p{margin:6px 0;font-weight:700}
+.today{text-align:center}.today .team .sc{display:block;font-size:1.5rem}
+.enter{font-size:1.4rem;padding:16px}
+/* compact sizing that follows the phone width */
+html{-webkit-text-size-adjust:100%}
+body{font-size:clamp(13px,3.8vw,15px)}
+@media(max-width:639px){
+header{padding:6px 8px;gap:6px}header svg{width:36px;height:36px}.brand{font-size:1rem}.slogan{font-size:.85rem}
+.shell{padding:6px 6px 20px;gap:6px}main{gap:6px}
+#tabs{gap:4px}#tabs button,#tabs a{font-size:.72rem;padding:6px 1px;overflow-wrap:anywhere}
+.card{padding:8px;gap:8px}.run{min-height:46px;font-size:1.35rem}button,select,input,textarea{padding:8px 4px}
+.team{padding:6px 4px}.sc{font-size:1.6rem}.vs{font-size:1.4rem}.g,.pad,.g3{gap:5px}
+.who{grid-template-columns:84px minmax(0,1fr)}
+}
+.tname{text-align:center;font-weight:700;color:var(--gold);overflow-wrap:anywhere}
+.strip[hidden]{display:none}body.welcome #view{gap:8px}
+.hello{display:flex;align-items:center;justify-content:center;gap:10px;text-align:left}
+.hello svg{width:52px;height:52px;flex:none}.hello h1{font-size:clamp(1.15rem,6vw,1.6rem);margin:0}.hello p{margin:0;font-size:.82rem}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.add button{width:auto;padding-inline:14px}
+.tours{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+.tour{text-align:center;gap:4px;padding:8px}.tour.now{border-color:var(--gold)}
+.tour input{font-weight:700;text-align:center;padding:5px}
+.vsline{overflow-wrap:anywhere}.vsline b{color:var(--gold)}
+.acts{display:flex;gap:6px}.acts button{min-width:0}.acts .red{width:auto;min-width:52px}
+body.welcome .shell{max-width:900px}
+summary{cursor:pointer;font-weight:700}details.card>*:not(summary){margin-top:8px}
+.pic{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;object-fit:cover;background:#061332;border:1.5px solid var(--gold);flex:none;font-size:1.1rem;vertical-align:middle}
+img.pic:not([src]){visibility:hidden}.pic.big{width:54px;height:54px;background:#fff}.pic.mini{width:26px;height:26px;margin-right:5px}
+.thead{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px}.thead b{flex:1;min-width:0;overflow-wrap:anywhere}
+.logorow{display:flex;justify-content:center}.logobtn{display:flex;align-items:center;justify-content:center;gap:10px;border:2px dashed var(--gold);padding:10px}
+.plist{border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.prow{display:grid;grid-template-columns:24px 62px minmax(0,1fr) 36px;gap:6px;align-items:center;padding:6px;border-bottom:1px solid #2a4a8c}
+.prow:last-child{border-bottom:0}.prow:nth-child(odd){background:#0d2a66}.prow.head{background:#123a86;font-weight:700;font-size:.8rem;text-align:center}
+.prow.none{display:block;text-align:center}.prow .no{text-align:center;font-weight:700;color:var(--gold)}
+.prow .shot{display:grid;justify-items:center;gap:2px;padding:3px 0;line-height:1.1}.prow .shot small{color:#fff;font-size:.68rem}.prow .x{padding:8px 0}
+label.who:has(.pic){grid-template-columns:auto auto minmax(0,1fr)}
+#tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:640px){#tabs{grid-template-columns:1fr}}
+.stats{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+.stat{background:linear-gradient(#123a86,#071a46);border:1.5px solid var(--line);border-radius:14px;text-align:center;padding:10px 4px}.stat b{display:block;font-size:1.8rem;color:var(--gold)}.stat span{font-size:.8rem}
+.chip{justify-self:center;border-radius:20px;padding:1px 12px;font-weight:700;background:#56627e}.chip.running{background:var(--green)}.chip.completed{background:#8b6b00}
+.tour>.pic{justify-self:center}.banner{width:100%;aspect-ratio:8/3;object-fit:cover;border-radius:12px;border:1.5px solid var(--gold)}img.banner:not([src]){display:none}
+input[type=date]{color-scheme:dark}
+.pinfo{display:grid;gap:4px;min-width:0}.pinfo>div{display:grid;grid-template-columns:70px minmax(0,1fr);gap:4px}.pinfo input,.pinfo select{padding:6px 4px}
+.grow{display:flex;align-items:center;gap:8px}.grow b,.grow span:not(.pic){flex:1;min-width:0;overflow-wrap:anywhere}.grow .x{width:auto;padding:4px 10px}.grow .pic.mini{margin:0}
+#tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pts{white-space:nowrap;font-size:.82rem}.pts td:nth-child(2),.pts th:nth-child(2){text-align:left;white-space:normal;min-width:84px}
+.linkbtn{display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;font-weight:700;border:1.5px solid var(--line);border-radius:10px;background:linear-gradient(#123a86,#0b2458)}button.small{width:auto;padding:4px 12px}
+.vsrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;text-align:center}.vsrow>div{display:grid;justify-items:center;overflow-wrap:anywhere}.vsrow .vs{font-size:1.3rem}
+.fx{text-align:center}.fx.live{border-color:var(--red)}.fx.done{border-color:var(--green)}.fx.cancel{opacity:.65}
+@media(min-width:640px){#tabs{grid-template-columns:1fr}}
+
+/* ---- finish: one type scale that follows the phone, calm surfaces, even spacing ---- */
+html{font-size:clamp(13px,3.9vw,16px);background:#04102a}
+body{font-size:.9rem;line-height:1.4;background:#04102a linear-gradient(180deg,#0a1f4d 0,#04102a 260px);background-attachment:scroll;-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
+header{flex-wrap:wrap;gap:8px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));background:#06153a;border-bottom:1px solid #1d3f86}
+header svg{width:34px;height:34px}
+.brand{font-size:.95rem;letter-spacing:.3px}
+.slogan{order:3;flex:1 0 100%;font-size:.72rem;font-weight:600;color:var(--mut);border:0;line-height:1.2}
+#status{font-size:.68rem;line-height:1.35;color:var(--mut)}.live{font-size:.68rem;padding:0 8px;color:#fff}
+#lang{position:static;width:auto;min-height:0;padding:5px 10px;font-size:.75rem;border-radius:20px;box-shadow:none}
+.shell{padding:8px 8px 24px;gap:8px}main{gap:8px}
+#view{gap:10px!important}
+#tabs{gap:5px}
+#tabs button,#tabs a{min-height:36px;padding:5px 3px;font-size:.72rem;font-weight:600;line-height:1.2;border:1px solid #23498f;border-radius:9px;background:#0b1f4e;box-shadow:none}
+#tabs button.sel{background:linear-gradient(#21b52a,#127a1c);border-color:#4ad052}
+button,select,input,textarea{border-width:1px;border-radius:10px;min-height:42px;padding:8px;font-size:.88rem;line-height:1.25}
+textarea{line-height:1.5}
+button{font-weight:600;box-shadow:0 1px 3px #0006;background:linear-gradient(#153d8c,#0d2a66)}
+button.sel,button.main{background:linear-gradient(#21b52a,#127a1c);border-color:#4ad052}
+button.red{background:linear-gradient(#e8333b,#a90f1c);border-color:#ff7b81}
+button.blue{background:linear-gradient(#2379ee,#1052bd);border-color:#6fabff}
+button.yel{background:linear-gradient(#ffdc3d,#e5ab06);border-color:#ffec8a;color:#1b1300}
+button.purple{background:linear-gradient(#7d35d9,#55189f);border-color:#b287ef}
+button.orange{background:linear-gradient(#f5891c,#c95305);border-color:#ffb368}
+.card{border-width:1px;border-color:#23498f;border-radius:12px;padding:10px;gap:8px;background:#08193f}
+.control{border:1px solid #c9a70a;box-shadow:none}
+h2{font-size:1.15rem}h3{font-size:.98rem;line-height:1.3}small{font-size:.76rem;line-height:1.35}
+label{font-size:.78rem;gap:3px}
+.bar,.info{border-width:1px;border-color:#23498f;border-radius:10px;padding:7px 10px;background:#08193f}
+.tname{font-size:.85rem;line-height:1.3}
+.teams{gap:6px}.team{border-width:1px;border-radius:10px;padding:8px 6px;font-size:.86rem;line-height:1.25;min-height:46px}.team.bat{box-shadow:0 0 0 2px var(--gold)}
+.team .sc{font-size:1.1rem}
+.vs{font-size:1.15rem;text-shadow:none}
+.sc{font-size:1.6rem}
+.pad,.g,.g3{gap:6px}
+.run{min-height:48px;font-size:1.2rem;font-weight:700}.pad .out{font-size:1.15rem}
+.who{grid-template-columns:82px minmax(0,1fr);border-width:1px;border-color:#8a7410;border-radius:10px;padding:4px 6px}label.who{font-size:.8rem}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.stat{border-width:1px;border-radius:10px;padding:8px 2px}.stat b{font-size:1.3rem}.stat span{display:block;font-size:.68rem;line-height:1.25}
+.pic{width:36px;height:36px;font-size:.95rem;border-width:1px}.pic.big{width:46px;height:46px}.pic.mini{width:22px;height:22px}
+.r>*{min-width:0}.r b{text-align:right;overflow-wrap:anywhere}
+.tw{-webkit-overflow-scrolling:touch}table{font-size:.76rem}td,th{padding:5px 3px}th{color:var(--mut);font-weight:600}
+.pts td:nth-child(2),.pts th:nth-child(2){min-width:76px}.pts{font-size:.74rem}
+.vsrow>div{font-size:.86rem;line-height:1.25}
+.chip{font-size:.72rem}
+.enter{font-size:1.05rem;padding:12px}
+.hello h1{font-size:1.25rem}.hello p{font-size:.74rem;color:var(--mut)}
+.linkbtn{border-width:1px;border-radius:10px;min-height:42px;font-weight:600}
+button.small,.grow .x{min-height:32px}
+.prow{grid-template-columns:20px 54px minmax(0,1fr) 32px;gap:5px;padding:5px}.prow .x{min-height:34px;padding:4px 0}.prow .shot{min-height:0}
+.pinfo>div{grid-template-columns:58px minmax(0,1fr)}.pinfo input,.pinfo select{min-height:36px;padding:5px}
+summary{font-size:.88rem;line-height:1.6}
+/* the home screen keeps only the language switch from the header */
+body.welcome header{display:flex;justify-content:flex-end;background:none;border:0;padding-bottom:0}
+body.welcome header>:not(#lang){display:none}
+@media(min-width:640px){header{flex-wrap:nowrap}.slogan{order:0;flex:1}#tabs button,#tabs a{min-height:40px}#view{grid-template-columns:repeat(2,minmax(0,1fr))}body.welcome #view{grid-template-columns:minmax(0,1fr)}}
+#back{position:sticky;top:6px;z-index:5;justify-self:start;align-self:flex-start;width:auto;min-height:36px;padding:6px 14px;font-weight:700;box-shadow:0 3px 10px #0008}
+#back[hidden]{display:none}
+input[data-tn]{touch-action:manipulation}
+input[data-tn][readonly]{border-color:transparent;background:transparent;cursor:pointer}
+.pvbox{width:100%;aspect-ratio:16/9;border-radius:8px}
+#pv{position:relative;width:100%;height:100%;background:linear-gradient(#5b86b8 0 28%,#2f5d34 28% 36%,#4a9a46 36%);cursor:pointer}
+#pv.full{position:fixed;z-index:50;top:50%;left:50%;width:min(100vh,177.7vw);height:min(100vw,56.25vh);transform:translate(-50%,-50%) rotate(90deg)}
+@media(orientation:landscape){#pv.full{width:min(100vw,177.7vh);height:min(100vh,56.25vw);transform:translate(-50%,-50%)}}
+.zoomrow{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:8px;align-items:center}
+#pv.full{zoom:calc(1 / var(--zoom,1))}
+/* While a match is on, the header and page buttons move into a corner menu. */
+#mlive,#menu[hidden]{display:none}
+body.playing #mlive{display:inline}
+#shade{display:none}
+body.playing header,body.playing #tabs{display:none}
+#top.plain{display:contents}
+body.playing #top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;position:sticky;top:0;z-index:30;padding:6px 0;background:#04102a;border-bottom:1px solid #23498f}
+body.playing #top #back{position:static;justify-self:start;box-shadow:none}
+body.playing .shell{grid-template-columns:minmax(0,1fr)}
+#mlive{font-size:.75rem;font-weight:800;letter-spacing:.05em;color:#9fb0d0}#mlive.on{color:#ff4b55}
+#menu{justify-self:end;width:44px;min-height:38px;padding:0;font-size:1.3rem;border-radius:10px;border:1px solid #f2b90c;background:#0b1f4e;color:#ffd23a}
+body.playing.menu #shade{display:block;position:fixed;inset:0;z-index:25;background:#0009}
+body.playing.menu #tabs{display:grid;grid-template-columns:minmax(0,1fr);position:fixed;z-index:40;top:58px;right:10px;width:min(230px,78vw);max-height:75%;overflow:auto;gap:4px;padding:8px;background:#08193f;border:1px solid #f2b90c;border-radius:14px;box-shadow:0 10px 30px #000c}
+body.playing.menu #tabs button,body.playing.menu #tabs a{display:flex;align-items:center;border-radius:9px;justify-content:flex-start;text-align:left;min-height:40px;padding:6px 12px;font-size:.85rem}
+.card.fold>h3{display:flex;align-items:center;gap:8px;margin:0;min-height:34px;cursor:pointer;user-select:none}
+.card.fold>h3::after{content:"▸";margin-left:auto;color:#ffd23a;font-size:1.1em}
+.card.fold.open>h3{margin-bottom:8px}.card.fold.open>h3::after{content:"▾"}
+.card.fold:not(.open)>:not(h3){display:none}.card.fold{padding-block:6px}
+#netsum{font-weight:600;font-size:.75rem}#netsum.ok{color:#5dff6a}#netsum.bad{color:#ff6b6b}#netsum:empty{display:none}
+#netsum+*{margin-left:0}
+.tools>button{min-height:44px}
+.pad>[data-a="run:6"]{grid-column:span 3}
+.tvbtns>button{min-height:44px;overflow-wrap:anywhere}button:disabled{opacity:.4}
+
+/* ---- premium finish ---- */
+body{background:radial-gradient(ellipse at 50% -10%,#163a86 0,#04102a 52%) fixed,#04102a}
+header{background:linear-gradient(100deg,#06391d,#0a1f55);border-bottom:2px solid #ffd23a;box-shadow:0 6px 18px #0008}
+.card{background:linear-gradient(160deg,#0f2458,#07153a);box-shadow:0 8px 20px #0006,inset 0 1px 0 #ffffff14}
+.control{border-color:#e0b80c;box-shadow:0 0 0 1px #ffd23a22,0 8px 22px #0008}
+button{box-shadow:0 3px 9px #0006,inset 0 1px 0 #ffffff26;border-radius:12px}
+#tabs button.sel{border-color:#ffd23a;box-shadow:0 0 12px #2fce3266}
+input:focus,select:focus,textarea:focus{border-color:#ffd23a;box-shadow:0 0 0 3px #ffd23a33}
+h3{display:flex;align-items:center;gap:8px}h3::before{content:'';flex:none;width:4px;height:1em;border-radius:2px;background:linear-gradient(#ffd23a,#17a84a)}
+.thead h3::before{content:none}
+.stat{box-shadow:inset 0 1px 0 #ffffff1f,0 6px 14px #0005}
+.hello{justify-content:flex-start;padding:14px;border-radius:18px;border:1px solid #c9a70a;background:linear-gradient(120deg,#0a4a22,#0b2a6b 70%,#08163c);box-shadow:0 10px 26px #0009}
+.hello svg{width:58px;height:58px;filter:drop-shadow(0 0 10px #3fe02c77)}.hello h1{overflow-wrap:anywhere}.hello p{color:#d6e2ff}
+.rentstrip{display:grid;gap:6px;padding:10px 12px;border-radius:14px;border:1px solid #23498f;background:#08193f}
+.meter{height:7px;border-radius:4px;background:#ffffff1f;overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,#17a84a,#ffd23a)}.meter.low i{background:linear-gradient(90deg,#ff9a1f,#e3141c)}
+.rbanner{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;border:1px solid #c9a70a;background:linear-gradient(120deg,#3a2a05,#0b2a6b 75%,#08163c);box-shadow:0 10px 26px #0009}
+.rbanner i{font-style:normal;font-size:2rem}.rbanner b{display:block;font-size:1.15rem;line-height:1.2}.rbanner span{font-size:.75rem;color:#d6e2ff}
+.stat.g1{border-color:#2fce32}.stat.g1 b{color:#5dff6a}.stat.r1{border-color:#e3141c}.stat.r1 b{color:#ff7b81}
+.cust{gap:7px}.cust .top{display:flex;align-items:center;gap:10px}.cust .top>div{flex:1;min-width:0;overflow-wrap:anywhere}.cust .top b{display:block;font-size:1rem}
+.avatar{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.1rem;color:#1b1300;background:linear-gradient(#ffdc3d,#e5ab06)}
+.step{display:flex;align-items:center;gap:8px;margin-top:4px;font-weight:700;color:#ffd23a;border-bottom:1px solid #23498f;padding-bottom:4px}
+.step i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#ffd23a;color:#1b1300;font-size:.8rem}
+.red.small{min-height:32px;padding:4px 10px;justify-self:start;width:auto}
+.kv{display:grid;gap:7px;padding:10px;border-radius:10px;background:#0b1d4a}
+.sqlist{display:grid;gap:5px}.sqrow{display:grid;grid-template-columns:28px minmax(0,1fr) 62px;gap:6px;align-items:center}
+.sqrow>b{height:28px;border-radius:50%;display:grid;place-items:center;background:#ffd23a;color:#1b1300;font-size:.8rem}
+.sqrow input{min-height:38px;padding:6px 8px}.sqrow small{text-align:right;line-height:1.2}.sqrow.bench>b{background:#56627e;color:#fff}
+.sqsize{display:grid;grid-template-columns:minmax(0,1fr) 48px 32px 48px;gap:6px;align-items:center;text-align:center}.sqsize span{text-align:left;font-size:.82rem}
+/* home tiles and tournament steps */
+body.homepg .shell{grid-template-columns:minmax(0,1fr);max-width:520px}body.homepg #view{grid-template-columns:minmax(0,1fr)}
+#view .tile{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:14px 4px 11px;border-radius:18px;border:1px solid transparent;color:#fff;font-weight:700;text-decoration:none;text-align:center;background:linear-gradient(165deg,#173066,#08142f 70%) padding-box,linear-gradient(160deg,#ffe28a,#8a6a1a 35%,#24355f 65%,var(--a)) border-box;box-shadow:0 8px 16px #0009,inset 0 1px 0 #fff2}
+#view .tile.wide{flex-direction:row;gap:14px;padding:14px 18px;font-size:1.25rem;text-align:left}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ring{display:flex;flex:none;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 25%,color-mix(in srgb,var(--a) 55%,#0a1736),#0a1736 75%);border:1px solid var(--a);box-shadow:0 0 14px color-mix(in srgb,var(--a) 45%,transparent)}
+.ring svg{width:28px;height:28px}
+#view .goldbtn{width:100%;min-height:52px;border-radius:14px;font-size:1.15rem;font-weight:800;color:#231800;background:linear-gradient(#fff0a8,#f6c22a 48%,#d99a06);border:1px solid #ffeaa0;box-shadow:0 4px 0 #8a5f00,0 10px 20px #f6b80044,inset 0 1px 0 #fff;margin-bottom:4px}
+.livebox{border:2px solid #ffd31a;text-align:center;display:grid;gap:4px}.livebox .big{font-size:2.3rem;font-weight:800;color:#ffd31a;line-height:1.1}.livebox .badge{background:#e01822;border-radius:20px;padding:2px 10px;font-size:.72rem;font-weight:700}
+#view .step{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px;border-radius:16px;border:1px solid #2a58c0;background:#0e2050;color:#fff;box-shadow:0 8px 18px #0007,inset 0 1px 0 #ffffff14}
+.step i{flex:none;width:30px;height:30px;line-height:30px;border-radius:50%;text-align:center;font-style:normal;font-weight:800;background:#ffd31a;color:#111}.step i.ok{background:#2fd04a}
+.step span{flex:1;min-width:0}.step b,.step small{display:block}.step small{color:var(--mut);font-weight:400}
+.step em{flex:none;font-style:normal;font-size:.78rem;color:#ffd96a;border:1px solid #c9a51c;border-radius:20px;padding:4px 12px;background:#0a1736}
+.hubhead{text-align:center}.saved .r{align-items:center;gap:8px}.saved .r span{min-width:0}.saved .r small{display:block}.saved .r button{flex:none;width:auto}
+.sqrow.xi.on input{border-color:#2fd04a}
+#view .sqrow .tick{width:44px;min-height:42px;padding:0;font-size:1.2rem;font-weight:800;border:2px solid #4b6fc4;background:#0a1736}
+#view .sqrow.on .tick{background:#1c9c2a;border-color:#5dff6a}
+/* TV buttons and adverts */
+.tvgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tvgrid button{display:flex;align-items:center;gap:8px;text-align:left;min-height:52px;font-size:13px;line-height:1.25;padding:8px 10px;color:#fff;background:linear-gradient(165deg,#1a3670,#08142f);border:1px solid #c9a51c;border-radius:14px;box-shadow:0 5px 10px #0007,inset 0 1px 0 #ffffff22}
+.tvgrid button i{font-style:normal;font-size:20px;flex:none}
+.tvgrid button.on{color:#231800;background:linear-gradient(#fff0a8,#f6c22a 48%,#d99a06);border-color:#ffeaa0}
+.tvgrid button:disabled{opacity:.38;box-shadow:none}
+.tvcard h3{margin-top:6px}
+.adrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;margin:8px 0;padding:8px 10px;border-radius:14px;border:1px solid #2a58c0;background:linear-gradient(165deg,#132a5c,#0a1736);color:#fff}
+.adrow .pic{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;object-fit:cover}
+.adrow b{overflow-wrap:anywhere}.adrow div{grid-column:1/-1;display:flex;gap:6px}.adrow div button{flex:1 1 0;width:auto;min-width:0;padding:8px 4px;font-size:13px;margin:0}.adrow div button.red{flex:0 0 46px}
+.adform{display:grid;gap:8px;margin:8px 0}.filebtn{display:block;text-align:center;padding:12px;border-radius:12px;border:1px dashed #c9a51c;cursor:pointer}
+.adform img.adpre{width:100%;height:auto;max-height:160px;object-fit:contain;border-radius:10px}
+/* theme pages */
+.thgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.thcard.mine{border:2px solid var(--gold)}
+.thmini{width:100%;border-radius:10px;overflow:hidden;font-size:11px;line-height:1.5;border:1px solid #8886;aspect-ratio:2/1;object-fit:cover}
+.thmini i{display:block;font-style:italic;font-weight:700;padding:3px 8px}.thmini div{margin:7px;padding:6px 8px;border-radius:8px;display:grid;grid-template-columns:1fr auto auto auto;gap:2px 4px;align-items:center}
+.thmini b{font-size:17px}.thmini small{grid-row:2;font-size:10px}.thmini span{grid-row:1/span 2;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-weight:700}
+.thdots{display:flex;gap:4px}.thdots i{width:18px;height:18px;border-radius:50%;border:1px solid #8888}
+.thtags{display:flex;flex-wrap:wrap;gap:4px}.thtags span{font-size:.68rem;font-weight:700;border:1px solid var(--gold);color:var(--gold);border-radius:20px;padding:0 8px}
+.thcolor{display:grid;grid-template-columns:minmax(0,1fr) 48px 92px;gap:6px;align-items:center;font-size:.82rem}
+.thcolor input[type=color]{height:38px;min-height:38px;padding:2px}.thcolor input{text-transform:uppercase}
+.thcheck{display:flex;align-items:center;gap:10px;min-height:36px}.thcheck input{width:22px;min-height:22px;height:22px;flex:none}
+#thbar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;gap:6px;align-items:center;padding:8px;border-radius:14px;background:#000d;color:#fff;border:2px solid #ffd23a;max-width:520px;margin:auto}
+#thbar span{flex:1;font-weight:700}#thbar button{width:auto}
+/* five buttons at the bottom; during a match they make way for the corner menu */
+body:not(.playing):not(.welcome):not(.nonav) #tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));background:#0b1a3d;border-top:1px solid #23498f;margin:0}
+body:not(.playing):not(.welcome):not(.nonav) #tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1px;min-height:48px;padding:3px 1px;border:0;border-radius:10px;background:transparent;box-shadow:none;font-size:.72rem;color:#93a6cf}
+#tabs button i{font-style:normal;font-size:1.25rem;line-height:1.2}
+body:not(.playing):not(.welcome):not(.nonav) #tabs button.sel{background:#173064;color:#ffd23a}
+body.nonav #tabs{display:none}
+body:not(.playing) .shell{grid-template-columns:minmax(0,1fr)}
+body:not(.playing):not(.welcome):not(.nonav) .shell{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+#view a.step{text-decoration:none}#view .step i.ok{background:#173064;color:#fff;font-size:1rem}
+.fxa{display:flex;gap:6px}.fxa>button:first-child{flex:3}.fxa>button:last-child{flex:1}
+.plrow{display:flex;align-items:center;gap:8px;text-align:left;width:100%;border:0;border-bottom:1px solid #2a4a8c;border-radius:0;box-shadow:none;background:transparent;padding:6px 8px;min-height:46px}
+#view .plrow{background:transparent}.plrow .no{width:20px;text-align:center;color:var(--gold);flex:none}.plrow b{flex:1;min-width:0;overflow-wrap:anywhere}.plrow .pic.mini{margin:0;width:28px;height:28px}.plrow+.prow .no{visibility:hidden}
+.card.fold>h3 .sum{margin-left:auto;font-weight:600;text-align:right}.card.fold>h3 .sum+*{margin-left:0}.card.fold>h3:has(.sum)::after{margin-left:6px}
+</style>
+</head><body>
+<header><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="none" stroke="#3fe02c" stroke-width="4"/><path d="M19 45 40 16l6 4-21 29z" fill="#fff"/><circle cx="19" cy="22" r="7" fill="#e3141c"/></svg><div class="brand">GRAMEEN<span>CRICKET</span></div><div class="slogan">গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</div><div id="status"></div><button id="lang" data-a="lang"></button></header>
+<div class="shell">
+<nav id="tabs"></nav>
+<main><div id="top"><button id="back" data-a="back" hidden></button><span id="mlive"></span><button id="menu" data-a="menu" hidden></button></div><div id="shade" data-a="menu"></div>
+<div class="strip" id="strip"></div>
+<div id="view" style="display:grid;gap:12px;min-width:0"></div>
+</main>
+</div>
+<script src="tenant.js?v=1"></script>
+<script src="theme.js?v=2"></script>
+<script src="tourney.js?v=13"></script>
+<script src="rental.js?v=6"></script>
+<script src="home.js?v=15"></script>
+<script src="board.js?v=5"></script>
+<script src="tvmore.js?v=1"></script>
+<script src="themeui.js?v=1"></script>
+<script>
+const KEY='gramCricket1';
+let lang='en';
+try{if(localStorage.getItem('gramLang')==='bn')lang='bn'}catch(e){}
+const L=(en,bn)=>lang==='en'?en:bn;
+const fresh=()=>({cfg:{names:['',''],squads:['',''],overs:10,size:11,first:0,freeHit:true,max:0},inns:[],cur:0});
+let M=fresh(),hist=[],tab='welcome',sheet=null,arm=false,msg='';
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.cfg)M=s}catch(e){}
+const SK='gramSync';
+let netOk=false,sync={db:'',code:''},net='',busy=false,dirty=false;
+try{Object.assign(sync,JSON.parse(localStorage.getItem(SK))||{})}catch(e){}
+if(!sync.code)sync.code='m'+Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>(x%36).toString(36)).join('');
+if(TENANT)sync.db=DB_HOME;
+const keep=()=>{try{localStorage.setItem(SK,JSON.stringify(sync))}catch(e){}};keep();
+const plain=t=>String(t).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&');
+/* How the scoreboard looks on the video; set on the scoring phone and sent with the score. */
+let board={show:true,anim:true,pos:'bottom',size:'medium',compact:false,big:true},pvBig=false;
+try{Object.assign(board,JSON.parse(localStorage.getItem('gramBoard'))||{})}catch(e){}
+function setBoard(k,v){board[k]=v;try{localStorage.setItem('gramBoard',JSON.stringify(board))}catch(e){}push();render()}
+/* Full-screen pictures the scorer can put on the video: toss, target and each team's card. */
+const logoOf=t=>{const x=matchTeam(t);return x&&x.logo||''};
+const firstOver=()=>M.inns.length>0&&(M.cur===1||done(M.inns[0]));
+function tvData(){
+  const k=curTv(),more=tvExtra(k);
+  if(more!==undefined)return more;
+  if(k==='toss')return {k,head:L('Toss','টস'),vs:L('vs','বনাম'),teams:[0,1].map(t=>({n:plain(tname(t)),logo:logoOf(t)})),line:plain(tossLine())};
+  if(k==='target'&&firstOver()){
+    const a=M.inns[0],bat=1-a.bat,b=M.inns[1],goal=a.runs+1,left=M.cfg.overs*6-(b?b.legal:0),need=Math.max(0,goal-(b?b.runs:0));
+    return {k,head:L('Target','টার্গেট'),team:plain(tname(bat)),logo:logoOf(bat),target:goal,
+      line:plain(b&&result()?result():L('Need '+need+' runs from '+left+' balls','জিততে '+left+' বলে '+need+' রান দরকার')),
+      sub:plain(tname(a.bat))+'  '+a.runs+'/'+a.wk+' ('+ov(a.legal)+')  •  '+L('Required rate','দরকারি রান রেট')+' '+(left?(need*6/left).toFixed(2):'0.00')};
+  }
+  const n=k==='card0'?0:k==='card1'?1:-1,I=n<0?null:M.inns[n];
+  if(!I)return null;
+  const e=I.ex;
+  return {k,team:plain(tname(I.bat)),logo:logoOf(I.bat),total:I.runs+'/'+I.wk,ov:ov(I.legal),
+    extras:(e.wd+e.nb+e.b+e.lb+(e.pen||0))+' (wd '+e.wd+', nb '+e.nb+', b '+e.b+', lb '+e.lb+(e.pen?', pen '+e.pen:'')+')',
+    bat:I.order.map(i=>{const x=I.bats[i];return {n:plain(pname(I.bat,i)),how:x.out?plain(howText(I,x.how)):x.ret?L('Retired','অবসর'):L('Not out','অপরাজিত'),r:x.r,b:x.b,f:x.f,x:x.x}}),
+    bowl:I.bo.map(i=>{const x=I.bowl[i];return {n:plain(pname(1-I.bat,i)),o:ov(x.b),m:x.m,r:x.r,w:x.w}}),
+    T:{bat:L('Batter','ব্যাটসম্যান'),bowler:L('Bowler','বোলার'),r:L('R','রান'),b:L('B','বল'),o:L('O','ওভার'),m:L('M','মেডেন'),w:L('W','উই'),extras:L('Extras','অতিরিক্ত'),overs:L('Overs','ওভার'),total:L('Total','মোট')}};
+}
+function boardData(){
+  const I=inn(),t=target();
+  const man=i=>i===null?null:{n:plain(pname(I.bat,i)),r:I.bats[i]?I.bats[i].r:0,b:I.bats[i]?I.bats[i].b:0,f:I.bats[i]?I.bats[i].f:0,x:I.bats[i]?I.bats[i].x:0};
+  const bat=I?I.bat:M.cfg.first,xb=matchTeam(1-bat);
+  const bw=I?(I.bw!==null?I.bw:I.last):null,B=bw===null?null:I.bowl[bw],legal=I?I.legal:0;
+  return {bat:plain(tname(bat)),bowl:plain(tname(1-bat)),bl:xb&&xb.logo||'',runs:I?I.runs:0,wk:I?I.wk:0,ov:ov(legal),max:M.cfg.overs,
+    s:I?man(I.s):null,ns:I?man(I.n):null,bw:bw===null?null:{n:plain(pname(1-bat,bw)),f:B?ov(B.b)+'-'+B.m+'-'+B.r+'-'+B.w:'0.0-0-0-0'},
+    ev:I&&I.ev||null,at:M.at||0,end:!!(I&&M.cur===1&&done(I)),
+    balls:I?(I.l6||I.over.slice(-6)):[],n:I?I.seq||0:0,
+    target:I&&t?t:0,need:I&&t?Math.max(0,t-I.runs):0,left:M.cfg.overs*6-legal,rr:legal?(I.runs*6/legal).toFixed(2):'0.00',
+    note:plain(!I?tossLine():M.paused?L('Match paused','খেলা বিরতি'):result()||(I.fh?L('Free hit','ফ্রি হিট'):'')),
+    T:{overs:L('Overs','ওভার'),target:L('Target','টার্গেট'),need:L('Need','দরকার'),from:L('runs from','রান,'),balls:L('balls','বলে'),rr:L('Run rate','রান রেট')}};
+}
+function boardCard(){
+  const sw=(k,en,bn)=>`<button data-a="ovt:${k}" class="${board[k]?'sel':''}" aria-pressed="${board[k]}">${L(en,bn)}: ${board[k]?L('On','চালু'):L('Off','বন্ধ')}</button>`;
+  const sel=(k,en,bn,opts)=>`<label>${L(en,bn)}<select id="ov_${k}" data-ov="${k}">${opts.map(([v,a,b])=>`<option value="${v}" ${board[k]===v?'selected':''}>${L(a,b)}</option>`).join('')}</select></label>`;
+  return `<div class="card" data-fold="board"><h3>📺 ${L('Video scoreboard','ভিডিও স্কোরবোর্ড')}</h3>
+  <div class="g g3">${sw('show','Scoreboard','স্কোরবোর্ড')}${sw('anim','Animation','অ্যানিমেশন')}${sw('compact','Compact','কমপ্যাক্ট')}${sw('big','Big 4 / 6 / OUT','বড় করে ৪ / ৬ / আউট')}</div>
+  <div class="g g2">${sel('pos','Position','জায়গা',[['bottom','Bottom','নিচে'],['top','Top','উপরে']])}${sel('size','Size','মাপ',[['small','Small','ছোট'],['medium','Medium','মাঝারি'],['large','Large','বড়']])}</div>
+  <small>${L('Preview (tap to enlarge)','প্রিভিউ (বড় করতে চাপ দিন)')}</small>
+  <div class="pvbox"><div id="pv" data-a="ovbig" class="${pvBig?'full':''}"></div></div></div>`;
+}
+const drawPreview=()=>{const e=document.getElementById('pv');if(e)Board.draw(e,{...summary(),ui:board},baseUrl())};
+function summary(){
+  const I=inn();
+  const toss=plain(tossLine()),big=M.showToss&&curToss()?toss:'',vs=plain(tname(0)+'  vs  '+tname(1));
+  const extra={ui:board,o:boardData(),tv:tvData(),banner:bannerData(),menu:tvMenu()};
+  if(!I)return {...extra,big,vs,toss,title:plain(tname(0)+' '+L('vs','বনাম')+' '+tname(1)),score:'',batters:'',bowler:'',info:L(M.cfg.overs+' over match',M.cfg.overs+' ওভারের ম্যাচ'),balls:''};
+  const p=(i,star)=>i===null?'':pname(I.bat,i)+star+' '+(I.bats[i]?I.bats[i].r:0)+'('+(I.bats[i]?I.bats[i].b:0)+')';
+  const bw=I.bw!==null?I.bw:I.last,B=I.bowl[bw],t=target();
+  const xt=matchTeam(I.bat);
+  return {...extra,big,vs,toss,bowl:plain(tname(1-I.bat)),logo:xt&&xt.logo||'',photo:I.s===null?'':photoId(I.bat,I.s),title:plain(tname(I.bat)),score:I.runs+'/'+I.wk+' ('+ov(I.legal)+'/'+M.cfg.overs+')',
+    batters:plain([p(I.s,'*'),p(I.n,'')].filter(Boolean).join('   ')),
+    bowler:plain(B?pname(1-I.bat,bw)+' '+B.w+'/'+B.r:''),
+    info:plain(M.paused?L('Match paused','খেলা বিরতি'):result()||(t?L('Need '+Math.max(0,t-I.runs)+' runs from '+(M.cfg.overs*6-I.legal)+' balls','জিততে '+(M.cfg.overs*6-I.legal)+' বলে '+Math.max(0,t-I.runs)+' রান'):I.fh?L('Free hit','ফ্রি হিট'):'')),
+    balls:I.over.join('  ')};
+}
+const showNet=()=>{const b=document.getElementById('netsum');if(b){b.textContent=netBrief();b.className=netOk?'ok':'bad'}const e=document.getElementById('net');if(e)e.textContent=net;paintStatus()};
+function paintStatus(){
+  const m=document.getElementById('mlive');if(m){m.textContent='● '+(netOk?'LIVE':'OFFLINE');m.classList.toggle('on',netOk)}
+  const e=document.getElementById('status');if(!e)return;
+  const d=new Date();
+  e.innerHTML='<span class="live'+(netOk?' on':'')+'">● '+(netOk?'LIVE':'OFFLINE')+'</span><br>'+d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})+'<br>'+d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+}
+setInterval(paintStatus,15000);
+async function push(){
+  if(!sync.db)return;
+  if(busy){dirty=true;return}
+  busy=true;dirty=false;
+  try{
+    /* a pasted console page address is turned into the database address */
+    const m=sync.db.match(/console\.firebase\.google\.com\/.*\/database\/([a-z0-9-]+)/i);
+    const list=m?['.asia-southeast1.firebasedatabase.app','.firebaseio.com','.europe-west1.firebasedatabase.app'].map(h=>'https://'+m[1]+h):[sync.db.replace(/\/+$/,'')];
+    let ok='';
+    for(const u of list){try{const r=await fetch(u+'/live/'+sync.code+'.json'+await authQ(),{method:'PUT',body:JSON.stringify(summary())});if(r.ok){ok=u;break}}catch(e){}}
+    if(!ok)throw 0;
+    netOk=true;
+    if(m){sync.db=ok;keep();setTimeout(render)}
+net=L('✓ Score sent','✓ স্কোর পাঠানো হয়েছে')}
+  catch(e){netOk=false;net=L('✗ Score not sent. Check internet and the Firebase URL','✗ স্কোর যায়নি। ইন্টারনেট ও Firebase ঠিকানা দেখুন');dirty=true}
+  busy=false;showNet();
+  if(dirty)setTimeout(push,3000);
+}
+const TK='gramTours';
+let T={cur:'',list:[{id:'',name:'',code:sync.code}]},del=null;
+try{const x=JSON.parse(localStorage.getItem(TK));if(x&&x.list&&x.list.length)T=x}catch(e){}
+let FX={};try{FX=JSON.parse(localStorage.getItem('gramFx'))||{}}catch(e){}
+const curFx=tid=>FX[tid]||'';
+const keepFx=()=>{try{localStorage.setItem('gramFx',JSON.stringify(FX))}catch(e){}};
+const mkey=(id,fx=curFx(id))=>KEY+(id?':'+id:'')+(fx?'#'+fx:'');
+const readMatch=k=>{try{const x=JSON.parse(localStorage.getItem(k));if(x&&x.cfg)return x}catch(e){}return null};
+const newCode=()=>'m'+Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>(x%36).toString(36)).join('');
+const tour=()=>T.list.find(t=>t.id===T.cur)||T.list[0];
+const tourName=t=>esc(t.name||L('Tournament ','টুর্নামেন্ট ')+(T.list.indexOf(t)+1));
+const load=(id,fx=curFx(id))=>readMatch(mkey(id,fx))||fresh();
+const saveT=()=>{bust();publishSoon();try{localStorage.setItem(TK,JSON.stringify(T))}catch(e){}cloudSoon()};
+/* every tournament is kept online under a key made from the owner's password */
+var ctimer,cnote='',cbusy=false,cagain=false;
+if(!sync.db){sync.db='https://grameen-cricket-default-rtdb.asia-southeast1.firebasedatabase.app';keep()}
+try{navigator.storage.persist()}catch(e){}
+const baseUrl=()=>{const m=sync.db.match(/console\.firebase\.google\.com\/.*\/database\/([a-z0-9-]+)/i);return m?'https://'+m[1]+'.asia-southeast1.firebasedatabase.app':sync.db.replace(/\/+$/,'')};
+const showC=()=>{const e=document.getElementById('cnote');if(e)e.textContent=cnote};
+var cdirty=true,lastRev=null;
+function mergeFx(a,b){
+  const gone=Object.assign({},a.fxGone,b.fxGone),m=new Map();
+  for(const x of [...(a.fixtures||[]),...(b.fixtures||[])])if(!m.has(x.id)||(x.at||0)>(m.get(x.id).at||0))m.set(x.id,x);
+  return {fixtures:[...m.values()].filter(x=>!gone[x.id]||x.restored>gone[x.id]),fxGone:gone};
+}
+function cloudSoon(){cdirty=true;clearTimeout(ctimer);ctimer=setTimeout(cloudSync,1200)}
+async function cloudSync(first){
+  if(!(sync.key||signedIn())||!sync.db)return;
+  if(cbusy){cagain=true;return}
+  cbusy=true;const key=sync.key;flushPics();
+  try{
+    const t_=await token();if(signedIn()&&!t_)throw 0;
+    const url=baseUrl()+(t_?'/admin/data.json?auth='+t_:'/live/'+key+'.json');
+    const revUrl=t_?baseUrl()+'/admin/rev.json?auth='+t_:'';
+    let rev=null;
+    if(revUrl){const q=await fetch(revUrl,{cache:'no-store'});if(!q.ok)throw q.status;rev=await q.json();
+      /* nothing changed here or online: skip the big download */
+      if(first!==true&&!cdirty&&rev!==null&&rev===lastRev){cbusy=false;return}}
+    cdirty=false;
+    const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw r.status;
+    const j=await r.json(),c=j&&j.data?JSON.parse(j.data):null;
+    if(sync.key!==key)throw 0;
+    const gone=Object.assign({},c&&c.T.gone,T.gone),map=new Map();
+    if(c)for(const t of c.T.list)map.set(t.id,{t,m:c.m[t.id||'_']});
+    for(const t of T.list){
+      const m=load(t.id,''),empty=!t.name&&!(t.fixtures||[]).length&&!m.inns.length&&!t.at&&!t.teamsAt&&!t.infoAt;
+      if(c&&empty)continue;
+      const o=map.get(t.id);
+      if(first===true&&o&&!empty&&JSON.stringify(o.m)!==JSON.stringify(m)){
+        /* this phone already had a different match in the same slot: keep both */
+        const id='t'+Date.now().toString(36)+map.size;map.set(id,{t:Object.assign({},t,{id,at:Date.now()}),m});if(T.cur===t.id)T.cur=id;continue}
+      if(!o){map.set(t.id,{t,m});continue}
+      const squad=(t.teamsAt||0)>(o.t.teamsAt||0)?t:o.t,win=(t.at||0)>(o.t.at||0)?{t,m}:o;
+      const meta=(t.infoAt||0)>(o.t.infoAt||0)?t:o.t;
+      map.set(t.id,{t:Object.assign({},win.t,mergeFx(o.t,t),{teams:squad.teams,groups:squad.groups,teamsAt:squad.teamsAt,info:meta.info,infoAt:meta.infoAt,name:meta.infoAt?meta.name:win.t.name}),m:win.m});
+    }
+    for(const id in gone){const e=map.get(id);if(e&&!(e.t.restored>gone[id]))map.delete(id)}
+    const before=JSON.stringify([T.list,M,T.ads]);
+    if(c&&(c.T.adsAt||0)>(T.adsAt||0)){T.ads=c.T.ads;T.adsAt=c.T.adsAt}
+    if(map.size){T.list=[...map.values()].map(x=>x.t);for(const [id,x] of map)localStorage.setItem(mkey(id,''),JSON.stringify(x.m))}
+    T.gone=gone;
+    if(!T.list.some(t=>t.id===T.cur))T.cur=T.list[0].id;
+    const f={};
+    for(const t of T.list)for(const x of t.fixtures||[])for(const id of [x.id,x.id+'~so']){
+      const here=readMatch(mkey(t.id,id)),there=c&&c.f&&c.f[id];
+      const best=here&&there?((there.at||0)>(here.at||0)?there:here):here||there;
+      if(best){localStorage.setItem(mkey(t.id,id),JSON.stringify(best));f[id]=best}
+    }
+    for(const t of T.list)if(FX[t.id]&&!(t.fixtures||[]).some(x=>x.id===FX[t.id].split('~')[0]&&x.status!=='cancelled')){delete FX[t.id];keepFx()}
+    bust();const next=load(T.cur);
+    if(JSON.stringify(next)!==JSON.stringify(M)){M=next;hist=[];sheet=null}
+    sync.code=tour().code;keep();localStorage.setItem(TK,JSON.stringify(T));
+    const data=JSON.stringify({T:{list:T.list,gone,ads:T.ads,adsAt:T.adsAt},m:Object.fromEntries(T.list.map(t=>[t.id||'_',load(t.id,'')])),f});
+    if(!c||data!==j.data){if(t_&&j&&j.data)await dailyBackup(j.data);const w=await fetch(url,{method:'PUT',body:JSON.stringify({data})});if(!w.ok)throw w.status;
+      if(revUrl){rev=Date.now();const q=await fetch(revUrl,{method:'PUT',body:JSON.stringify(rev)});if(!q.ok)throw q.status}}
+    lastRev=rev;synced=true;
+    cnote=signedIn()?L('✓ Saved online with your admin account.','✓ আপনার অ্যাডমিন অ্যাকাউন্টে অনলাইনে সেভ আছে।'):first===true&&!c?L('✓ New password saved. If you expected old data, check the spelling.','✓ নতুন পাসওয়ার্ডে সেভ হলো। আগের তথ্য আশা করলে বানান মিলিয়ে দেখুন।'):L('✓ Saved online. Same data on every phone with your password.','✓ অনলাইনে সেভ আছে। পাসওয়ার্ড দিলে সব ফোনে একই তথ্য পাবেন।');
+    const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName);
+    bust();publishSoon();
+    if(before!==JSON.stringify([T.list,M,T.ads])&&!typing)render();
+  }catch(e){cdirty=true;if(TENANT&&(e===401||e===403))panelCheck();
+    cnote=e===401||e===403?L('✗ Permission refused. Publish the new Firebase rules.','✗ অনুমতি নেই। Firebase-এ নতুন Rules Publish করুন।'):L('✗ No connection. Saved on this phone, will upload later.','✗ সংযোগ নেই। এই ফোনে সেভ আছে, পরে অনলাইনে যাবে।')}
+  cbusy=false;showC();
+  if(cagain){cagain=false;cloudSoon()}
+}
+async function login(pw){
+  pw=pw.trim();
+  if(pw.length<8){cnote=L('Use at least 8 letters or numbers','কমপক্ষে ৮টি অক্ষর বা সংখ্যা দিন');showC();return}
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('grameen:'+pw));
+  sync.key='u'+Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('').slice(0,40);keep();
+  cnote=L('Loading…','আনা হচ্ছে…');render();await cloudSync(true);render();
+}
+addEventListener('online',cloudSoon);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudSoon()});
+setInterval(()=>{if(!document.hidden)cloudSync()},10000);
+T.cur=tour().id;M=load(T.cur);sync.code=tour().code;try{localStorage.setItem(TK,JSON.stringify(T))}catch(e){}
+const save=()=>{bust();publishSoon();try{if(JSON.stringify(load(T.cur))!==JSON.stringify(M)){M.at=Date.now();localStorage.setItem(mkey(T.cur),JSON.stringify(M));if(!curFx(T.cur))tour().at=M.at;saveT()}}catch(e){}push()};
+function openTour(id){
+  if(id===T.cur)return;
+  T.cur=id;M=load(id);hist=[];sheet=null;netOk=false;net='';sync.code=tour().code;keep();saveT();
+}
+const newInn=bat=>({bat,runs:0,wk:0,legal:0,ex:{wd:0,nb:0,b:0,lb:0},bats:{},order:[],bowl:{},bo:[],s:null,n:null,bw:null,last:null,over:[],overR:0,overBy:[],fow:[],fh:false,closed:false});
+const teamDef=t=>L(['Red team','Green team'][t],['লাল দল','সবুজ দল'][t]);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pname=(team,i)=>esc((M.cfg.squads[team].split('\n')[i]||'').trim()||L(['Red','Green'][team]+' player ','লাল,সবুজ'.split(',')[team]+' খেলোয়াড় ')+(i+1));
+const tname=t=>esc(M.cfg.names[t]||teamDef(t));
+const inn=()=>M.inns[M.cur];
+const ov=b=>Math.floor(b/6)+'.'+b%6;
+const bat=(I,i)=>{if(!I.bats[i]){I.bats[i]={r:0,b:0,f:0,x:0,how:'',out:false,ret:false};I.order.push(i)}return I.bats[i]};
+const bowler=(I,i)=>{if(!I.bowl[i]){I.bowl[i]={b:0,r:0,w:0,m:0};I.bo.push(i)}return I.bowl[i]};
+const ids=()=>[...Array(M.cfg.size).keys()];
+const canBat=I=>ids().filter(i=>i!==I.s&&i!==I.n&&!(I.bats[i]&&I.bats[i].out));
+const canBowl=I=>ids().filter(i=>i!==I.last&&!(M.cfg.max&&I.bowl[i]&&I.bowl[i].b>=M.cfg.max*6));
+const target=()=>M.cur===1?M.inns[0].runs+1:null;
+function done(I){
+  const t=target();
+  return I.closed||I.legal>=M.cfg.overs*6||I.wk>=M.cfg.size-1||(t&&I.runs>=t)||((I.s===null||I.n===null)&&I.order.length>0&&!canBat(I).length);
+}
+function result(){
+  if(M.cur!==1||!done(inn()))return '';
+  const a=M.inns[0],b=inn();
+  if(b.runs>a.runs)return L(tname(b.bat)+' won by '+(M.cfg.size-1-b.wk)+' wickets',tname(b.bat)+' '+(M.cfg.size-1-b.wk)+' উইকেটে জয়ী');
+  if(b.runs<a.runs)return L(tname(a.bat)+' won by '+(a.runs-b.runs)+' runs',tname(a.bat)+' '+(a.runs-b.runs)+' রানে জয়ী');
+  return L('Match tied','ম্যাচ টাই');
+}
+const snap=()=>{hist.push(JSON.stringify(M));if(hist.length>100)hist.shift()};
+const swap=I=>{[I.s,I.n]=[I.n,I.s]};
+const HOWS={bowled:['Bowled','বোল্ড'],caught:['Caught','ক্যাচ'],lbw:['LBW','এলবিডব্লিউ'],runout:['Run out','রান আউট'],stumped:['Stumped','স্টাম্পড'],hitwkt:['Hit wicket','হিট উইকেট'],obstruct:['Obstructing the field','ফিল্ডিংয়ে বাধা'],hittwice:['Hit the ball twice','দুইবার বল মারা'],retout:['Retired out','অবসর (আউট)'],rethurt:['Retired hurt (not out)','আহত অবসর (নট আউট)']};
+const how=k=>L(...HOWS[k]);
+const BOWLERS_W=['bowled','caught','lbw','stumped','hitwkt'];
+/* what the video shows large: a four, a six or a wicket */
+function outEvent(I,i){const b=I.bats[i];I.ev={id:Date.now(),k:'out',n:plain(pname(I.bat,i)),r:b.r,b:b.b,how:plain(howText(I,b.how))}}
+/* d: {type:'ok'|'wd'|'nb', runs, src:'bat'|'b'|'lb', w:{how,who,end,fielder}} */
+function deliver(d){
+  snap();
+  M.showToss=false;M.tv=null;M.tvOff=false;
+  const I=inn(),st=bat(I,I.s),bw=bowler(I,I.bw),r=d.runs;
+  let total=r,charged=0;
+  if(!I.overBy.includes(I.bw))I.overBy.push(I.bw);
+  if(d.type==='wd'){total=r+1;I.ex.wd+=total;charged=total}
+  else{
+    st.b++;
+    if(d.type==='nb'){total=r+1;I.ex.nb++;charged=1}
+    if(d.src==='bat'){st.r+=r;charged+=r;if(r===4)st.f++;if(r===6)st.x++}
+    else I.ex[d.src]+=r;
+  }
+  I.runs+=total;bw.r+=charged;I.overR+=charged;
+  let label=d.type==='wd'?'Wd'+(r?'+'+r:''):d.type==='nb'?'Nb'+(r?'+'+r+(d.src==='bat'?'':d.src):''):d.src!=='bat'&&r?r+d.src:String(r);
+  if(r%2)swap(I);
+  if(d.type==='ok'){I.legal++;bw.b++;I.fh=false}
+  if(d.type==='nb'&&M.cfg.freeHit)I.fh=true;
+  if(d.w){out(I,d.w);label+=' W';outEvent(I,d.w.who)}
+  else if(d.src==='bat'&&(r===4||r===6))I.ev={id:Date.now(),k:String(r),n:plain(pname(I.bat,I.order.find(i=>I.bats[i]===st))),r:st.r,b:st.b};
+  I.over.push(label);
+  I.l6=[...(I.l6||[]),label].slice(-6);I.seq=(I.seq||0)+1;
+  if(d.type==='ok'&&I.legal%6===0){
+    if(I.overBy.length===1&&I.overR===0)bw.m++;
+    swap(I);I.last=I.bw;I.bw=null;I.newOver=true;
+  }
+  sheet=null;save();render();
+}
+function out(I,w){
+  const who=w.who,b=bat(I,who),keep=I.s===who?I.n:I.s;
+  I.wk++;b.out=true;
+  b.how={k:w.how,f:w.fielder===''||w.fielder==null?null:+w.fielder,bw:BOWLERS_W.includes(w.how)?I.bw:null};
+  if(BOWLERS_W.includes(w.how))bowler(I,I.bw).w++;
+  I.fow.push({w:I.wk,r:I.runs,who,at:ov(I.legal)});
+  if(w.end==='n'){I.s=keep;I.n=null}else{I.s=null;I.n=keep}
+}
+const btn=(t,a,c='')=>`<button class="${c}" data-a="${a}">${t}</button>`;
+const opts=(team,list)=>list.map(i=>`<option value="${i}">${pname(team,i)}</option>`).join('');
+function renderStrip(){
+  const I=inn();
+  const team=(t,c)=>`<div class="team ${c}${I&&I.bat===t?' bat':''}">${teamLogo(t,'big')}${tname(t)}</div>`;
+  const top=`<div class="tname">🏆 ${tourName(tour())}</div>${fxLine()}<div class="teams">${team(0,'a')}<div class="vs">VS</div>${team(1,'b')}</div>`;
+  if(!I)return top+`<div class="bar"><span>${L('Overs','ওভার')}: ${M.cfg.overs}</span><span>${L('Match not started','ম্যাচ শুরু হয়নি')}</span></div>`;
+  const t=target(),left=M.cfg.overs*6-I.legal;
+  const note=M.paused?L('Match paused','খেলা বিরতি'):result()||(t?L('Need '+Math.max(0,t-I.runs)+' runs from '+left+' balls','জিততে '+left+' বলে '+Math.max(0,t-I.runs)+' রান'):I.fh&&!done(I)?L('Free hit','ফ্রি হিট'):'');
+  return top+`<div class="bar"><span>${L('Overs','ওভার')}: ${ov(I.legal)} / ${M.cfg.overs}</span><b class="sc">${I.runs} / ${I.wk}</b><span>RR: ${I.legal?(I.runs*6/I.legal).toFixed(2):'0.00'}</span>${t?`<span>${L('Target','লক্ষ্য')}: ${t}</span>`:''}</div>${note?`<div class="info gold">${note}</div>`:''}`;
+}
+/* dropdown for striker, non-striker or bowler; locked once that player has played */
+function who(I,k){
+  const isBowl=k==='bw',team=isBowl?1-I.bat:I.bat,cur=I[k];
+  const label={s:L('Striker','স্ট্রাইকার'),n:L('Non-striker','নন-স্ট্রাইকার'),bw:L('Bowler','বোলার')}[k];
+  const free=cur===null||(isBowl?(I.newOver||!I.over.length):!(I.bats[cur]&&(I.bats[cur].b||I.bats[cur].r)));
+  const list=isBowl?canBowl(I):canBat(I);
+  if(cur!==null&&!list.includes(cur))list.unshift(cur);
+  const stat=i=>{const b=isBowl?I.bowl[i]:I.bats[i];return !b?'':isBowl?' ('+b.w+'/'+b.r+')':' '+b.r+'('+b.b+')'};
+  const ph=cur===null?'':photoId(team,cur);
+  return `<label class="who">${ph?pic(ph,''):''}${label}<select id="who_${k}" data-who="${k}" ${free?'':'disabled'}>${cur===null?`<option value="">${L('Choose','বাছুন')}</option>`:''}${list.map(i=>`<option value="${i}" ${i===cur?'selected':''}>${pname(team,i)}${stat(i)}</option>`).join('')}</select></label>`;
+}
+function choose(k,v){
+  const I=inn();snap();
+  const old=I[k];
+  if(k!=='bw'&&old!==null&&I.bats[old]&&!I.bats[old].b&&!I.bats[old].r){delete I.bats[old];I.order=I.order.filter(i=>i!==old)}
+  I[k]=v;
+  if(k==='bw'){bowler(I,v);if(I.newOver){I.over=[];I.overR=0;I.overBy=[];I.newOver=false}
+    I.bo=I.bo.filter(i=>{const x=I.bowl[i];if(i!==v&&!x.b&&!x.r&&!x.w){delete I.bowl[i];return false}return true})}
+  else bat(I,v).ret=false;
+  save();render();
+}
+/* ---- the two teams as numbered lists; names can be corrected while the match is on ----
+   A player is a place in the list (0,1,2…), so runs and wickets stay with the place. */
+let sqTeam=0,sqNote='';
+const squadLines=t=>M.cfg.squads[t].split('\n');
+/* places that already have a part in this match */
+const usedPlace=(t,i)=>M.inns.some(I=>I.bat===t?!!I.bats[i]||I.s===i||I.n===i:!!I.bowl[i]||I.bw===i||I.last===i);
+function placeState(t,i){
+  const I=inn();if(!I)return '';
+  if(I.bat===t){const b=I.bats[i];return I.s===i?'🏏 *':I.n===i?'🏏':b&&b.out?L('out','আউট'):b?L('batted','ব্যাট করেছে'):''}
+  return I.bw===i?'⚾':I.bowl[i]?L('bowled','বল করেছে'):'';
+}
+/* before the first ball the players for this match are ticked from a squad of 15 */
+const SQUAD=15;
+const squadRows=t=>Math.max(SQUAD,squadLines(t).length);
+/* places ticked to play; until someone ticks, the first named players */
+function picked(t){
+  const lines=squadLines(t),size=M.cfg.size,all=[...Array(squadRows(t)).keys()],own=M.cfg.sel&&M.cfg.sel[t];
+  if(own)return own.slice(0,size);
+  const named=all.filter(i=>(lines[i]||'').trim());
+  return (named.length?named:all).slice(0,size);
+}
+function togglePlayer(i){
+  const t=sqTeam,now=picked(t);sqNote='';
+  if(!now.includes(i)&&now.length>=M.cfg.size){sqNote=L(M.cfg.size+' players are already ticked. Untick one first.',M.cfg.size+' জন টিক দেওয়া হয়ে গেছে। আগে একজনের টিক তুলুন।');render();return}
+  M.cfg.sel=M.cfg.sel||[null,null];
+  M.cfg.sel[t]=now.includes(i)?now.filter(k=>k!==i):[...now,i].sort((a,b)=>a-b);
+  save();render();
+}
+/* a team that still needs ticks; -1 when both are ready */
+const shortTeam=()=>[0,1].findIndex(t=>{const named=squadLines(t).filter(v=>v.trim()).length;return picked(t).length<Math.min(M.cfg.size,named)});
+/* the ticked players move to the top of each list, which is where the match reads them from */
+function lineUp(){
+  const size=M.cfg.size;
+  M.cfg.squads=[0,1].map(t=>{
+    const lines=squadLines(t).map(v=>v.trim()),ids=picked(t),first=ids.map(i=>lines[i]||''),rest=lines.filter((v,i)=>v&&!ids.includes(i));
+    while(first.length<size)first.push('');
+    return [...first,...rest].join('\n').replace(/\n+$/,'');
+  });
+  M.cfg.sel=[0,1].map(()=>[...Array(size).keys()]);
+}
+function pickXI(){
+  const t=sqTeam,lines=squadLines(t),size=M.cfg.size,now=picked(t),x=matchTeam(t);
+  const spare=x?x.players.map(p=>p.name).filter(v=>!lines.some(l=>l.trim()===v)):[];
+  const row=i=>{const on=now.includes(i);return `<div class="sqrow xi${on?' on':''}"><b>${i+1}</b><input id="sq_${t}_${i}" data-sq="${i}" list="sqlist" maxlength="30" value="${esc((lines[i]||'').trim())}" placeholder="${L('Name','নাম')}" aria-label="${L('Player','খেলোয়াড়')} ${i+1}"><button class="tick" data-a="xi:${i}" role="checkbox" aria-checked="${on}" aria-label="${L('Plays','খেলবে')} ${i+1}">${on?'✓':''}</button></div>`};
+  return `<label>${L('How many play in each team?','প্রতি দলে কয়জন খেলবে?')}<input type="number" id="xi_size" data-c="size" inputmode="numeric" min="2" max="15" value="${size}"></label>
+  <div class="g g2">${[0,1].map(k=>btn(tname(k)+' • '+picked(k).length+'/'+size,'sqteam:'+k,k===t?'sel':'')).join('')}</div>
+  <small>${L('Tick who plays. The others stay as spare players.','যে খেলবে তার পাশে টিক দিন। বাকিরা অতিরিক্ত থাকবে।')}</small>
+  ${sqNote?`<div class="gold">${sqNote}</div>`:''}
+  <div class="sqlist">${[...Array(squadRows(t)).keys()].map(row).join('')}</div>
+  <datalist id="sqlist">${spare.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+`;
+}
+function squadCard(){
+  if(!inn())return '';
+  const t=sqTeam,lines=squadLines(t),size=M.cfg.size,n=Math.max(SQUAD,lines.length),x=matchTeam(t);
+  const spare=x?x.players.map(p=>p.name).filter(v=>!lines.slice(0,size).some(l=>l.trim()===v)):lines.slice(size).map(v=>v.trim()).filter(Boolean);
+  const row=i=>`<div class="sqrow${i<size?'':' bench'}"><b>${i+1}</b><input id="sq_${t}_${i}" data-sq="${i}" list="sqlist" maxlength="30" value="${esc((lines[i]||'').trim())}" placeholder="${plain(pname(t,i))}" aria-label="${L('Player','খেলোয়াড়')} ${i+1}"><small>${i<size?placeState(t,i):L('spare','অতিরিক্ত')}</small></div>`;
+  return `<div class="card" data-fold="squad"><h3>👥 ${L('Player list','খেলোয়াড় তালিকা')}</h3>
+  <div class="g g2">${[0,1].map(k=>btn(tname(k),'sqteam:'+k,k===t?'sel':'')).join('')}</div>
+  <small>${L('Type a name, or pick one from the list. Runs and wickets stay with the number.','নাম লিখুন বা তালিকা থেকে বাছুন। রান ও উইকেট ক্রমিক নম্বরের সাথে থাকে।')}</small>
+  ${sqNote?`<div class="gold">${sqNote}</div>`:''}
+  <div class="sqlist">${[...Array(n).keys()].map(row).join('')}</div>
+  <datalist id="sqlist">${spare.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+  <div class="sqsize"><span>${L('Players per side','প্রতি দলে খেলোয়াড়')}</span>${btn('−','sqsize:down')}<b>${size}</b>${btn('+','sqsize:up')}</div></div>`;
+}
+function renamePlace(i,value){
+  const t=sqTeam,name=value.trim().slice(0,30),lines=squadLines(t),old=(lines[i]||'').trim();sqNote='';
+  if(name===old)return;
+  while(lines.length<=i)lines.push('');
+  const j=name?lines.findIndex((v,k)=>k!==i&&v.trim()===name):-1;
+  if(j>=0){
+    /* bringing a spare player in swaps the two places; a player who already took part stays put */
+    if(usedPlace(t,j)){sqNote=L(name+' is already number '+(j+1)+'.',name+' আগে থেকেই '+(j+1)+' নম্বরে আছে।');render();return}
+    lines[j]=old;
+  }
+  lines[i]=name;
+  const text=lines.join('\n').replace(/\n+$/,'');M.cfg.squads[t]=text;
+  /* undo must not bring the old name back */
+  hist=hist.map(h=>{const m=JSON.parse(h);m.cfg.squads[t]=text;return JSON.stringify(m)});
+  save();
+  setTimeout(()=>{if(!(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.sq!==undefined))render()},400);
+}
+function squadSize(up){
+  let used=1;for(const t of [0,1])for(let i=0;i<15;i++)if(usedPlace(t,i))used=Math.max(used,i);
+  const v=Math.min(15,Math.max(used+1,M.cfg.size+(up?1:-1)));
+  sqNote='';if(v===M.cfg.size)return;
+  M.cfg.size=v;hist=hist.map(h=>{const m=JSON.parse(h);m.cfg.size=v;return JSON.stringify(m)});
+  save();render();
+}
+function manage(){
+  const I=inn();if(!I)return '';
+  const start=!I?btn('▶ '+L('Start match','ম্যাচ শুরু'),'start','blue'):M.cur===0&&done(I)?btn('▶ '+L('2nd innings','২য় ইনিংস'),'second','blue'):btn('▶ '+L('Resume','চালু'),'resume','blue');
+  return `<div class="card" data-fold="manage"><h3>🏆 ${L('Match management','ম্যাচ পরিচালনা')}</h3><div class="g g3">${start}${btn('⏸ '+L('Pause','বিরতি'),'pause','orange')}${btn(arm==='new'?L('Tap again','আবার চাপুন'):'⟳ '+L('Reset','রিসেট'),arm==='new'?'new2':'new',arm==='new'?'red':'purple')}</div></div>`;
+}
+const howText=(I,h)=>typeof h==='string'?esc(h):how(h.k)+(h.f===null?'':' ('+pname(1-I.bat,h.f)+')')+(h.bw===null?'':' — '+L('b ','বো: ')+pname(1-I.bat,h.bw));
+const fowText=(I,x)=>typeof x==='string'?x:x.w+'-'+x.r+' ('+pname(I.bat,x.who)+', '+x.at+')';
+function sheetView(I){
+  const cancel=btn(L('Close','বন্ধ করুন'),'close');
+  const chips=(k,list)=>`<div class="g">${list.map(([v,t])=>btn(t,`set:${k}:${v}`,String(form[k])===String(v)?'sel':'')).join('')}</div>`;
+  const nums=(a)=>a.map(n=>[n,n]);
+  if(sheet==='b'||sheet==='lb')return `<h3>${sheet==='b'?L('Bye','বাই'):L('Leg bye','লেগ বাই')}: ${L('how many runs?','কত রান?')}</h3><div class="g">${[1,2,3,4].map(n=>btn(n,'ex:'+n,'run')).join('')}</div>${cancel}`;
+  if(sheet==='wd')return `<h3>${L('Wide','ওয়াইড')}</h3><small>${L('By the Laws, all runs off a wide count as wides, not byes or leg byes.','নিয়ম অনুযায়ী ওয়াইড বলে দৌড়ে বা বাউন্ডারিতে আসা সব রান ওয়াইড হিসেবে লেখা হয়, বাই বা লেগ বাই হয় না।')}</small>
+    <div>${L('Extra runs besides the 1 for the wide','ওয়াইডের ১ রানের সাথে অতিরিক্ত রান')}</div>${chips('r',nums([0,1,2,3,4]))}${btn(L('Save','সেভ করুন'),'saveEx','main')}${btn(L('Wicket on wide','ওয়াইডের সাথে উইকেট'),'wk:wd')}${cancel}`;
+  if(sheet==='nb')return `<h3>${L('No ball','নো বল')}</h3><div>${L('How did the runs come?','রান কীভাবে এলো?')}</div>${chips('src',[['bat',L('Bat','ব্যাট')],['b',L('Bye','বাই')],['lb',L('Leg bye','লেগ বাই')]])}
+    <div>${L('Extra runs besides the 1 for the no ball','নো বলের ১ রানের সাথে অতিরিক্ত রান')}</div>${chips('r',nums([0,1,2,3,4,6]))}${btn(L('Save','সেভ করুন'),'saveEx','main')}${btn(L('Run out on no ball','নো বলের সাথে রান আউট'),'wk:nb')}${cancel}`;
+  /* wicket */
+  const t=form.type,restricted=t==='nb'||I.fh;
+  const hows=restricted?['runout','obstruct','hittwice']:t==='wd'?['runout','stumped','hitwkt','obstruct']:Object.keys(HOWS).filter(h=>h!=='rethurt'&&h!=='retout');
+  hows.push('retout','rethurt');
+  if(!hows.includes(form.how))form.how=hows[0];
+  const ro=form.how==='runout'||form.how==='obstruct',ret=form.how.startsWith('ret');
+  const either=ro||ret;
+  if(!either)form.who=I.s;
+  return `<h3>${L('Wicket','উইকেট')}${t==='wd'?L(' (wide)',' (ওয়াইড)'):t==='nb'?L(' (no ball)',' (নো বল)'):I.fh?L(' (free hit)',' (ফ্রি হিট)'):''}</h3>
+  <label>${L('Type','ধরন')}<select id="how">${hows.map(h=>`<option value="${h}" ${h===form.how?'selected':''}>${how(h)}</option>`).join('')}</select></label>
+  ${either?`<div>${L('Which batter?','কোন ব্যাটার?')}</div>${chips('who',[[I.s,pname(I.bat,I.s)],[I.n,pname(I.bat,I.n)]])}`:''}
+  ${['caught','runout','stumped'].includes(form.how)?`<label>${L('Fielder','ফিল্ডার')}<select id="fielder"><option value="">${L('Not recorded','উল্লেখ নেই')}</option>${opts(1-I.bat,ids())}</select></label>`:''}
+  ${ro?`<div>${L('Runs completed before the out','আউটের আগে সম্পূর্ণ রান')}</div>${chips('r',nums([0,1,2,3]))}${t!=='wd'?`<div>${L('How did the runs come?','রান কীভাবে?')}</div>${chips('src',[['bat',L('Bat','ব্যাট')],['b',L('Bye','বাই')],['lb',L('Leg bye','লেগ বাই')]])}`:''}`:''}
+  ${either?`<div>${L('New batter at which end?','নতুন ব্যাটার কোন প্রান্তে?')}</div>${chips('end',[['s',L('Striker','স্ট্রাইক')],['n',L('Non-striker','নন-স্ট্রাইক')]])}`:''}
+  ${btn(L('Confirm','নিশ্চিত করুন'),'saveW','red')}${cancel}`;
+}
+/* While a match is on, the cards under the score buttons stay closed until tapped. */
+const isPlaying=()=>tab==='score'&&M.inns.length>0&&!(M.cur===1&&done(inn()));
+const folds=new Set();
+function netBrief(){return !sync.db||(net&&!netOk)?'⚠ '+L('Not sending','যাচ্ছে না'):netOk?'✓ '+L('Score is going','স্কোর যাচ্ছে'):''}
+function foldCards(){
+  if(tab!=='score')return;
+  document.querySelectorAll('#view [data-fold]').forEach(c=>{
+    const k=c.dataset.fold,h=c.querySelector('h3'),I=inn();
+    if(c.classList.contains('fold'))return;
+    /* resume and 2nd innings live in match management, so it opens when they are needed */
+    const must=I?(k==='manage'&&(M.paused||done(I))||k==='tv'&&done(I)):(k==='toss'&&!curToss()||k==='xi'&&!!sqNote);
+    c.classList.add('fold');c.classList.toggle('open',!!must||folds.has(k));
+    h.dataset.a='fold:'+k;h.setAttribute('role','button');h.tabIndex=0;
+    const tw=k==='toss'&&curToss();if(tw)h.insertAdjacentHTML('beforeend',`<small class="sum">${tname(tw.winner)}, ${tw.choice==='bat'?L('batting','ব্যাটিং'):L('bowling','বোলিং')}</small>`);
+    if(k==='live')h.insertAdjacentHTML('beforeend',`<small id="netsum" class="${netOk?'ok':'bad'}">${netBrief()}</small>`);
+  });
+}
+function scoreView(){
+  const I=inn();
+  const undo=btn('↺ '+L('UNDO','আনডু'),'undo','purple');
+  let body;
+  if(!I)body='';
+  else if(done(I))body=`<h3>${M.cur?result():L('First innings over','প্রথম ইনিংস শেষ')}</h3>${undo}`;
+  else{
+    const ready=I.s!==null&&I.n!==null&&I.bw!==null;
+    const color={4:'blue',5:'yel',6:'yel'};
+    const pad=sheet?sheetView(I):M.paused?`<div class="gold">${L('Match paused. Press Resume to continue.','খেলা বিরতিতে আছে। চালু করতে "চালু" চাপুন।')}</div>`:!ready?`<div class="gold">${L('Choose striker, non-striker and bowler below.','নিচে স্ট্রাইকার, নন-স্ট্রাইকার ও বোলার বাছুন।')}</div>`:
+    `<div class="keys"><div class="pad">${[0,1,2,3,4,5,6].map(n=>btn(n,'run:'+n,'run '+(color[n]||''))).join('')}${btn('OUT','wk','red out')}</div>
+    <div class="g">${btn(L('WIDE','ওয়াইড'),'open:wd')}${btn(L('NO BALL','নো বল'),'open:nb')}${btn(L('BYE','বাই'),'open:b')}${btn(L('LEG BYE','লেগ বাই'),'open:lb')}</div>${btn(arm==='pen'?L('Tap again: 5 penalty runs','আবার চাপুন: ৫ পেনাল্টি রান'):L('PENALTY +5','পেনাল্টি +৫'),arm==='pen'?'pen2':'pen',arm==='pen'?'red':'')}</div>`;
+    body=`<div class="balls">${I.over.length?I.over.map(x=>`<span>${x}</span>`).join(''):'<small>'+L('New over','নতুন ওভার')+'</small>'}</div>${pad}
+    ${sheet?'':'<div class="players">'+who(I,'s')+who(I,'n')+who(I,'bw')+'</div>'}
+    <div class="g g2 tools">${undo}${btn('⇄ '+L('SWAP','স্ট্রাইক বদল'),'swap','blue')}${btn(arm==='end'?L('TAP AGAIN','আবার চাপুন'):'🏁 '+L('END INNINGS','ইনিংস শেষ'),arm==='end'?'end2':'end',arm==='end'?'red':'main')}${!sheet&&ready?btn('🔁 '+L('Change bowler','বোলার বদল'),'chg'):''}</div>`;
+  }
+  const early=!isPlaying()&&(!I||!bowled()||M.showToss);
+  const control=I?`<div class="card control"><h3>✏️ ${L('Score control','স্কোর কন্ট্রোল')}</h3>${body}</div>`
+    :`${activeFx()?'':btn('➕ '+L('New tournament match','নতুন ম্যাচ (টুর্নামেন্টের)'),'nmopen','blue')}${tossCard()}<div class="card" data-fold="xi"><h3>👥 ${L('Players','খেলোয়াড়')} <small class="sum">${[0,1].map(k=>picked(k).length).join(L(' v ',' বনাম '))}</small></h3>${pickXI()}</div><button class="goldbtn" data-a="start">▶ ${L('Start match','ম্যাচ শুরু')}</button>`;
+  return `${early&&I?tossCard():''}${control}${tvCard()}${early||!I?'':tossCard()}${squadCard()}${manage()}${boardCard()}
+  <div class="card" data-fold="live"><h3>📶 ${L('Live status','লাইভ অবস্থা')}</h3><div id="net">${sync.db?net:L('Not connected. Add the Firebase URL in More → Advanced.','সংযোগ নেই। আরও → উন্নত-তে Firebase URL দিন।')}</div></div>`;
+}
+let form={};
+function cardView(){
+  if(!M.inns.length)return '<div class="card">'+L('The full scorecard appears here once the match starts.','ম্যাচ শুরু হলে এখানে পুরো স্কোরকার্ড দেখা যাবে।')+'</div>';
+  return M.inns.map(I=>{const e=I.ex,ex=e.wd+e.nb+e.b+e.lb+(e.pen||0);return `<div class="card"><h3>${tname(I.bat)} ${I.runs}/${I.wk} (${ov(I.legal)})</h3>
+  <div class="tw"><table><tr><th>${L('Batter','ব্যাটার')}</th><th>${L('R','রান')}</th><th>${L('B','বল')}</th><th>4</th><th>6</th><th>SR</th></tr>${I.order.map(i=>{const b=I.bats[i];return `<tr><td>${photoId(I.bat,i)?pic(photoId(I.bat,i),'','mini'):''}${pname(I.bat,i)}<br><small>${b.how?howText(I,b.how):b.ret?how('rethurt'):L('not out','নট আউট')}</small></td><td><b>${b.r}</b></td><td>${b.b}</td><td>${b.f}</td><td>${b.x}</td><td>${b.b?(b.r*100/b.b).toFixed(0):'-'}</td></tr>`}).join('')}</table></div>
+  <div>${L('Extras','অতিরিক্ত')} ${ex} <small>(${L('wd','ওয়াইড')} ${e.wd}, ${L('nb','নো বল')} ${e.nb}, ${L('b','বাই')} ${e.b}, ${L('lb','লেগ বাই')} ${e.lb}${e.pen?', '+L('pen','পেনাল্টি')+' '+e.pen:''})</small></div>
+  <div class="tw"><table><tr><th>${L('Bowler','বোলার')}</th><th>${L('O','ওভার')}</th><th>${L('M','মেডেন')}</th><th>${L('R','রান')}</th><th>${L('W','উইকেট')}</th><th>${L('Econ','ইকো')}</th></tr>${I.bo.map(i=>{const b=I.bowl[i];return `<tr><td>${pname(1-I.bat,i)}</td><td>${ov(b.b)}</td><td>${b.m}</td><td>${b.r}</td><td>${b.w}</td><td>${b.b?(b.r*6/b.b).toFixed(1):'-'}</td></tr>`}).join('')}</table></div>
+  ${I.fow.length?`<small>${L('Fall of wickets','উইকেট পতন')}: ${I.fow.map(x=>fowText(I,x)).join(', ')}</small>`:''}</div>`}).join('');
+}
+const syncView=()=>TENANT?'':`<div class="card"><h3>${L('Live score connection','লাইভ স্কোর সংযোগ')}</h3>
+<label>Firebase Database URL<input id="sdb" data-sync="db" value="${esc(sync.db)}" placeholder="https://....firebaseio.com"></label>
+<label>${L('Match code','ম্যাচ কোড')}<input id="scode" data-sync="code" value="${esc(sync.code)}"></label>
+<small id="net">${net}</small>
+<a href="camera.html?db=${encodeURIComponent(sync.db)}&code=${encodeURIComponent(sync.code)}" style="color:inherit">${L('Open camera control page','ক্যামেরা কন্ট্রোল পেজ খুলুন')}</a>
+<small>${L('Copy that page address to the main phone. Do not share the code or URL with others.','মূল ফোনে ব্যবহারের জন্য এই পেজের ঠিকানা কপি করে পাঠান। কোড ও ঠিকানা অন্য কাউকে দেবেন না।')}</small></div>`;
+/* pictures: small copies kept in the phone (IndexedDB) and online, never inside the match data */
+const imgMem={};
+const idb=new Promise(res=>{try{const q=indexedDB.open('gramPics',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}});
+const idbDo=async(mode,fn)=>{const d=await idb;if(!d)return;return new Promise(res=>{const t=d.transaction('p',mode),q=fn(t.objectStore('p'));t.oncomplete=()=>res(q.result);t.onerror=()=>res()})};
+let pend=[];try{pend=JSON.parse(localStorage.getItem('gramPend'))||[]}catch(e){}
+const keepPend=()=>{try{localStorage.setItem('gramPend',JSON.stringify(pend))}catch(e){}};
+async function getPic(id){
+  if(imgMem[id])return imgMem[id];
+  let v=await idbDo('readonly',o=>o.get(id));
+  if(!v){try{const r=await fetch(baseUrl()+'/live/'+id+'.json');v=r.ok&&await r.json();if(v)await idbDo('readwrite',o=>o.put(v,id))}catch(e){}}
+  if(v)imgMem[id]=v;return v;
+}
+let flushing=false;
+async function flushPics(){
+  if(flushing)return;flushing=true;
+  for(const id of [...pend]){
+    const v=await getPic(id);if(!v)continue;
+    try{const r=await fetch(baseUrl()+'/live/'+id+'.json'+await authQ(),{method:'PUT',body:JSON.stringify(v)});if(!r.ok)throw 0;pend=pend.filter(x=>x!==id);keepPend()}catch(e){break}
+  }
+  flushing=false;
+}
+addEventListener('online',flushPics);
+function hydrate(){document.querySelectorAll('img[data-img]:not([src])').forEach(async e=>{const v=await getPic(e.dataset.img);if(v)e.src=v})}
+const pic=(id,fallback,cls='')=>id&&/^i[a-z0-9]+$/.test(id)?`<img class="pic ${cls}" alt="" data-img="${id}">`:`<span class="pic ${cls}">${fallback}</span>`;
+const teams=()=>tour().teams||[];
+const matchTeam=t=>teams().find(x=>x.id===(M.cfg.ids||[])[t]);
+const teamLogo=(t,cls)=>{const x=matchTeam(t);return x&&x.logo?pic(x.logo,'',cls):''};
+const photoId=(t,i)=>{const x=matchTeam(t);if(!x)return '';const n=(M.cfg.squads[t].split('\n')[i]||'').trim();const p=x.players.find(p=>p.name===n);return p&&p.photo||''};
+let teamOpen='';
+function touchTeams(){tour().teams=teams();tour().teamsAt=Date.now();saveT()}
+/* ---- team details and groups (phase 2) ---- */
+const ROLES={'':['Role','ভূমিকা'],bat:['Batter','ব্যাটার'],bowl:['Bowler','বোলার'],all:['All-rounder','অলরাউন্ডার'],wk:['Wicketkeeper','উইকেটকিপার']};
+const TSTAT={active:['Active','সক্রিয়'],inactive:['Inactive','নিষ্ক্রিয়']};
+const active=()=>teams().filter(t=>t.status!=='inactive');
+const groups=()=>tour().groups||[];
+let gmsg='';
+const choice=(map,cur)=>Object.entries(map).map(([v,x])=>`<option value="${v}" ${cur===v?'selected':''}>${L(...x)}</option>`).join('');
+function teamExtra(t){
+  const f=(k,en,bn,type='text')=>`<label>${L(en,bn)}<input id="tf_${k}" type="${type}" data-tf="${t.id}:${k}" value="${esc(t[k]||'')}" maxlength="40"></label>`;
+  const others=T.list.filter(x=>x.id!==T.cur);
+  return `<label>${L('Captain','ক্যাপ্টেন')}<select id="tf_captain" data-tf="${t.id}:captain"><option value="">—</option>${t.players.map(p=>`<option value="${p.id}" ${t.captain===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
+  ${f('manager','Team manager','টিম ম্যানেজার')}${f('contact','Team contact (phone)','যোগাযোগ (ফোন)','tel')}
+  <label>${L('Group','গ্রুপ')}<select id="tf_group" data-tf="${t.id}:group"><option value="">—</option>${groups().map(g=>`<option value="${g}" ${t.group===g?'selected':''}>${L('Group ','গ্রুপ ')+g}</option>`).join('')}</select></label>
+  <label>${L('Status','অবস্থা')}<select id="tf_status" data-tf="${t.id}:status">${choice(TSTAT,t.status||'active')}</select></label>
+  ${others.length?`<label>${L('Also add this team to another tournament','এই দল অন্য টুর্নামেন্টেও যোগ করুন')}<select id="tf_copy" data-copy="${t.id}"><option value="">—</option>${others.map(x=>`<option value="=${x.id}">${tourName(x)}</option>`).join('')}</select></label>`:''}
+  <div class="gold" id="tnote">${gmsg}</div>`;
+}
+function copyTeam(tid,to){
+  const src=teams().find(x=>x.id===tid),dst=T.list.find(x=>x.id===to);if(!src||!dst)return;
+  if((dst.teams||[]).some(x=>x.name===src.name)){gmsg=L('That tournament already has a team with this name.','ওই টুর্নামেন্টে এই নামের দল আগে থেকেই আছে।');return}
+  const map={},players=src.players.map(p=>{const id='p'+newCode();map[p.id]=id;return Object.assign({},p,{id})});
+  dst.teams=[...(dst.teams||[]),Object.assign({},src,{id:'g'+newCode(),players,captain:map[src.captain]||'',group:''})];
+  dst.teamsAt=Date.now();saveT();gmsg=L('Team added to ','দল যোগ হয়েছে: ')+tourName(dst);
+}
+function autoGroups(n,per){
+  const list=[...active()];
+  if(!(n>=1&&n<=26)||n>list.length){gmsg=L('Number of groups must be from 1 to the number of active teams (at most 26).','গ্রুপের সংখ্যা ১ থেকে সক্রিয় দলের সংখ্যার মধ্যে দিন (সর্বোচ্চ ২৬)।');return false}
+  if(per&&n*per<list.length){gmsg=L('Not enough room: '+n+' groups of '+per+' cannot hold '+list.length+' teams.','জায়গা হবে না: '+n+'টি গ্রুপে '+per+'টি করে '+list.length+'টি দল ধরে না।');return false}
+  const rand=k=>crypto.getRandomValues(new Uint32Array(1))[0]%k;
+  for(let i=list.length-1;i>0;i--){const j=rand(i+1);[list[i],list[j]]=[list[j],list[i]]}
+  const names=[...Array(n)].map((_,i)=>String.fromCharCode(65+i));
+  teams().forEach(t=>t.group='');list.forEach((t,i)=>t.group=names[i%n]);
+  tour().groups=names;gmsg=L('Groups made at random.','লটারির মাধ্যমে গ্রুপ তৈরি হয়েছে।');return true;
+}
+function groupsView(){
+  const can=isAdmin(),free=active().filter(t=>!groups().includes(t.group));
+  const cards=groups().map(g=>{const inG=teams().filter(t=>t.group===g);
+    return `<div class="card"><h3>${L('GROUP ','গ্রুপ ')}${g} <small>(${inG.length})</small></h3>
+    ${inG.map((t,i)=>`<div class="grow">${i+1}. ${pic(t.logo,'🛡️','mini')}<b>${esc(t.name)}</b>${can?`<button class="x" data-a="gout:${t.id}" aria-label="remove">✕</button>`:''}</div>`).join('')||`<small>${L('No teams','কোনো দল নেই')}</small>`}
+    ${can&&free.length?`<select id="gadd_${g}" data-gadd="${g}"><option value="">➕ ${L('Add team','দল যোগ করুন')}</option>${free.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>`:''}
+    ${can?btn(del==='g'+g?L('Tap again','আবার চাপুন'):'🗑 '+L('Delete group','গ্রুপ মুছুন'),'gdel:'+g,'red'):''}</div>`}).join('');
+  return `<h3>🔢 ${tourName(tour())} — ${L('Groups','গ্রুপ')}</h3>
+  <div class="card"><div class="r"><span>${L('Active teams','সক্রিয় দল')}: <b>${active().length}</b></span><span>${L('Without group','গ্রুপ ছাড়া')}: <b class="gold">${free.length}</b></span></div>
+  ${free.length&&groups().length?`<small>${free.map(t=>esc(t.name)).join(', ')}</small>`:''}<div class="gold">${gmsg}</div></div>
+  ${can?`<div class="card"><h3>🎲 ${L('Automatic groups','স্বয়ংক্রিয় গ্রুপ')}</h3><div class="g g2"><label>${L('Number of groups','কয়টি গ্রুপ')}<input id="gn" type="number" min="1" max="26" value="${groups().length||2}"></label><label>${L('Teams per group (optional)','প্রতি গ্রুপে দল (ইচ্ছা হলে)')}<input id="gper" type="number" min="1"></label></div>
+  ${btn(del==='gauto'?L('Tap again: present groups will change','আবার চাপুন: বর্তমান গ্রুপ বদলে যাবে'):L('Make groups at random','লটারিতে গ্রুপ বানান'),'gauto','main')}</div>
+  ${btn('➕ '+L('Add a group by hand','হাতে নতুন গ্রুপ যোগ করুন'),'gnew','blue')}`:loginCard()}
+  <div class="tours">${cards}</div>${btn('👥 '+L('Teams','দল'),'tab:teams')}`;
+}
+/* ---- fixtures and toss (phase 3) ---- */
+let fxMore='',plOpen='',fxDraft=null,fxToss='',tossDraft=null,xmsg='',auto={rounds:1,date:'',time:'09:00',perDay:2,venue:'',overs:''};
+const fixtures=(t=tour())=>koView(t);
+const activeFx=()=>fixtures().find(x=>x.id===curFx(T.cur).split('~')[0]);
+const superOver=()=>curFx(T.cur).includes('~');
+const teamOf=(t,id)=>(t.teams||[]).find(x=>x.id===id);
+const teamName=(t,id)=>{const x=teamOf(t,id);return x?x.name:L('Removed team','মুছে ফেলা দল')};
+const sorted=(t=tour())=>[...fixtures(t)].sort((a,b)=>((a.date||'9999')+(a.time||'99')).localeCompare((b.date||'9999')+(b.time||'99'))||rank_(a)-rank_(b)||(a.n||0)-(b.n||0));
+const fxNo=x=>{const t=T.list.find(t=>(t.fixtures||[]).some(v=>v.id===x.id))||tour();return sorted(t).findIndex(v=>v.id===x.id)+1};
+const mins=v=>{const [h,m]=v.split(':').map(Number);return h*60+m};
+const dur=o=>(+o||10)*8+10;
+/* a team cannot be in two matches whose playing times overlap */
+function clash(x,list){
+  if(!x.date||!x.time)return null;
+  return list.find(g=>g.id!==x.id&&g.status!=='cancelled'&&g.date===x.date&&g.time&&[g.a,g.b].some(v=>v&&(v===x.a||v===x.b))&&mins(g.time)<mins(x.time)+dur(x.overs)&&mins(x.time)<mins(g.time)+dur(g.overs));
+}
+const tossText=(t,x)=>{if(!x||!x.toss)return '';const w=teamName(t,x.toss.winner==='a'?x.a:x.b),bat=x.toss.choice==='bat';return L('Toss: '+w+' won and chose to '+(bat?'bat':'bowl'),'টস: '+w+' জিতে '+(bat?'ব্যাটিং':'বোলিং')+' নিয়েছে')};
+const fxLine=()=>{const x=activeFx();return x?`<div class="info"><div>📅 ${L('Match ','ম্যাচ ')+fxNo(x)}${x.ko?' • '+koName(x):''}${superOver()?' • ⚡ '+L('SUPER OVER','সুপার ওভার'):''}${x.venue?' • '+esc(x.venue):''}</div>${x.toss&&!superOver()?`<div class="gold">${esc(tossText(tour(),x))}</div>`:''}<button data-a="fxleave">${L('Leave this match (quick match)','এই ম্যাচ থেকে বের হন')}</button></div>`:''};
+const matchOf=(t,x)=>t.id===T.cur&&curFx(t.id)===x.id?M:readMatch(mkey(t.id,x.id));
+function fxState(t,x){
+  if(x.status==='cancelled')return ['cancel',L('Cancelled','বাতিল')];
+  const m=matchOf(t,x);
+  if(x.nr||x.award)return ['done',outcomeText(t,x,outcome(t,x))];
+  if(!m||!m.inns.length)return ['scheduled',L('Scheduled','নির্ধারিত')];
+  const o=outcome(t,x);
+  return o.done?['done',outcomeText(t,x,o)]:['live',withM(m,()=>{const I=inn();return tname(I.bat)+' '+I.runs+'/'+I.wk+' ('+ov(I.legal)+')'})];
+}
+const started_=x=>{const m=matchOf(tour(),x);return !!(m&&m.inns.length)};
+/* removes the match, its score and its super over; the tombstone stops other phones bringing it back */
+function deleteFx(id){
+  tour().fixtures=(tour().fixtures||[]).filter(v=>v.id!==id);(tour().fxGone=tour().fxGone||{})[id]=Date.now();
+  for(const k of [id,id+'~so'])try{localStorage.removeItem(mkey(T.cur,k))}catch(e){}
+  if(curFx(T.cur).split('~')[0]===id){delete FX[T.cur];keepFx();M=load(T.cur);hist=[];sheet=null;arm=false}
+  fxMore='';saveT();push();render();
+}
+function saveFx(x){tour().fixtures=[...(tour().fixtures||[]).filter(v=>v.id!==x.id),Object.assign(x,{at:Date.now()})];saveT()}
+function submitFx(){
+  const d=fxDraft,fail=m=>{xmsg=m;render()};if(!d)return;
+  if(d.src){if(!d.src[0]||!d.src[1]||JSON.stringify(d.src[0])===JSON.stringify(d.src[1]))return fail(L('Choose two different places.','দুটি আলাদা জায়গা বাছুন।'))}
+  else if(!d.a||!d.b||d.a===d.b)return fail(L('Choose two different teams.','দুটি আলাদা দল বাছুন।'));
+  const x=Object.assign({status:'scheduled',toss:null},fixtures().find(v=>v.id===d.id),{id:d.id||'f'+newCode(),a:d.a,b:d.b,date:d.date,time:d.time,venue:d.venue.trim(),overs:Math.min(50,Math.max(1,parseInt(d.overs)||info(tour()).overs))});
+  if(d.src){x.src=d.src;const old_=fixtures().find(v=>v.id===x.id);if(JSON.stringify(old_&&old_.src)!==JSON.stringify(d.src)){x.toss=null;x.a='';x.b=''}}
+  const g=clash(x,fixtures());
+  if(g)return fail(L('A team already has match '+fxNo(g)+' at that time.','ওই সময়ে একটি দলের আগেই ম্যাচ '+fxNo(g)+' আছে।'));
+  const A=teamOf(tour(),x.a),B=teamOf(tour(),x.b);x.group=!x.src&&A&&B&&A.group&&A.group===B.group?A.group:'';
+  const old=fixtures().find(v=>v.id===x.id);if(old&&!x.src&&(old.a!==x.a||old.b!==x.b))x.toss=null;
+  saveFx(x);fxDraft=null;xmsg='';render();
+}
+/* circle method: every pair once, spread so a team does not play back to back where possible */
+function pairs(ids){
+  const a=[...ids];if(a.length%2)a.push(null);const out=[];
+  for(let r=0;r<a.length-1;r++){for(let i=0;i<a.length/2;i++){const p=a[i],q=a[a.length-1-i];if(p&&q)out.push([p,q])}a.splice(1,0,a.pop())}
+  return out;
+}
+function autoFixtures(){
+  const t=tour(),i=info(t),fail=m=>{xmsg=m;render()};
+  if(i.format==='knockout')return makeKnockout(1);
+  const byGroup=['group','gk','glk'].includes(i.format);
+  if(byGroup&&!groups().length)return fail(L('Make the groups first.','আগে গ্রুপ তৈরি করুন।'));
+  const sets=byGroup?groups().map(g=>({g,ids:active().filter(v=>v.group===g).map(v=>v.id)})):[{g:'',ids:active().map(v=>v.id)}];
+  const rounds=+auto.rounds===2?2:1,overs=Math.min(50,Math.max(1,parseInt(auto.overs)||i.overs));
+  const have=(p,q)=>fixtures().filter(x=>x.status!=='cancelled'&&!x.ko&&!x.stage&&((x.a===p&&x.b===q)||(x.a===q&&x.b===p))).length;
+  const todo=[];for(let r=0;r<rounds;r++)for(const s_ of sets)for(const [p,q] of pairs(s_.ids))if(have(p,q)<=r)todo.push({a:r?q:p,b:r?p:q,group:s_.g});
+  if(!todo.length)return fail(L('All these matches are already in the list, or there are fewer than 2 teams.','সব ম্যাচ আগেই তালিকায় আছে, অথবা ২টির কম দল।'));
+  const per=Math.max(1,parseInt(auto.perDay)||1),step=dur(overs);
+  if(auto.date&&auto.time&&mins(auto.time)+(per-1)*step>=24*60)return fail(L('That many matches do not fit in one day.','এক দিনে এতগুলো ম্যাচ ধরবে না।'));
+  const list=[...fixtures()],before=list.length;let slot=0;
+  for(const m of todo){
+    const x=Object.assign(m,{id:'f'+newCode(),venue:auto.venue.trim(),overs,status:'scheduled',toss:null,at:Date.now(),date:'',time:''});
+    if(auto.date){let tries=0;do{const d=new Date(auto.date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+Math.floor(slot/per));x.date=d.toISOString().slice(0,10);
+          if(auto.time){const v=mins(auto.time)+(slot%per)*step;x.time=String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}slot++}while(clash(x,list)&&++tries<500)}
+    list.push(x);
+  }
+  t.fixtures=[...(t.fixtures||[]),...list.slice(before)];saveT();xmsg=L(todo.length+' matches added.',todo.length+'টি ম্যাচ যোগ হয়েছে।');render();
+}
+function openMatch(fxid){
+  const x=fixtures().find(v=>v.id===fxid);if(!x||x.status==='cancelled'||!(x.toss||started_(x)))return;
+  const A=teamOf(tour(),x.a),B=teamOf(tour(),x.b);if(!A||!B)return;
+  FX[T.cur]=x.id;keepFx();M=load(T.cur);hist=[];sheet=null;arm=false;
+  if(!M.inns.length){
+    const c=M.cfg,batA=(x.toss.winner==='a')===(x.toss.choice==='bat');delete M.showToss;
+    c.ids=[A.id,B.id];c.names=[A.name,B.name];c.squads=[A,B].map(v=>v.players.map(p=>p.name).join('\n'));c.overs=x.overs;c.first=batA?0:1;
+  }
+  tab='score';save();render();scrollTo(0,0);
+}
+function fxForm(){
+  const d=fxDraft,opt=cur=>`<option value="">—</option>${teams().filter(v=>v.status!=='inactive'||v.id===cur).map(v=>`<option value="${v.id}" ${cur===v.id?'selected':''}>${esc(v.name)}</option>`).join('')}`;
+  const f=(k,en,bn,type)=>`<label>${L(en,bn)}<input id="x_${k}" data-x="${k}" type="${type}" value="${esc(d[k])}"></label>`;
+  const locked=d.id&&started_({id:d.id});
+  return `<div class="card control"><h3>${d.id?L('Edit / reschedule','সম্পাদনা / রিশিডিউল'):L('New match','নতুন ম্যাচ')}</h3>
+  ${d.src?slotPicker(tour(),d,0)+slotPicker(tour(),d,1):`<label>${L('Team A','দল A')}<select id="x_a" data-x="a" ${locked?'disabled':''}>${opt(d.a)}</select></label><label>${L('Team B','দল B')}<select id="x_b" data-x="b" ${locked?'disabled':''}>${opt(d.b)}</select></label>`}
+  ${f('date','Date','তারিখ','date')}${f('time','Time','সময়','time')}${f('venue','Ground','মাঠ','text')}${f('overs','Overs','ওভার','number')}
+  <div class="gold">${xmsg}</div><div class="g g2">${btn(L('Save','সেভ করুন'),'fxsave','main')}${btn(L('Close','বন্ধ'),'fxclose')}</div></div>`;
+}
+function tossBox(x){
+  const d=tossDraft||{};
+  return `<div class="card control"><b>🪙 ${L('Toss','টস')}: ${esc(teamName(tour(),x.a))} vs ${esc(teamName(tour(),x.b))}</b>
+  <label>${L('Toss winner','টস জিতেছে')}<select id="toss_w" data-toss="winner"><option value="">—</option><option value="a" ${d.winner==='a'?'selected':''}>${esc(teamName(tour(),x.a))}</option><option value="b" ${d.winner==='b'?'selected':''}>${esc(teamName(tour(),x.b))}</option></select></label>
+  <label>${L('Winner chose','জয়ী দল নিয়েছে')}<select id="toss_c" data-toss="choice"><option value="">—</option><option value="bat" ${d.choice==='bat'?'selected':''}>${L('Batting first','আগে ব্যাটিং')}</option><option value="bowl" ${d.choice==='bowl'?'selected':''}>${L('Bowling first','আগে বোলিং')}</option></select></label>
+  <div class="gold">${xmsg}</div><div class="g g2">${btn(L('Save toss','টস সেভ করুন'),'tosssave:'+x.id,'main')}${btn(L('Close','বন্ধ'),'fxclose')}</div></div>`;
+}
+/* one button for what comes next, the rest behind "More" */
+function fxActions(x,{on,begun,known,done_}){
+  const canToss=on&&!begun&&known&&!done_,canPlay=on&&x.toss&&(begun||!done_);
+  const first=canPlay?btn('🏏 '+(begun?L(done_?'Open result':'Continue',done_?'ফলাফল':'চালিয়ে যান'):L('Start scoring','স্কোরিং শুরু')),'fxplay:'+x.id,'yel'):canToss?btn('🪙 '+L('Toss','টস'),'toss:'+x.id,'yel'):'';
+  const open=fxMore===x.id;
+  const rest=!open?'':`<div class="g g2">${canToss&&canPlay?btn('🪙 '+L('Toss','টস'),'toss:'+x.id):''}${on&&x.toss&&!done_?btn('📺 '+L('Show toss on screen','টস স্ক্রিনে দেখান'),'fxshow:'+x.id):''}
+    ${on&&!done_?btn('✏️ '+L('Edit','সম্পাদনা'),'fxedit:'+x.id):''}
+    ${!begun?btn(on?(del==='c'+x.id?L('Tap again','আবার চাপুন'):'✖ '+L('Cancel match','ম্যাচ বাতিল')):'↺ '+L('Restore','ফিরিয়ে আনুন'),'fxcancel:'+x.id):''}
+    ${!x.ko&&!x.stage?btn(del===x.id?(begun||done_?L('Tap again: score will be erased','আবার চাপুন: স্কোরসহ মুছে যাবে'):L('Tap again','আবার চাপুন')):'🗑 '+(begun||done_?L('Delete match and score','ম্যাচ ও স্কোর মুছুন'):L('Delete','মুছুন')),'fxdel:'+x.id,'red'):''}</div>`;
+  return `<div class="fxa">${first}${btn((open?'▴ ':'⋯ ')+L('More','আরও'),'fxmore:'+x.id)}</div>${rest}`;
+}
+function fixView(){
+  const can=isAdmin(),t=tour(),list=sorted(t);
+  const card=x=>{
+    const [st,text]=fxState(t,x),done_=st==='done',on=st!=='cancel',begun=started_(x);
+    const side=i=>`<div>${pic(teamOf(t,i?x.b:x.a)?.logo,'🛡️')}<b>${esc(sideName(t,x,i))}</b></div>`,known=!!(x.a&&x.b);
+    return `<div class="card fx ${st}"><div class="r"><small>${L('Match ','ম্যাচ ')+fxNo(x)}${x.group?' • '+L('Group ','গ্রুপ ')+x.group:''}${x.ko?' • '+koName(x):''}${x.stage==='L'?' • '+L('League stage','লিগ পর্ব'):''}</small><small>${x.overs} ${L('overs','ওভার')}</small></div>
+    <div class="vsrow">${side(0)}<span class="vs">VS</span>${side(1)}</div>
+    <small>📅 ${x.date||L('Date not set','তারিখ নেই')} ${x.time?'⏰ '+x.time:''} ${x.venue?'📍 '+esc(x.venue):''}</small>
+    <div class="gold">${text}</div>${x.toss?`<small>${esc(tossText(t,x))}</small>`:''}
+    ${fxToss===x.id?tossBox(x):''}
+    ${can?fxActions(x,{on,begun,known,done_}):''}${begun||done_||fxMore===x.id?resultBox(t,x,can):''}</div>`};
+  const af=(k,en,bn,type)=>`<label>${L(en,bn)}<input id="au_${k}" data-au="${k}" type="${type}" value="${esc(auto[k])}"></label>`;
+  return `<h3>📅 ${tourName(t)} — ${L('Fixtures','ম্যাচ সূচি')} (${list.length})</h3>
+  ${can?(fxDraft?fxForm():`<button class="goldbtn" data-a="nmopen">➕ ${L('Start a new match now','এখনই নতুন ম্যাচ শুরু করুন')}</button>`+btn('➕ '+L('Add a match by hand','হাতে ম্যাচ যোগ করুন'),'fxnew','blue'))+`<details class="card" ${list.length?'':'open'}><summary>⚙️ ${L('Automatic fixtures','স্বয়ংক্রিয় সূচি')}</summary>
+  <label>${L('Each pair plays','প্রতি জোড়া খেলবে')}<select id="au_rounds" data-au="rounds"><option value="1">${L('Once','একবার')}</option><option value="2" ${+auto.rounds===2?'selected':''}>${L('Twice','দুইবার')}</option></select></label>
+  ${af('date','First match date (optional)','প্রথম ম্যাচের তারিখ (ইচ্ছা হলে)','date')}${af('time','First match time','প্রথম ম্যাচের সময়','time')}${af('perDay','Matches per day','দিনে কয়টি ম্যাচ','number')}${af('venue','Ground','মাঠ','text')}${af('overs','Overs (empty = tournament overs)','ওভার (খালি = টুর্নামেন্টের ওভার)','number')}
+  ${btn(L('Make fixtures','সূচি তৈরি করুন'),'fxauto','main')}</details>`:loginCard()}
+  ${xmsg&&!fxDraft&&!fxToss?`<div class="info gold">${xmsg}</div>`:''}
+  <div class="tours">${list.map(card).join('')||`<div class="card">${L('No matches yet.','এখনো কোনো ম্যাচ নেই।')}</div>`}</div>`;
+}
+/* ---- toss card for any match, and showing it on the live video ---- */
+let qd={w:'',c:''},tmsg='';
+const curToss=()=>{if(superOver())return null;const x=activeFx();if(x)return x.toss?{winner:x.toss.winner==='a'?0:1,choice:x.toss.choice}:null;return M.toss||null};
+const tossLine=()=>{const t=curToss();if(!t)return '';const w=tname(t.winner),bat=t.choice==='bat';return L('Toss: '+w+' won and chose to '+(bat?'bat':'bowl'),'টস: '+w+' জিতে '+(bat?'ব্যাটিং':'বোলিং')+' নিয়েছে')};
+const bowled=()=>M.inns.length>1||M.inns.some(I=>I.legal||I.runs||I.wk||I.over.length);
+function tossCard(){
+  if(superOver())return '';
+  const t=curToss(),fx=activeFx(),v=(k,x)=>(qd[k]!==''?qd[k]:x)===undefined?'':String(qd[k]!==''?qd[k]:x);
+  const opt=(val,cur,text)=>`<option value="${val}" ${cur===val?'selected':''}>${text}</option>`;
+  const w=v('w',t?t.winner:''),c=v('c',t?t.choice:'');
+  const edit=!fx&&!bowled()&&isAdmin()||!fx&&!t&&isAdmin();
+  return `<div class="card control" data-fold="toss"><h3>🪙 ${L('Toss','টস')}</h3>
+  ${edit?`<label>${L('Toss winner','টস জিতেছে')}<select id="qt_w" data-qt="w"><option value="">—</option>${opt('0',w,tname(0))}${opt('1',w,tname(1))}</select></label>
+  <label>${L('Winner chose','জয়ী দল নিয়েছে')}<select id="qt_c" data-qt="c"><option value="">—</option>${opt('bat',c,L('Batting first','আগে ব্যাটিং'))}${opt('bowl',c,L('Bowling first','আগে বোলিং'))}</select></label>
+  ${btn(L('Save toss','টস সেভ করুন'),'qtsave','yel')}`:''}
+  ${t?`<div class="gold">${tossLine()}</div>${btn(M.showToss?'✖ '+L('Hide from screen','স্ক্রিন থেকে সরান'):'📺 '+L('Show on screen','স্ক্রিনে দেখান'),'tshow',M.showToss?'red':'blue')}${M.showToss?`<small>${L('Now showing on the live screen. It hides at the next ball.','এখন লাইভ স্ক্রিনে দেখাচ্ছে। পরের বল হলে নিজে থেকে সরে যাবে।')}</small>`:''}`:''}
+  <div class="gold">${tmsg}</div></div>`;
+}
+function saveToss(){
+  const w=qd.w!==''?qd.w:M.toss?String(M.toss.winner):'',c=qd.c!==''?qd.c:M.toss?M.toss.choice:'';
+  if(w===''||!c){tmsg=L('Choose the winner and batting or bowling.','জয়ী দল এবং ব্যাটিং বা বোলিং বাছুন।');render();return}
+  const first=c==='bat'?+w:1-w;
+  if(bowled()&&M.inns[0].bat!==first){tmsg=L('This does not match the team already batting. Press Reset first.','যে দল ব্যাট করছে তার সাথে মিলছে না। আগে রিসেট চাপুন।');render();return}
+  snap();M.toss={winner:+w,choice:c};
+  if(!bowled()){M.cfg.first=first;if(M.inns.length){M.inns=[newInn(first)];M.cur=0}}
+  qd={w:'',c:''};tmsg=L('Toss saved.','টস সেভ হয়েছে।');save();render();
+}
+function teamsView(){
+  if(!isAdmin())return `<h3>👥 ${tourName(tour())}</h3>${teams().map(t=>`<div class="card"><div class="grow">${pic(t.logo,'🛡️')}<b>${esc(t.name)}</b></div>${t.players.map((p,i)=>`<div class="grow">${i+1}. ${pic(p.photo,'👤','mini')}<span>${p.jersey?'#'+esc(p.jersey)+' ':''}${esc(p.name)}</span></div>`).join('')}</div>`).join('')}${loginCard()}`;
+  const list=teams().map(t=>{
+    const open=t.id===teamOpen;
+    return `<div class="card">
+    <button class="thead" data-a="teamopen:${t.id}">${pic(t.logo,'🛡️')}<b>${esc(t.name)}</b><small>${t.players.length} ${L('players','জন')}</small><span>${open?'▲':'▼'}</span></button>
+    ${open?`<div class="logorow"><button class="logobtn" data-a="photo:${t.id}">${pic(t.logo,'🛡️','big')}<b>📷 ${t.logo?L('Change logo','লোগো বদলান'):L('Add logo','লোগো দিন')}</b></button></div>
+    <label>${L('Team name','দলের নাম')}<input id="tm_${t.id}" data-team="${t.id}" value="${esc(t.name)}" maxlength="40"></label>
+    ${teamExtra(t)}
+    <div class="plist">${t.players.map((p,i)=>`<button class="plrow" data-a="plopen:${p.id}" aria-expanded="${plOpen===p.id}"><span class="no">${i+1}</span>${pic(p.photo,'👤','mini')}<b>${esc(p.name)}${t.captain===p.id?' (C)':''}</b><small>${p.jersey?'#'+esc(p.jersey):''}</small><span>${plOpen===p.id?'▴':'▾'}</span></button>${plOpen===p.id?`<div class="prow"><span class="no">${i+1}</span><button class="shot" data-a="photo:${t.id}:${p.id}" aria-label="${L('Add photo','ছবি দিন')}">${pic(p.photo,'👤')}<small>📷 ${p.photo?L('Change','বদলান'):L('Add','দিন')}</small></button><div class="pinfo"><input id="pl_${p.id}" data-player="${t.id}:${p.id}" value="${esc(p.name)}" maxlength="30" aria-label="${L('Name','নাম')}">${t.captain===p.id?`<small class="gold">(C) ${L('Captain','ক্যাপ্টেন')}</small>`:''}<div><input id="pj_${p.id}" data-pf="${t.id}:${p.id}:jersey" value="${esc(p.jersey||'')}" inputmode="numeric" maxlength="3" placeholder="${L('Jersey','জার্সি')}"><select id="pr_${p.id}" data-pf="${t.id}:${p.id}:role">${choice(ROLES,p.role||'')}</select></div></div><button class="x" data-a="pdel:${t.id}:${p.id}" aria-label="remove">✕</button></div>`:''}`).join('')||`<div class="prow none">${L('No players yet','এখনো খেলোয়াড় নেই')}</div>`}</div>
+    <div id="picnote" class="gold"></div>
+    <textarea id="newp" rows="3" placeholder="${L('Player names, one per line','খেলোয়াড়ের নাম, প্রতি লাইনে একজন')}"></textarea>
+    ${btn('➕ '+L('Add players','খেলোয়াড় যোগ করুন'),'padd:'+t.id,'blue')}
+    ${btn(del===t.id?L('Tap again to delete team','দল মুছতে আবার চাপুন'):'🗑 '+L('Delete team','দল মুছুন'),'teamdel:'+t.id,'red')}`:''}</div>`}).join('');
+  return `${btn('🔢 '+L('Groups','গ্রুপ'),'tab:groups')}<div class="add"><input id="newteam" maxlength="40" placeholder="${L('New team name','নতুন দলের নাম')}">${btn('➕ '+L('Add team','দল যোগ'),'teamadd','blue')}</div>
+  <h3>🏆 ${tourName(tour())} — ${L('Teams','দল')} (${teams().length})</h3>${list||`<div class="card">${L('No teams yet. Type a name above.','এখনো কোনো দল নেই। ওপরে নাম লিখুন।')}</div>`}`;
+}
+function teamPick(){
+  const go=btn('👥 '+L('Add teams, logos and player photos','দল, লোগো ও খেলোয়াড়ের ছবি দিন'),'gteams');
+  if(!teams().length)return go;
+  return go+`<div class="card"><h3>👥 ${L('Choose teams from the list','তালিকা থেকে দল বাছুন')}</h3>${[0,1].map(t=>`<label>${L('Team '+(t+1),'দল '+(t+1))}<select id="pickteam${t}" data-pickteam="${t}" ${M.inns.length||curFx(T.cur)?'disabled':''}><option value="">—</option>${teams().filter(x=>x.status!=='inactive'||(M.cfg.ids||[])[t]===x.id).map(x=>`<option value="${x.id}" ${(M.cfg.ids||[])[t]===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`).join('')}
+  <small>${M.inns.length?L('Press Reset to change teams.','দল বদলাতে রিসেট চাপুন।'):L('The first players in each list play.','তালিকার প্রথম দিকের খেলোয়াড়রা খেলবে।')}</small></div>`;
+}
+function useTeam(t,id){
+  const x=teams().find(y=>y.id===id),c=M.cfg;c.ids=c.ids||['',''];
+  c.ids[t]=x?x.id:'';c.names[t]=x?x.name:'';c.squads[t]=x?x.players.map(p=>p.name).join('\n'):'';if(c.sel)c.sel[t]=null;
+}
+/* one file chooser kept outside the redrawn screen */
+const chooser=Object.assign(document.createElement('input'),{type:'file',accept:'image/*',id:'chooser',hidden:true});
+let photoFor=null;
+document.body.appendChild(chooser);
+chooser.onchange=async()=>{
+  const f=chooser.files[0],[tid,pid]=photoFor||[];chooser.value='';if(!f)return;
+  if(tid==='rent'){rentLogo(f);return}
+  if(tid==='info'){try{const id=await savePicture(f,pid);if(draft){draft[pid]=id;render()}}catch(e){amsg=L('That picture could not be opened.','ছবিটা খোলা যায়নি।');render()}return}
+  try{
+    const url=URL.createObjectURL(f),img=new Image();img.src=url;await img.decode();URL.revokeObjectURL(url);
+    const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,128,128);
+    /* photos fill the square, logos fit inside it */
+    const k=(pid?Math.max:Math.min)(128/img.width,128/img.height),w=img.width*k,h=img.height*k;g.drawImage(img,(128-w)/2,(128-h)/2,w,h);
+    const data=c.toDataURL('image/jpeg',.75),id='i'+newCode()+newCode();
+    imgMem[id]=data;await idbDo('readwrite',o=>o.put(data,id));
+    const t=teams().find(x=>x.id===tid);if(!t)return;
+    if(pid){const p=t.players.find(x=>x.id===pid);if(p)p.photo=id}else t.logo=id;
+    pend.push(id);keepPend();touchTeams();render();flushPics();
+  }catch(e){const n=document.getElementById('picnote');if(n)n.textContent=L('That picture could not be opened.','ছবিটা খোলা যায়নি।')}
+};
+/* ---- tournament dashboard (phase 1) ---- */
+/* Fill these two from the Firebase console to switch the admin login on. */
+const ADMIN={apiKey:'AIzaSyBtbgm0_JVFYuFn0kIJCojiq0i6_gAgSYY',uid:'HNKUTMLP5PeMscCfuxQBkroSt9k2'};
+let auth=null,amsg='',draft=null,editId=null,panelId='';
+try{auth=JSON.parse(localStorage.getItem('gramAuth'))}catch(e){}
+/* in a rented panel the customer is the one in charge */
+if(TENANT)ADMIN.uid=auth&&auth.uid||'-';
+const isAdmin=()=>!ADMIN.apiKey||!!(auth&&auth.uid===ADMIN.uid);
+let tok='',tokUntil=0;
+const signedIn=()=>!!(ADMIN.apiKey&&auth&&auth.uid===ADMIN.uid);
+/* short-lived proof of login, renewed from the saved refresh token */
+async function token(){
+  if(!signedIn())return '';
+  if(tok&&Date.now()<tokUntil)return tok;
+  try{
+    const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+ADMIN.apiKey,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(auth.refresh)});
+    const j=await r.json();if(!r.ok||j.user_id!==ADMIN.uid)return '';
+    tok=j.id_token;tokUntil=Date.now()+50*60000;return tok;
+  }catch(e){return ''}
+}
+const authQ=async()=>{const t=await token();return t?'?auth='+t:''};
+const loginCard=()=>`<div class="card control"><h3>🔐 ${L('Admin login','অ্যাডমিন লগইন')}</h3><input id="aemail" type="email" autocomplete="username" placeholder="Email"><input id="apass" type="password" autocomplete="current-password" placeholder="Password">${btn(L('Log in','লগইন'),'alogin','main')}<div class="gold">${amsg}</div></div>`;
+async function adminLogin(email,password){
+  try{
+    const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+ADMIN.apiKey,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
+    const j=await r.json();if(!r.ok||j.localId!==ADMIN.uid)throw 0;
+    auth={uid:j.localId,refresh:j.refreshToken};tok=j.idToken;tokUntil=Date.now()+50*60000;localStorage.setItem('gramAuth',JSON.stringify(auth));amsg='';
+    render();await cloudSync(true);push();flushPics();
+  }catch(e){amsg=L('Login failed. Check email, password and internet.','লগইন হয়নি। ইমেইল, পাসওয়ার্ড ও ইন্টারনেট দেখুন।')}
+  render();
+}
+const STATUS={upcoming:['Upcoming','আসন্ন'],running:['Running','চলমান'],completed:['Completed','সম্পন্ন']};
+const FORMATS={league:['League','লিগ'],group:['Group stage','গ্রুপ পর্ব'],knockout:['Knockout','নকআউট'],gk:['Group + Knockout','গ্রুপ + নকআউট'],lk:['League + Knockout','লিগ + নকআউট'],glk:['Group + League + Knockout','গ্রুপ + লিগ + নকআউট']};
+const info=t=>Object.assign({season:'',location:'',start:'',end:'',overs:10,matchFormat:'T10',format:'league',teamCount:8,rules:'',organizer:'',fb:'',status:'upcoming',logo:'',banner:'',winner:''},t.info);
+const started=t=>(t.id===T.cur?M:load(t.id)).inns.length?1:0;
+function dashView(){
+  const all=T.list.map(t=>({t,i:info(t)})),n=k=>all.filter(x=>x.i.status===k).length;
+  const stat=(v,en,bn)=>`<div class="stat"><b>${v}</b><span>${L(en,bn)}</span></div>`;
+  const winners=all.map(x=>{const id=champion(x.t),w=(x.t.teams||[]).find(y=>y.id===id);return w?`<div class="r"><span>${tourName(x.t)}</span><b class="gold">🏆 ${esc(w.name)}</b></div>`:''}).join('');
+  const login=!ADMIN.apiKey?`<div class="card"><small>${L('Admin login is not switched on yet.','অ্যাডমিন লগইন এখনো চালু হয়নি।')}</small></div>`
+    :isAdmin()?'':loginCard();
+  return `<h3>📊 ${L('Tournament dashboard','টুর্নামেন্ট ড্যাশবোর্ড')}</h3>
+  <div class="stats">${stat(all.length,'Total tournaments','মোট টুর্নামেন্ট')}${stat(n('upcoming'),'Upcoming','আসন্ন')}${stat(n('running'),'Running','চলমান')}${stat(n('completed'),'Completed','সম্পন্ন')}${stat(T.list.reduce((a,t)=>a+(t.teams||[]).length,0),'Total teams','মোট দল')}${stat(T.list.reduce((a,t)=>a+(t.fixtures||[]).filter(x=>x.status!=='cancelled').length+(load(t.id,'').inns.length?1:0),0),'Total matches','মোট ম্যাচ')}</div>
+  ${winners?`<div class="card"><h3>${L('Tournament winners','টুর্নামেন্ট চ্যাম্পিয়ন')}</h3>${winners}</div>`:''}
+  ${isAdmin()?btn('➕ '+L('Create tournament','নতুন টুর্নামেন্ট তৈরি'),'tnew','main'):''}
+  <div class="tours">${all.map(({t,i})=>`<div class="card tour">${i.logo?pic(i.logo,'','big'):''}<b>${tourName(t)}</b><small>${[esc(i.season),esc(i.location),L(...FORMATS[i.format])].filter(Boolean).join(' • ')}</small><span class="chip ${i.status}">${L(...STATUS[i.status])}</span>${btn(L('Manage','পরিচালনা'),'tpanel:'+t.id,'blue')}</div>`).join('')}</div>${backupCard()}${login}`;
+}
+function panelView(){
+  const t=T.list.find(x=>x.id===panelId);if(!t)return dashView();
+  const i=info(t),row=(k,v)=>v?`<div class="r"><small>${k}</small><b>${v}</b></div>`:'';
+  return `${i.banner?`<img class="banner" alt="" data-img="${esc(i.banner)}">`:''}
+  <div class="card control">${i.logo?pic(i.logo,'','big'):''}<h3>${tourName(t)}</h3>
+  ${row(L('Status','অবস্থা'),L(...STATUS[i.status]))}${row(L('Season','সিজন'),esc(i.season))}${row(L('Location','স্থান'),esc(i.location))}${row(L('Start','শুরু'),esc(i.start))}${row(L('End','শেষ'),esc(i.end))}${row(L('Overs','ওভার'),+i.overs)}${row(L('Match format','ম্যাচ ফরম্যাট'),esc(i.matchFormat))}${row(L('Tournament format','টুর্নামেন্ট ফরম্যাট'),L(...FORMATS[i.format]))}${row(L('Number of teams','দলের সংখ্যা'),+i.teamCount)}${row(L('Teams added','যোগ করা দল'),(t.teams||[]).length)}${row(L('Organizer','আয়োজক'),esc(i.organizer))}
+  ${i.rules?`<small>${L('Rules','নিয়ম')}</small><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(i.rules)}</div>`:''}</div>
+  <div class="g g2">${btn('👥 '+L('Teams','দল'),'tteams:'+t.id,'blue')}${btn('🔢 '+L('Groups','গ্রুপ'),'tgroups:'+t.id,'yel')}${btn('📅 '+L('Fixtures','সূচি'),'tfix:'+t.id,'orange')}${btn('🏏 '+L('Scoring','স্কোরিং'),'topen:'+t.id,'main')}${btn('🏆 '+L('Points, knockout, stats','পয়েন্ট, নকআউট, পরিসংখ্যান'),'tres:'+t.id,'blue')}${isAdmin()?btn('✏️ '+L('Edit','সম্পাদনা'),'tedit:'+t.id,'purple'):''}${btn('← '+L('Dashboard','ড্যাশবোর্ড'),'tab:dash')}</div>
+  ${isAdmin()&&T.list.length>1?btn(del===t.id?L('Tap again to delete','মুছতে আবার চাপুন'):'🗑 '+L('Delete tournament','টুর্নামেন্ট মুছুন'),'tdel:'+t.id,'red'):''}`;
+}
+function formView(){
+  if(!draft)return dashView();
+  const f=(k,en,bn,type='text',more='')=>`<label>${L(en,bn)}<input id="f_${k}" data-f="${k}" type="${type}" ${more} value="${esc(draft[k])}"></label>`;
+  const sel=(k,en,bn,map)=>`<label>${L(en,bn)}<select id="f_${k}" data-f="${k}">${Object.entries(map).map(([v,x])=>`<option value="${v}" ${draft[k]===v?'selected':''}>${L(...x)}</option>`).join('')}</select></label>`;
+  const t=T.list.find(x=>x.id===editId);
+  return `<div class="card control"><h3>${editId===null?L('Create tournament','নতুন টুর্নামেন্ট'):L('Edit tournament','টুর্নামেন্ট সম্পাদনা')}</h3>
+  ${f('name','Tournament name *','টুর্নামেন্টের নাম *','text','maxlength="40"')}
+  <div class="g g2"><button data-a="tpic:logo">${draft.logo?pic(draft.logo,'','big'):'🛡️'}<br>${L('Logo','লোগো')}</button><button data-a="tpic:banner">${draft.banner?`<img class="banner" alt="" data-img="${esc(draft.banner)}">`:'🖼️'}<br>${L('Banner','ব্যানার')}</button></div>
+  ${f('season','Season','সিজন')}${f('location','Location','স্থান')}${f('start','Start date','শুরুর তারিখ','date')}${f('end','End date','শেষের তারিখ','date')}
+  ${f('overs','Match overs','ম্যাচের ওভার','number','min="1" max="50"')}
+  ${sel('matchFormat','Match format','ম্যাচ ফরম্যাট',Object.fromEntries(['T6','T8','T10','T12','T16','T20','Custom'].map(x=>[x,[x,x]])))}
+  ${sel('format','Tournament format','টুর্নামেন্ট ফরম্যাট',FORMATS)}
+  ${f('teamCount','Number of teams','দলের সংখ্যা','number','min="2" max="64"')}
+  <label>${L('Tournament rules','টুর্নামেন্টের নিয়ম')}<textarea id="f_rules" data-f="rules" rows="4" maxlength="3000">${esc(draft.rules)}</textarea></label>
+  ${f('fb','Facebook live link (shown to viewers)','ফেসবুক লাইভের লিংক (দর্শকরা দেখবে)','url','maxlength="300" placeholder="https://facebook.com/..."')}
+  ${f('organizer','Organizer name','আয়োজকের নাম')}${sel('status','Status','অবস্থা',STATUS)}
+  ${t&&draft.status==='completed'?sel('winner','Champion','চ্যাম্পিয়ন',Object.assign({'':['—','—']},Object.fromEntries((t.teams||[]).map(x=>[x.id,[esc(x.name),esc(x.name)]])))):''}
+  <div id="picnote" class="gold">${amsg}</div>
+  <div class="g g2">${btn(L('Save','সেভ করুন'),'tsave','main')}${btn(L('Cancel','বাতিল'),'tab:dash')}</div></div>`;
+}
+function saveTournament(){
+  if(!isAdmin()||!draft)return;
+  const name=draft.name.trim(),fail=m=>{amsg=m;render()};
+  if(!name)return fail(L('Enter the tournament name.','টুর্নামেন্টের নাম দিন।'));
+  if(draft.start&&draft.end&&draft.end<draft.start)return fail(L('End date is before the start date.','শেষের তারিখ শুরুর আগে হয়ে গেছে।'));
+  const {name:_,...data}=draft;
+  data.overs=Math.min(50,Math.max(1,parseInt(data.overs)||10));data.teamCount=Math.min(64,Math.max(2,parseInt(data.teamCount)||2));
+  let id=editId;
+  if(id===null){id='t'+newCode();T.list.push({id,name,code:newCode(),at:Date.now()})}
+  const t=T.list.find(x=>x.id===id);if(!t)return;
+  t.name=name;t.info=data;t.infoAt=Date.now();
+  /* new overs apply to a match that has not started yet */
+  const m=id===T.cur&&!curFx(id)?M:load(id,'');
+  if(!m.inns.length){m.cfg.overs=data.overs;localStorage.setItem(mkey(id,''),JSON.stringify(m));t.at=Date.now()}
+  saveT();amsg='';draft=null;panelId=id;tab='panel';render();scrollTo(0,0);
+}
+async function savePicture(f,kind){
+  const url=URL.createObjectURL(f),img=new Image();img.src=url;await img.decode();URL.revokeObjectURL(url);
+  const fit=kind==='ad'?Math.min(1,960/img.width,640/img.height):0;
+  const W=fit?Math.max(1,Math.round(img.width*fit)):kind==='banner'?480:128,H=fit?Math.max(1,Math.round(img.height*fit)):kind==='banner'?180:128,c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
+  const k=(kind==='banner'?Math.max:Math.min)(W/img.width,H/img.height),w=img.width*k,h=img.height*k;g.drawImage(img,(W-w)/2,(H-h)/2,w,h);
+  const data=c.toDataURL('image/jpeg',.75),id='i'+newCode()+newCode();
+  imgMem[id]=data;await idbDo('readwrite',o=>o.put(data,id));pend.push(id);keepPend();flushPics();return id;
+}
+function setupView(){
+  const c=M.cfg,num=(k,t,min,max)=>`<label>${t}<input type="number" id="c_${k}" data-c="${k}" min="${min}" max="${max}" value="${c[k]}"></label>`;
+  return `<div class="card"><details><summary>✏️ ${L('Type names without photos','ছবি ছাড়া শুধু নাম লিখুন')}</summary>${[0,1].map(t=>`<label>${L('Team '+(t+1)+' name','দল '+(t+1)+' এর নাম')}<input id="n${t}" data-n="${t}" value="${esc(c.names[t])}" placeholder="${teamDef(t)}"></label><label>${L('Players (one per line)','খেলোয়াড় (প্রতি লাইনে একজন)')}<textarea id="q${t}" data-q="${t}" rows="6" placeholder="${L('Player names','খেলোয়াড়ের নাম')}">${esc(c.squads[t])}</textarea></label>`).join('')}</details>
+  ${num('overs',L('Overs','ওভার'),1,50)}${num('size',L('Players per side','প্রতি দলে খেলোয়াড়'),2,15)}${num('max',L('Max overs per bowler (0 = no limit)','এক বোলারের সর্বোচ্চ ওভার (0 = সীমা নেই)'),0,50)}
+  <label>${L('Batting first','প্রথমে ব্যাট করবে')}<select id="first" data-c="first" ${M.inns.length?'disabled':''}>${[0,1].map(t=>`<option value="${t}" ${c.first===t?'selected':''}>${tname(t)}</option>`).join('')}</select></label>
+  <label>${L('Free hit after a no ball','নো বলের পর ফ্রি হিট')}<select id="fhs" data-c="freeHit"><option value="1" ${c.freeHit?'selected':''}>${L('On','চালু')}</option><option value="0" ${c.freeHit?'':'selected'}>${L('Off','বন্ধ')}</option></select></label>
+  ${btn(arm==='new'?L('Tap again: current score will be erased','আবার চাপুন: বর্তমান স্কোর মুছে যাবে'):L('Erase score, start again (keeps names)','স্কোর মুছে আবার শুরু (নাম থাকবে)'),arm==='new'?'new2':'new','red')}</div>`;
+}
+// Back button and the phone's own back key walk through the pages already visited.
+let nav=null,menuOpen=false;
+function trackPage(){
+  const move=nav&&(nav.tab!==tab||nav.panelId!==panelId||nav.rv!==rentPage);
+  nav={tab,panelId,rv:rentPage,rtab,teamOpen,d:nav?nav.d+(move?1:0):0};
+  history[move?'pushState':'replaceState'](nav,'');
+  const b=document.getElementById('back');b.hidden=tab==='welcome';b.textContent='← '+L('Back','পিছনে');
+}
+/* Screen size chosen on this phone. */
+let zoom=.9;
+try{zoom=+localStorage.getItem('gramZoom')||.9}catch(e){}
+function setZoom(z){zoom=Math.min(1.2,Math.max(.7,Math.round(z*10)/10));document.body.style.zoom=zoom;document.documentElement.style.setProperty('--zoom',zoom);try{localStorage.setItem('gramZoom',zoom)}catch(e){}}
+addEventListener('popstate',e=>{
+  if(!e.state)return;
+  nav=e.state;
+  if(nav.tab==='tform'&&!draft&&nav.d>0){history.back();return}
+  tab=nav.tab;panelId=nav.panelId;sheet=null;del=null;fxDraft=null;fxToss='';render();scrollTo(0,0);
+});
+function goBack(){
+  if(menuOpen){menuOpen=false;render();return}
+  if(tab==='score'&&sheet){sheet=null;render();return}
+  if(tab==='fix'&&(fxDraft||fxToss)){fxDraft=null;fxToss='';render();return}
+  if(nav&&nav.d>0)history.back();else{tab='welcome';sheet=null;render();scrollTo(0,0)}
+}
+// A tournament name is edited only after a double tap.
+let tapped={id:'',at:0};
+document.addEventListener('click',e=>{
+  const i=e.target.closest('input[data-tn]');if(!i||!i.readOnly)return;
+  const now=Date.now();
+  if(tapped.id===i.id&&now-tapped.at<600){i.blur();i.readOnly=false;i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+  tapped={id:i.id,at:now};
+});
+document.addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches('input[data-tn]'))e.target.readOnly=true});
+function render(){
+  queueMicrotask(drawPreview);queueMicrotask(foldCards);queueMicrotask(keepAwake);queueMicrotask(themeTick);
+  trackPage();
+  bust();queueMicrotask(hydrate);queueMicrotask(rentLogos);queueMicrotask(panelPaint);
+  document.getElementById('strip').hidden=['teams','groups','fix','dash','panel','tform','results','rent',...HOME_PAGES].includes(tab);
+  document.body.classList.toggle('homepg',HOME_PAGES.includes(tab));
+  document.body.classList.toggle('welcome',tab==='welcome');
+  paintStatus();
+  document.getElementById('lang').textContent=L('বাংলা','English');
+  document.getElementById('strip').innerHTML=renderStrip();
+  const playing=tab==='score'&&M.inns.length>0&&!(M.cur===1&&done(inn()));
+  if(!playing)menuOpen=false;
+  document.body.classList.toggle('playing',playing);document.body.classList.toggle('menu',menuOpen);
+  document.getElementById('top').classList.toggle('plain',!playing);
+  const mb=document.getElementById('menu');mb.hidden=!playing;mb.textContent=menuOpen?'✕':'☰';mb.setAttribute('aria-label',L('Menu','মেনু'));mb.setAttribute('aria-expanded',menuOpen);
+  document.body.classList.toggle('nonav',tab.startsWith('theme'));
+  if(playing){
+    document.getElementById('tabs').innerHTML=[['welcome','🏠 '+L('Home','হোম')],['score','🏏 '+L('Scoring','স্কোরিং')],['card','📋 '+L('Scorecard','স্কোরকার্ড')],['teams','👥 '+L('Teams','দল')],['fix','📅 '+L('Fixtures','সূচি')],['results','🏆 '+L('Results','ফলাফল')],['dash','📊 '+L('Dashboard','ড্যাশবোর্ড')],['setup','⚙️ '+L('Match setup','ম্যাচ সেটআপ')]].map(([k,t])=>btn(t,'tab:'+k,tab===k?'sel':'')).join('')+`<a href="camera.html?db=${encodeURIComponent(sync.db)}&code=${encodeURIComponent(sync.code)}">🎥 ${L('Camera','ক্যামেরা')}</a><div class="cup"><i>🏆</i><b>GRAMEEN CRICKET</b><span>Play • Live • Enjoy</span></div>`;
+    document.getElementById('tabs').insertAdjacentHTML('beforeend',`<button data-a="lang">🌐 ${L('বাংলা','English')}</button>`);
+  }else{
+    const on=tab==='score'||tab==='fix'?tab:tab==='teams'||tab==='groups'?'teams':['welcome','tours','hub','newm'].includes(tab)?'welcome':'more';
+    document.getElementById('tabs').innerHTML=[['welcome','🏠',L('Home','হোম')],['score','🏏',L('Score','স্কোর')],['teams','👥',L('Teams','দল')],['fix','📅',L('Fixtures','সূচি')],['more','☰',L('More','আরও')]].map(([k,e,t])=>btn('<i>'+e+'</i>'+t,'tab:'+k,on===k?'sel':'')).join('');
+  }
+  document.getElementById('view').innerHTML=tab==='welcome'?welcomeView():tab==='score'?scoreView():tab==='card'?cardView():tab==='teams'?teamsView():tab==='groups'?groupsView():tab==='fix'?fixView():tab==='results'?resultsView():tab==='dash'?dashView():tab==='panel'?panelView():tab==='tform'?formView():tab==='rent'?rentView():tab==='tours'?toursView():tab==='hub'?hubView():tab==='sc'?scView():tab==='link'?linkView():tab==='settings'?settingsView():tab==='newm'?newmView():tab==='more'?moreView():tab==='adv'?syncView():THEME_PAGES.includes(tab)?themeView():teamPick()+setupView();
+}
+const val=id=>{const e=document.getElementById(id);return e?e.value:''};
+document.addEventListener('click',ev=>{
+  const el=ev.target.closest('[data-a]');if(!el)return;
+  const [a,x,y]=el.dataset.a.split(':'),I=inn();
+  if(a==='fold'){const c=el.parentElement;c.classList.toggle('open');c.classList.contains('open')?folds.add(x):folds.delete(x);return}
+  if(a==='back'){goBack();return}
+  if(tvClick(a,x))return;
+  if(a==='menu'){menuOpen=!menuOpen;render();return}
+  if(menuOpen){menuOpen=false;document.body.classList.remove('menu')}
+  if(a==='sqteam'){sqTeam=+x;sqNote='';render();return}
+  if(a==='sqsize'){squadSize(x==='up');return}
+  if(a==='xi'){togglePlayer(+x);return}
+  if(a==='zoom'){setZoom(zoom+(x==='up'?.1:-.1));render();return}
+  if(a==='ovt'){setBoard(x,!board[x]);return}
+  if(a==='ovbig'){pvBig=!pvBig;el.classList.toggle('full',pvBig);return}
+  if(tourneyClick(a,x,y)||homeClick(a,x,y))return;
+  if(a==='alogin'){adminLogin(val('aemail').trim(),val('apass'));return}
+  if(a==='aout'){auth=null;tok='';cnote='';localStorage.removeItem('gramAuth');if(TENANT){localStorage.removeItem('gramRent');location.replace('./');return}render();return}
+  if(a==='rent'){x==='recheck'?panelCheck():rentClick(x,x==='sub'?[y,el.dataset.a.split(':')[3]]:y);return}
+  if(a==='tnew'){if(!isAdmin())return;editId=null;amsg='';draft=Object.assign(info({}),{name:''});tab='tform';render();scrollTo(0,0);return}
+  if(a==='tedit'){const t=T.list.find(v=>v.id===(x||''));if(!t||!isAdmin())return;editId=t.id;amsg='';draft=Object.assign(info(t),{name:t.name});tab='tform';render();scrollTo(0,0);return}
+  if(a==='tpanel'){panelId=x||'';del=null;tab='panel';render();scrollTo(0,0);return}
+  if(a==='tpic'){photoFor=['info',x];chooser.click();return}
+  if(a==='tsave'){saveTournament();return}
+  if(a==='tdel'&&!isAdmin())return;
+  if(a!=='teamopen'&&a!=='tab')gmsg='';
+  if(a==='tgroups'){openTour(x||'');del=null;tab='groups';render();scrollTo(0,0);return}
+  if(['teamadd','photo','padd','pdel','teamdel','gnew','gout','gdel','gauto'].includes(a)&&!isAdmin())return;
+  if(a==='gnew'){let c=65;while(groups().includes(String.fromCharCode(c)))c++;if(c>90)return;tour().groups=[...groups(),String.fromCharCode(c)].sort();touchTeams();render();return}
+  if(a==='gout'){const t=teams().find(v=>v.id===x);if(t){t.group='';touchTeams()}render();return}
+  if(a==='gdel'){if(del!=='g'+x){del='g'+x;render();return}del=null;tour().groups=groups().filter(g=>g!==x);teams().forEach(t=>{if(t.group===x)t.group=''});touchTeams();render();return}
+  if(a==='gauto'){const n=+val('gn'),per=+val('gper');if(groups().length&&del!=='gauto'){del='gauto';render();document.getElementById('gn').value=n;document.getElementById('gper').value=per||'';return}
+    del=null;if(autoGroups(n,per))touchTeams();render();return}
+  if(a!=='tab')xmsg='';
+  if(a==='tres'){openTour(x||'');tab='results';render();scrollTo(0,0);return}
+  if(a==='tfix'){openTour(x||'');fxDraft=null;fxToss='';tab='fix';render();scrollTo(0,0);return}
+  if(a==='fxleave'){delete FX[T.cur];keepFx();M=load(T.cur);hist=[];sheet=null;tab='fix';render();return}
+  if(/^(fx|toss)/.test(a)){
+    if(!isAdmin())return;
+    const f=fixtures().find(v=>v.id===x);
+    if(a==='fxnew'){fxDraft={id:'',a:'',b:'',date:'',time:'',venue:'',overs:info(tour()).overs};fxToss='';render()}
+    else if(a==='fxedit'&&f){fxDraft=Object.assign({venue:'',date:'',time:''},f,f.src?{src:[...f.src]}:{});fxToss='';render();scrollTo(0,0)}
+    else if(a==='fxsave')submitFx();
+    else if(a==='fxmore'){fxMore=fxMore===x?'':x;del=null;render()}
+    else if(a==='fxclose'){fxDraft=null;fxToss='';render()}
+    else if(a==='fxauto')autoFixtures();
+    else if(a==='toss'&&f){fxToss=x;fxDraft=null;tossDraft=Object.assign({},f.toss);render()}
+    else if(a==='tosssave'&&f){if(!tossDraft.winner||!tossDraft.choice){xmsg=L('Choose the winner and batting or bowling.','জয়ী দল এবং ব্যাটিং বা বোলিং বাছুন।')}else if(!started_(f)){saveFx(Object.assign(f,{toss:{winner:tossDraft.winner,choice:tossDraft.choice,ta:f.a,tb:f.b}}));fxToss=''}render()}
+    else if(a==='fxcancel'&&f&&!started_(f)){
+      if(f.status!=='cancelled'){if(del!=='c'+x){del='c'+x;render();return}del=null;f.status='cancelled';saveFx(f)}
+      else{const g=clash(Object.assign({},f,{status:'scheduled'}),fixtures());if(g)xmsg=L('Time clash with match '+fxNo(g)+'. Edit it first.','ম্যাচ '+fxNo(g)+'-এর সাথে সময় মিলে যায়। আগে সময় বদলান।');else{f.status='scheduled';saveFx(f)}}
+      render()}
+    else if(a==='fxdel'&&f&&!f.ko&&!f.stage&&isAdmin()){if(del!==x){del=x;render();return}del=null;deleteFx(x)}
+    else if(a==='fxplay')openMatch(x);
+    else if(a==='fxshow'&&f&&f.toss){openMatch(x);if(curFx(T.cur)===x){M.showToss=true;save();render()}}
+    return}
+  if(a==='teamdel'&&fixtures().some(v=>v.a===x||v.b===x)){gmsg=L('This team is in the fixtures. Delete those matches first, or set the team to Inactive.','দলটি সূচিতে আছে। আগে সেই ম্যাচগুলো মুছুন, অথবা দলটি নিষ্ক্রিয় করুন।');render();return}
+  if(a!=='tab')tmsg='';
+  if(a==='tab'){qd={w:'',c:''};xmsg=''}
+  if(a==='qtsave'){saveToss();return}
+  if(a==='tshow'){M.showToss=!M.showToss;M.tv=null;M.tvOff=!M.showToss;save();render();return}
+  if(a==='teamadd'){const n=val('newteam').trim();if(!n){document.getElementById('newteam').focus();return}
+    const id='g'+newCode();tour().teams=[...teams(),{id,name:n,logo:'',players:[]}];teamOpen=id;touchTeams();render();return}
+  if(a==='plopen'){plOpen=plOpen===x?'':x;del=null;render();return}
+  if(a==='teamopen'){teamOpen=teamOpen===x?'':x;del=null;render();return}
+  if(a==='photo'){photoFor=[x,y];chooser.click();return}
+  if(a==='padd'){const t=teams().find(v=>v.id===x),names=val('newp').split(/[\n,]/).map(v=>v.trim().slice(0,30)).filter(Boolean);if(!t||!names.length)return;
+    for(const n of names)t.players.push({id:'p'+newCode(),name:n,photo:''});touchTeams();render();return}
+  if(a==='pdel'){const t=teams().find(v=>v.id===x);if(!t)return;t.players=t.players.filter(p=>p.id!==y);touchTeams();render();return}
+  if(a==='teamdel'){if(del!==x){del=x;render();return}del=null;tour().teams=teams().filter(v=>v.id!==x);touchTeams();render();return}
+  if(a==='login'){login(val('pw'));return}
+  if(a==='logout'){delete sync.key;keep();cnote='';render();return}
+  if(a!=='end'&&a!=='new'&&a!=='pen')arm=false;
+  if(!['tdel','teamdel','gdel','gauto','fxcancel','fxdel'].includes(a))del=null;
+  if(a==='tadd'){const n=val('newt').trim();if(!n){document.getElementById('newt').focus();return}
+    const id='t'+Date.now().toString(36);T.list.push({id,name:n,code:newCode(),at:Date.now()});saveT();openTour(id);push();tab='hub';render();scrollTo(0,0);return}
+  if(a==='tteams'){openTour(x||'');tab='teams';render();scrollTo(0,0);return}
+  if(a==='gteams'){tab='teams';render();scrollTo(0,0);return}
+  if(a==='topen'){openTour(x||'');tab='score';push();render();return}
+  if(a==='tdel'){const id=x||'';if(del!==id){del=id;render();return}
+    del=null;T.list=T.list.filter(t=>t.id!==id);(T.gone=T.gone||{})[id]=Date.now();try{localStorage.removeItem(mkey(id,''))}catch(e){}
+    if(T.cur===id){T.cur='?';openTour(T.list[0].id)}saveT();render();return}
+  if(a==='lang'){lang=L('bn','en');try{localStorage.setItem('gramLang',lang)}catch(e){}}
+  else if(a==='tab'){tab=x;sheet=null}
+  else if(a==='start'){
+    const t=shortTeam();
+    if(t>=0){sqTeam=t;sqNote=L('Tick '+(M.cfg.size-picked(t).length)+' more players for '+plain(tname(t))+'.',plain(tname(t))+' দলে আরও '+(M.cfg.size-picked(t).length)+' জনকে টিক দিন।');tab='score';render();return}
+    snap();lineUp();sqNote='';M.inns=[newInn(M.cfg.first)];M.cur=0}
+  else if(a==='second'){snap();M.inns.push(newInn(1-M.inns[0].bat));M.cur=1}
+  else if(a==='undo'){if(hist.length){const c=M.cfg,ad=M.banner;M=JSON.parse(hist.pop());M.cfg=c;M.tv=null;M.tvOff=false;M.banner=ad}sheet=null}
+  else if(a==='pick'){const v=val('pick');if(v==='')return;snap();I[x]=+v;
+    if(x==='bw'){bowler(I,+v);if(I.newOver){I.over=[];I.overR=0;I.overBy=[];I.newOver=false}}
+    else{const b=bat(I,+v);b.ret=false}}
+  else if(a==='run')return deliver({type:'ok',runs:+x,src:'bat'});
+  else if(a==='ex')return deliver({type:'ok',runs:+x,src:sheet});
+  else if(a==='open'){sheet=x;form={r:0,src:'bat'}}
+  else if(a==='saveEx')return deliver({type:sheet,runs:+form.r,src:form.src});
+  else if(a==='wk'){form={type:x||'ok',how:'',who:I.s,end:'s',r:0,src:'bat',fielder:''};sheet='w'}
+  else if(a==='set'){form[x]=x==='who'||x==='r'?+y:y;form.fielder=val('fielder')}
+  else if(a==='saveW'){
+    const how=form.how,ro=how==='runout'||how==='obstruct';
+    const w={how,who:form.who,end:ro||how.startsWith('ret')?form.end:'s',fielder:val('fielder')};
+    if(how.startsWith('ret')){snap();
+      if(how==='retout'){out(I,w);outEvent(I,w.who)}
+      else{bat(I,w.who).ret=true;const keep=I.s===w.who?I.n:I.s;if(w.end==='n'){I.s=keep;I.n=null}else{I.s=null;I.n=keep}}
+      sheet=null}
+    else return deliver({type:form.type,runs:ro?form.r:0,src:form.type==='wd'?'bat':form.src,w});
+  }
+  else if(a==='close')sheet=null;
+  else if(a==='swap'){snap();swap(I)}
+  else if(a==='chg'){snap();I.bw=null}
+  else if(a==='end')arm='end';
+  else if(a==='end2'){snap();I.closed=true}
+  else if(a==='pen')arm='pen';
+  /* to the batting side: no ball is counted and the bowler is not charged */
+  else if(a==='pen2'){snap();M.tv=null;M.tvOff=false;I.runs+=5;I.ex.pen=(I.ex.pen||0)+5}
+  else if(a==='new')arm='new';
+  else if(a==='pause'){if(!I)return;M.paused=true;sheet=null}
+  else if(a==='resume')M.paused=false;
+  else if(a==='new2'){M={cfg:M.cfg,inns:[],cur:0};hist=[];tab='score'}
+  save();render();
+});
+document.addEventListener('change',ev=>{
+  if(ev.target.dataset&&ev.target.dataset.ov){setBoard(ev.target.dataset.ov,ev.target.value);return}
+  const e=ev.target,d=e.dataset,c=M.cfg;
+  if(d.th!==undefined||d.only!==undefined||d.ad!==undefined||e.id==='thfile'||e.id==='adfile')return;
+  if(d.r!==undefined||e.id==='r_find')return;
+  if(d.nm){if(nm)nm[d.nm]=e.value;if(d.nm==='a'||d.nm==='b')render();return}
+  if(d.sq!==undefined){renamePlace(+d.sq,e.value);return}
+  if(tourneyChange(e))return;
+  if(d.f){if(draft){draft[d.f]=e.value;if(d.f==='status')render()}return}
+  if((d.tf||d.pf||d.copy||d.gadd||d.team||d.player)&&!isAdmin())return;
+  if(d.x){if(fxDraft)fxDraft[d.x]=e.value;return}
+  if(d.au){auto[d.au]=e.value;return}
+  if(d.toss){if(tossDraft)tossDraft[d.toss]=e.value;return}
+  if(d.qt){qd[d.qt]=e.value;return}
+  if(d.gadd){const t=teams().find(v=>v.id===e.value);if(t){t.group=d.gadd;touchTeams()}render();return}
+  if(d.copy){if(e.value){copyTeam(d.copy,e.value.slice(1));render()}return}
+  if(d.tf){const [tid,k]=d.tf.split(':'),t=teams().find(v=>v.id===tid);if(t){t[k]=e.value.trim();touchTeams();if(k==='captain'||k==='status')render()}return}
+  if(d.pf){const [tid,pid,k]=d.pf.split(':'),t=teams().find(v=>v.id===tid),p=t&&t.players.find(v=>v.id===pid);if(p){p[k]=e.value.trim();touchTeams()
+      if(k==='jersey'){const n=document.getElementById('tnote');if(n)n.textContent=p.jersey&&t.players.some(o=>o!==p&&o.jersey===p.jersey)?L('Jersey number '+p.jersey+' is used twice.','জার্সি নম্বর '+p.jersey+' দুইজনের।'):''}}return}
+  if(d.team){const t=teams().find(v=>v.id===d.team);if(t&&e.value.trim()){t.name=e.value.trim();touchTeams()}return}
+  if(d.player){const [tid,pid]=d.player.split(':'),t=teams().find(v=>v.id===tid),p=t&&t.players.find(v=>v.id===pid);if(p&&e.value.trim()){p.name=e.value.trim();touchTeams()}return}
+  if(d.pickteam!==undefined){useTeam(+d.pickteam,e.value);save();render();return}
+  if(d.tn!==undefined){const t=T.list.find(x=>x.id===d.tn);if(t){t.name=e.value.trim();t.at=Date.now();if(t.infoAt)t.infoAt=t.at;saveT()}return}
+  if(d.who){if(e.value!=='')choose(d.who,+e.value);return}
+  if(d.sync){sync[d.sync]=d.sync==='code'?e.value.replace(/[^a-z0-9]/gi,''):e.value.trim();if(d.sync==='code'){tour().code=sync.code;tour().at=Date.now();saveT()}keep();push();render();return}
+  if(e.id==='how'){form.how=e.value;render();return}
+  if(d.n!==undefined)c.names[d.n]=e.value.trim();
+  else if(d.q!==undefined){
+    /* names typed or pasted on one line with commas go one under another */
+    if(c.sel)c.sel[d.q]=null;
+    c.squads[d.q]=M.inns.length?e.value:e.value.split(/[\n,،]+/).map(v=>v.replace(/^\s*[0-9০-৯]+\s*[.)।-]\s*/,'').trim()).filter(Boolean).join('\n');e.value=c.squads[d.q];
+  }
+  else if(d.c){const k=d.c;
+    if(k==='freeHit')c[k]=e.value==='1';
+    else{const lim={overs:[1,50],size:[2,15],max:[0,50],first:[0,1]}[k];c[k]=Math.min(lim[1],Math.max(lim[0],parseInt(e.value)||lim[0]))}}
+  else return;
+  save();document.getElementById('strip').innerHTML=renderStrip();
+  if(d.c==='size'){sqNote='';render()}
+});
+// A refresh stays on the page that was open.
+setZoom(zoom);
+{const st=history.state;if(st&&st.tab){nav=st;tab=st.tab==='tform'?'dash':st.tab;panelId=st.panelId;rentPage=st.rv||'list';rtab=st.rtab||rtab;teamOpen=st.teamOpen||teamOpen}}
+render();panelStart();tvStart();if(tab==='rent')rentLoad();if(signedIn())publishSoon();if(sync.key||signedIn())cloudSync().then(push);else push();
+</script>
+</body></html>

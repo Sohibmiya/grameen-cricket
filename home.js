@@ -10,7 +10,7 @@ const ICONS={
 };
 const tileIn=(k,name)=>`<span class="ring">${icon(ICONS[k])}</span><span>${name}</span>`;
 const tile=(k,color,name,action,more='')=>`<button class="tile ${more}" style="--a:${color}" data-a="${action}">${tileIn(k,name)}</button>`;
-const version=()=>`<small style="text-align:center">${L('Version 45','সংস্করণ ৪৫')}</small>`;
+const version=()=>`<small style="text-align:center">${L('Version 46','সংস্করণ ৪৬')}</small>`;
 
 /* every match of one tournament that has been started: '' is the match outside the fixtures */
 const matchesOf=t=>['',...(t.fixtures||[]).map(x=>x.id)].map(fx=>{
@@ -146,7 +146,7 @@ function scView(){
 }
 const linkView=()=>publicCard()||`<div class="card"><h3>🔗 ${L('Viewer link','দর্শক লিংক')}</h3><div class="gold" style="overflow-wrap:anywhere;user-select:all">${esc(pageUrl())}</div></div>`;
 /* customers install from their own login page */
-const appShareUrl=()=>new URL(TENANT?'panel.html':'./',location.href).href;
+const appShareUrl=()=>new URL(TENANT?'./':'admin',location.href).href;
 let appNote='';
 function appClick(a){
   if(a==='appget'){

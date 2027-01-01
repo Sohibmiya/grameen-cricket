@@ -1,5 +1,5 @@
 /* The panel's theme pages: choosing a theme (everyone) and managing themes (owner only).
-   Uses helpers from index.html (L, esc, btn, token, render …), theme.js and tenant.js. */
+   Uses helpers from admin.html (L, esc, btn, token, render …), theme.js and tenant.js. */
 Theme.apply(Theme.read('gramTheme'));
 const THEME_PAGES=['themes','themeedit','themeup','themeperm'];
 let themeData=Theme.read('gramThemeData')||{},themeNote='',themeEd=null,themeTry='',themeArm='',themeUser=null,themeCustomers=null,themeSent='';

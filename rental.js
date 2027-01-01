@@ -1,5 +1,5 @@
 /* Renting panels. The owner creates customers here; a customer's panel is this same app at ?c=<id>.
-   Uses helpers from index.html (L, esc, btn, token, render …) and tenant.js. */
+   Uses helpers from admin.html (L, esc, btn, token, render …) and tenant.js. */
 let rent=null,rentPage='list',rentNote='',rentBusy=false,rentFind='',rentDone=null,rentDraft=null,rentForm=null,rentFilter='all',rentArm='';
 const DAY=86400000;
 const RENT_PAY={paid:['Paid','পরিশোধ'],unpaid:['Unpaid','বাকি (দেয়নি)'],partial:['Partial','আংশিক'],due:['Due','বকেয়া']};
@@ -69,10 +69,10 @@ function homeExtra(){
 const line=(k,v)=>`<div class="r"><small>${k}</small><b style="text-align:right;overflow-wrap:anywhere">${v}</b></div>`;
 function copyBox(label,url){return `<small>${label}</small><div class="gold" style="overflow-wrap:anywhere;user-select:all">${esc(url)}</div>${btn('📋 '+L('Copy','কপি'),'rent:copy:'+encodeURIComponent(url).replace(/:/g,'%3A'),'blue')}`}
 /* one message with everything a customer needs to get in */
-const loginText=(user,pass)=>L('Login link','লগইন লিংক')+': '+appUrl('panel.html')+'\n'+L('Username','ইউজারনেম')+': '+user+(pass?'\n'+L('Password','পাসওয়ার্ড')+': '+pass:'');
+const loginText=(user,pass)=>L('Login link','লগইন লিংক')+': '+appUrl('./')+'\n'+L('Username','ইউজারনেম')+': '+user+(pass?'\n'+L('Password','পাসওয়ার্ড')+': '+pass:'');
 const coded=t=>encodeURIComponent(t);
 const sendBox=(text,label)=>`<div class="g g2">${btn('📋 '+label,'rent:copy:'+coded(text),'blue')}${btn('📤 '+L('Send','পাঠান'),'rent:share:'+coded(text),'main')}</div>`;
-const loginBox=()=>`<div class="card control"><h3>🔗 ${L('Customer login link','গ্রাহকের লগইন লিংক')}</h3><div class="gold" style="overflow-wrap:anywhere;user-select:all">${esc(appUrl('panel.html'))}</div><small>${L('The same link for every customer. Each logs in with their own username and password.','সব গ্রাহকের জন্য একই লিংক। প্রত্যেকে নিজের ইউজারনেম ও পাসওয়ার্ডে ঢুকবে।')}</small>${sendBox(appUrl('panel.html'),L('Copy link','লিংক কপি'))}</div>`;
+const loginBox=()=>`<div class="card control"><h3>🔗 ${L('Customer login link','গ্রাহকের লগইন লিংক')}</h3><div class="gold" style="overflow-wrap:anywhere;user-select:all">${esc(appUrl('./'))}</div><small>${L('The same link for every customer. Each logs in with their own username and password.','সব গ্রাহকের জন্য একই লিংক। প্রত্যেকে নিজের ইউজারনেম ও পাসওয়ার্ডে ঢুকবে।')}</small>${sendBox(appUrl('./'),L('Copy link','লিংক কপি'))}</div>`;
 function toast(text){
   document.getElementById('toast')?.remove();
   const n=document.createElement('div');n.id='toast';n.textContent=text;n.style.cssText='position:fixed;left:16px;right:16px;bottom:24px;z-index:98;background:#17a84a;color:#fff;font-weight:700;text-align:center;padding:12px;border-radius:12px';
@@ -141,7 +141,7 @@ function detailView(c){
     <div class="step">${L('Money','টাকার হিসাব')}</div><div class="kv">${line(L('Total charged','মোট ভাড়া'),money(billedOf(c)))}${line(L('Received','পেয়েছেন'),money(paidOf(c)))}${line(L('Due','বাকি'),money(dueOf(c)))}${line(L('Payment status','পেমেন্ট অবস্থা'),L(...RENT_PAY[payState(c)]))}</div>
     ${pays.map(p=>payRow(p)).join('')}
     <div class="step">${L('Links','লিংক')}</div>
-    <small>${L('Login link and username','লগইন লিংক ও ইউজারনেম')}</small><div class="gold" style="overflow-wrap:anywhere;user-select:all">${esc(appUrl('panel.html'))}</div>${sendBox(loginText(c.user),L('Copy','কপি'))}${copyBox(L('This customer\'s viewer link','এই গ্রাহকের দর্শক লিংক'),appUrl('public.html')+'?c='+c.id)}
+    <small>${L('Login link and username','লগইন লিংক ও ইউজারনেম')}</small><div class="gold" style="overflow-wrap:anywhere;user-select:all">${esc(appUrl('./'))}</div>${sendBox(loginText(c.user),L('Copy','কপি'))}${copyBox(L('This customer\'s viewer link','এই গ্রাহকের দর্শক লিংক'),appUrl('public.html')+'?c='+c.id)}
     <details><summary>🕘 ${L('History','ইতিহাস')} (${hist.length})</summary><div style="display:grid;gap:6px;margin-top:8px">${hist.map(h=>`<div class="kv"><div class="r"><b>${L(...(KINDS[h.kind]||KINDS.edit))}${h.days?' • '+h.days+' '+L('days','দিন'):''}</b><small>${dayText(h.at)}</small></div>${h.expiry?`<small>${L('Last day','শেষ দিন')}: ${dayText(h.expiry-1)}</small>`:''}</div>`).join('')||`<small>${L('Nothing yet.','এখনো কিছু নেই।')}</small>`}</div></details>
     ${c.deleted?'':btn(rentArm==='delete'?L('Tap again to delete','মুছতে আবার চাপুন'):'🗑 '+L('Delete customer','গ্রাহক মুছুন'),'rent:delete','red')}
     ${btn('← '+L('All customers','সব গ্রাহক'),'rent:list')}</div>`;
@@ -153,7 +153,7 @@ function paysView(){
 function rentView(){
   if(TENANT||!signedIn())return `<div class="card"><small>${L('Only the owner can use this.','শুধু মালিক এটি ব্যবহার করতে পারবেন।')}</small></div>`;
   if(rentDone){const d=rentDone;return rentHead()+`<div class="card control"><h3>✅ ${d.changed?L('Login changed','লগইন বদলানো হয়েছে'):L('Customer created','গ্রাহক তৈরি হয়েছে')}</h3>${line('ID',d.cid)}${line(L('Username','ইউজারনেম'),esc(d.user))}${line(L('Password','পাসওয়ার্ড'),esc(d.pass))}
-    <small>${L('The password is shown only now. Send it to the customer.','পাসওয়ার্ড শুধু এখনই দেখা যাচ্ছে। গ্রাহককে পাঠিয়ে দিন।')}</small><small>${L('Customer login link','গ্রাহকের লগইন লিংক')}</small><div class="gold" style="overflow-wrap:anywhere;user-select:all">${esc(appUrl('panel.html'))}</div>${sendBox(loginText(d.user,d.pass),L('Copy all','সব কপি'))}${btn(L('Done','ঠিক আছে'),'rent:list','main')}</div>`}
+    <small>${L('The password is shown only now. Send it to the customer.','পাসওয়ার্ড শুধু এখনই দেখা যাচ্ছে। গ্রাহককে পাঠিয়ে দিন।')}</small><small>${L('Customer login link','গ্রাহকের লগইন লিংক')}</small><div class="gold" style="overflow-wrap:anywhere;user-select:all">${esc(appUrl('./'))}</div>${sendBox(loginText(d.user,d.pass),L('Copy all','সব কপি'))}${btn(L('Done','ঠিক আছে'),'rent:list','main')}</div>`}
   if(rentPage==='new')return newView();
   if(rentPage==='pays'&&rent)return paysView();
   const [id,sub]=rentPage.split('/'),c=rentAll().find(v=>v.id===id);
@@ -351,7 +351,7 @@ async function panelCheck(){
 }
 function panelStart(){
   if(!TENANT)return;
-  if(!signedIn()){location.replace('panel.html');return}
+  if(!signedIn()){location.replace('./');return}
   panelPaint();panelCheck();setInterval(panelCheck,60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)panelCheck()});
 }
