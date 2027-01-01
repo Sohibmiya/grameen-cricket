@@ -182,7 +182,7 @@ function follow(){
 }
 function picked(d){if(d.n>=0&&d.n<4){sel=d.n;if(mode==='prg'){paintPrg();beat()}else paintCtl()}}
 /* back camera, and it starts sending by itself once the phone allows the camera */
-const camUrl=n=>`https://vdo.ninja/?push=${name()}c${n}&webcam&quality=1&facing=rear&autostart${rp?'&chunked':''}`;
+const camUrl=n=>`https://vdo.ninja/?push=${name()}c${n}&webcam&quality=1&facing=rear&autostart&forcelandscape${rp?'&chunked':''}`;
 /* one link that opens straight on the picture that goes to Facebook */
 const liveUrl=()=>location.href.split(/[?#]/)[0]+'?'+new URLSearchParams(Object.assign({db:dbUrl(),code:$('code').value.trim(),cam:name(),go:'live',lang},rp?{rp:1}:{},TENANT?{c:TENANT}:{}));
 const goLive=()=>{$('golive').innerHTML=`<div class="cl"><span>🔴 ${L('Live screen link','লাইভ স্ক্রিন লিংক')}</span><button type="button" data-live="copy">${L('Copy','কপি')}</button><button type="button" data-live="share">${L('Send','পাঠান')}</button></div>
