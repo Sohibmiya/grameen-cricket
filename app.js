@@ -24,8 +24,9 @@
     top.style.cssText='width:auto;min-height:0;margin:0;border:1px solid #ffd23a;border-radius:20px;padding:5px 10px;background:#0b3b9e;color:#fff;font:700 .75rem sans-serif;white-space:nowrap;box-shadow:none';
     const lang=document.querySelector('header #lang');
     if(lang){
-      lang.before(top);
-      const css=document.createElement('style');css.textContent='body.welcome header{gap:8px}body.welcome header>#appbtn,body.welcome header>#rebtn{display:block}';document.head.appendChild(css);
+      /* refresh, link and language sit together as one even group */
+      const group=document.createElement('div');group.id='hbtn';lang.before(group);group.append(top,lang);
+      const css=document.createElement('style');css.textContent='#hbtn{display:flex;gap:6px;margin-left:auto;align-items:center}body.welcome header>#hbtn{display:flex}#hbtn>button{height:36px!important;min-height:36px!important;padding:0 13px!important;margin:0!important;border:1px solid #ffd23a!important;border-radius:18px!important;font-size:.8rem!important;line-height:1!important;white-space:nowrap;width:auto!important}#hbtn>#rebtn{width:36px!important;padding:0!important;font-size:1.1rem!important}';document.head.appendChild(css);
       new MutationObserver(label).observe(lang,{childList:true});
     }else{top.style.cssText+=';position:fixed;top:12px;right:12px;z-index:5';document.body.appendChild(top)}
     top.onclick=()=>{
@@ -36,6 +37,13 @@
       else{const n=document.getElementById('note');if(n)n.textContent=bangla()?'Chrome-এ ⋮ চেপে "Add to Home screen" দিন।':'In Chrome press ⋮ then "Add to Home screen".'}
     };
   }
+  /* a short buzz on scoring buttons, so the scorer feels the press without looking */
+  document.addEventListener('click',e=>{
+    const el=e.target.closest&&e.target.closest('[data-a]');if(!el||el.disabled||!navigator.vibrate)return;
+    const [a,x]=el.dataset.a.split(':');
+    if(!['run','ex','open','wk','saveEx','saveW','undo','pen'].includes(a))return;
+    navigator.vibrate(a==='wk'||a==='saveW'?[90,60,90]:a==='run'&&(x==='4'||x==='6')?[60,40,60]:35);
+  },true);
   if(installed()){
     /* an app is not reloaded by pulling the page down; there is a button for that */
     const css=document.createElement('style');css.textContent='html,body{overscroll-behavior-y:contain}';document.head.appendChild(css);

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>গ্রাম ক্রিকেট স্কোরার</title>
 <meta name="claude:search" content="Bengali mobile cricket scoring panel. A scorer enters runs, wides, no balls, byes and wickets and sees a live score strip and full scorecard. Overs, squad size and player names are editable.">
 <link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-180.png">
-<script src="app.js?v=6" defer></script>
+<script src="app.js?v=7" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#04102a;--card:#0a1c46;--fg:#fff;--mut:#a9bbe0;--line:#2a5cc4;--gold:#ffd60a;--green:#17a81f;--red:#e3141c;color-scheme:dark}
@@ -298,12 +298,15 @@ body:not(.playing):not(.welcome):not(.nonav) .shell{padding-bottom:calc(84px + e
 .plrow{display:flex;align-items:center;gap:8px;text-align:left;width:100%;border:0;border-bottom:1px solid #2a4a8c;border-radius:0;box-shadow:none;background:transparent;padding:6px 8px;min-height:46px}
 #view .plrow{background:transparent}.plrow .no{width:20px;text-align:center;color:var(--gold);flex:none}.plrow b{flex:1;min-width:0;overflow-wrap:anywhere}.plrow .pic.mini{margin:0;width:28px;height:28px}.plrow+.prow .no{visibility:hidden}
 .card.fold>h3 .sum{margin-left:auto;font-weight:600;text-align:right}.card.fold>h3 .sum+*{margin-left:0}.card.fold>h3:has(.sum)::after{margin-left:6px}
+#savebar{margin:0 0 8px;padding:8px 12px;border-radius:12px;text-align:center;font-weight:700;font-size:.92rem;border:1px solid}
+#savebar.ok{background:#0c3b1c;border-color:#2fbf4a;color:#b9ffc6}#savebar.wait{background:#3a300a;border-color:#ffd23a;color:#ffe79a}
+#savebar.warn{background:#46270a;border-color:#ff9a2e;color:#ffd7a8}#savebar.off{background:#4a0d12;border-color:#ff4a52;color:#ffd0d2}
 </style>
 </head><body>
 <header><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="none" stroke="#3fe02c" stroke-width="4"/><path d="M19 45 40 16l6 4-21 29z" fill="#fff"/><circle cx="19" cy="22" r="7" fill="#e3141c"/></svg><div class="brand">GRAMEEN<span>CRICKET</span></div><div class="slogan">গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</div><div id="status"></div><button id="lang" data-a="lang"></button></header>
 <div class="shell">
 <nav id="tabs"></nav>
-<main><div id="top"><button id="back" data-a="back" hidden></button><span id="mlive"></span><button id="menu" data-a="menu" hidden></button></div><div id="shade" data-a="menu"></div>
+<main><div id="top"><button id="back" data-a="back" hidden></button><span id="mlive"></span><button id="menu" data-a="menu" hidden></button></div><div id="shade" data-a="menu"></div><div id="savebar" role="status" hidden></div>
 <div class="strip" id="strip"></div>
 <div id="view" style="display:grid;gap:12px;min-width:0"></div>
 </main>
@@ -312,7 +315,7 @@ body:not(.playing):not(.welcome):not(.nonav) .shell{padding-bottom:calc(84px + e
 <script src="theme.js?v=2"></script>
 <script src="tourney.js?v=13"></script>
 <script src="rental.js?v=6"></script>
-<script src="home.js?v=15"></script>
+<script src="home.js?v=16"></script>
 <script src="board.js?v=5"></script>
 <script src="tvmore.js?v=1"></script>
 <script src="themeui.js?v=1"></script>
@@ -445,7 +448,20 @@ function mergeFx(a,b){
   for(const x of [...(a.fixtures||[]),...(b.fixtures||[])])if(!m.has(x.id)||(x.at||0)>(m.get(x.id).at||0))m.set(x.id,x);
   return {fixtures:[...m.values()].filter(x=>!gone[x.id]||x.restored>gone[x.id]),fxGone:gone};
 }
-function cloudSoon(){cdirty=true;clearTimeout(ctimer);ctimer=setTimeout(cloudSync,1200)}
+var cwait=false,cfail=false;
+/* one big line that says whether the work is safely online */
+function paintSave(){
+  const e=document.getElementById('savebar');if(!e)return;
+  const on=!!((sync.key||signedIn())&&sync.db),off=!navigator.onLine,bad=cfail||(!netOk&&!!net);
+  const [k,t]=off?['off','🔴 '+L('No internet · saved on this phone','ইন্টারনেট নেই · ফোনে সেভ আছে')]
+    :bad?['warn','🟠 '+L('Not online yet · saved on this phone','অনলাইনে যায়নি · ফোনে সেভ আছে')]
+    :cwait?['wait','🟡 '+L('Saving…','সেভ হচ্ছে…')]
+    :['ok','🟢 '+L('Saved online','অনলাইনে সেভ হয়েছে')];
+  e.hidden=!(on||off);
+  if(e.textContent!==t)e.textContent=t;if(e.className!==k)e.className=k;
+}
+setInterval(paintSave,600);addEventListener('online',paintSave);addEventListener('offline',paintSave);
+function cloudSoon(){cwait=true;cdirty=true;clearTimeout(ctimer);ctimer=setTimeout(cloudSync,1200)}
 async function cloudSync(first){
   if(!(sync.key||signedIn())||!sync.db)return;
   if(cbusy){cagain=true;return}
@@ -457,7 +473,7 @@ async function cloudSync(first){
     let rev=null;
     if(revUrl){const q=await fetch(revUrl,{cache:'no-store'});if(!q.ok)throw q.status;rev=await q.json();
       /* nothing changed here or online: skip the big download */
-      if(first!==true&&!cdirty&&rev!==null&&rev===lastRev){cbusy=false;return}}
+      if(first!==true&&!cdirty&&rev!==null&&rev===lastRev){cfail=false;cwait=false;cbusy=false;return}}
     cdirty=false;
     const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw r.status;
     const j=await r.json(),c=j&&j.data?JSON.parse(j.data):null;
@@ -495,12 +511,12 @@ async function cloudSync(first){
     const data=JSON.stringify({T:{list:T.list,gone,ads:T.ads,adsAt:T.adsAt},m:Object.fromEntries(T.list.map(t=>[t.id||'_',load(t.id,'')])),f});
     if(!c||data!==j.data){if(t_&&j&&j.data)await dailyBackup(j.data);const w=await fetch(url,{method:'PUT',body:JSON.stringify({data})});if(!w.ok)throw w.status;
       if(revUrl){rev=Date.now();const q=await fetch(revUrl,{method:'PUT',body:JSON.stringify(rev)});if(!q.ok)throw q.status}}
-    lastRev=rev;synced=true;
+    lastRev=rev;synced=true;cfail=false;if(!cdirty&&!cagain)cwait=false;
     cnote=signedIn()?L('✓ Saved online with your admin account.','✓ আপনার অ্যাডমিন অ্যাকাউন্টে অনলাইনে সেভ আছে।'):first===true&&!c?L('✓ New password saved. If you expected old data, check the spelling.','✓ নতুন পাসওয়ার্ডে সেভ হলো। আগের তথ্য আশা করলে বানান মিলিয়ে দেখুন।'):L('✓ Saved online. Same data on every phone with your password.','✓ অনলাইনে সেভ আছে। পাসওয়ার্ড দিলে সব ফোনে একই তথ্য পাবেন।');
     const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName);
     bust();publishSoon();
     if(before!==JSON.stringify([T.list,M,T.ads])&&!typing)render();
-  }catch(e){cdirty=true;if(TENANT&&(e===401||e===403))panelCheck();
+  }catch(e){cdirty=true;cfail=true;if(TENANT&&(e===401||e===403))panelCheck();
     cnote=e===401||e===403?L('✗ Permission refused. Publish the new Firebase rules.','✗ অনুমতি নেই। Firebase-এ নতুন Rules Publish করুন।'):L('✗ No connection. Saved on this phone, will upload later.','✗ সংযোগ নেই। এই ফোনে সেভ আছে, পরে অনলাইনে যাবে।')}
   cbusy=false;showC();
   if(cagain){cagain=false;cloudSoon()}
