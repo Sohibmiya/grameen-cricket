@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>গ্রাম ক্রিকেট স্কোরার</title>
 <meta name="claude:search" content="Bengali mobile cricket scoring panel. A scorer enters runs, wides, no balls, byes and wickets and sees a live score strip and full scorecard. Overs, squad size and player names are editable.">
 <link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-180.png">
-<script src="app.js?v=7" defer></script>
+<script src="app.js?v=8" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#04102a;--card:#0a1c46;--fg:#fff;--mut:#a9bbe0;--line:#2a5cc4;--gold:#ffd60a;--green:#17a81f;--red:#e3141c;color-scheme:dark}
@@ -319,6 +319,7 @@ body:not(.playing):not(.welcome):not(.nonav) .shell{padding-bottom:calc(84px + e
 <script src="board.js?v=5"></script>
 <script src="tvmore.js?v=1"></script>
 <script src="themeui.js?v=1"></script>
+<script src="scsave.js?v=1"></script>
 <script>
 const KEY='gramCricket1';
 let lang='en';
@@ -780,7 +781,7 @@ function scoreView(){
   const undo=btn('↺ '+L('UNDO','আনডু'),'undo','purple');
   let body;
   if(!I)body='';
-  else if(done(I))body=`<h3>${M.cur?result():L('First innings over','প্রথম ইনিংস শেষ')}</h3>${undo}`;
+  else if(done(I))body=`<h3>${M.cur?result():L('First innings over','প্রথম ইনিংস শেষ')}</h3>${M.cur?scButtons():''}${undo}`;
   else{
     const ready=I.s!==null&&I.n!==null&&I.bw!==null;
     const color={4:'blue',5:'yel',6:'yel'};
@@ -800,7 +801,7 @@ function scoreView(){
 let form={};
 function cardView(){
   if(!M.inns.length)return '<div class="card">'+L('The full scorecard appears here once the match starts.','ম্যাচ শুরু হলে এখানে পুরো স্কোরকার্ড দেখা যাবে।')+'</div>';
-  return M.inns.map(I=>{const e=I.ex,ex=e.wd+e.nb+e.b+e.lb+(e.pen||0);return `<div class="card"><h3>${tname(I.bat)} ${I.runs}/${I.wk} (${ov(I.legal)})</h3>
+  return scButtons()+M.inns.map(I=>{const e=I.ex,ex=e.wd+e.nb+e.b+e.lb+(e.pen||0);return `<div class="card"><h3>${tname(I.bat)} ${I.runs}/${I.wk} (${ov(I.legal)})</h3>
   <div class="tw"><table><tr><th>${L('Batter','ব্যাটার')}</th><th>${L('R','রান')}</th><th>${L('B','বল')}</th><th>4</th><th>6</th><th>SR</th></tr>${I.order.map(i=>{const b=I.bats[i];return `<tr><td>${photoId(I.bat,i)?pic(photoId(I.bat,i),'','mini'):''}${pname(I.bat,i)}<br><small>${b.how?howText(I,b.how):b.ret?how('rethurt'):L('not out','নট আউট')}</small></td><td><b>${b.r}</b></td><td>${b.b}</td><td>${b.f}</td><td>${b.x}</td><td>${b.b?(b.r*100/b.b).toFixed(0):'-'}</td></tr>`}).join('')}</table></div>
   <div>${L('Extras','অতিরিক্ত')} ${ex} <small>(${L('wd','ওয়াইড')} ${e.wd}, ${L('nb','নো বল')} ${e.nb}, ${L('b','বাই')} ${e.b}, ${L('lb','লেগ বাই')} ${e.lb}${e.pen?', '+L('pen','পেনাল্টি')+' '+e.pen:''})</small></div>
   <div class="tw"><table><tr><th>${L('Bowler','বোলার')}</th><th>${L('O','ওভার')}</th><th>${L('M','মেডেন')}</th><th>${L('R','রান')}</th><th>${L('W','উইকেট')}</th><th>${L('Econ','ইকো')}</th></tr>${I.bo.map(i=>{const b=I.bowl[i];return `<tr><td>${pname(1-I.bat,i)}</td><td>${ov(b.b)}</td><td>${b.m}</td><td>${b.r}</td><td>${b.w}</td><td>${b.b?(b.r*6/b.b).toFixed(1):'-'}</td></tr>`}).join('')}</table></div>

@@ -47,10 +47,15 @@
   if(installed()){
     /* an app is not reloaded by pulling the page down; there is a button for that */
     const css=document.createElement('style');css.textContent='html,body{overscroll-behavior-y:contain}';document.head.appendChild(css);
-    const re=document.createElement('button');re.type='button';re.id='rebtn';re.textContent='⟳';re.setAttribute('aria-label','Refresh');
+    const re=document.createElement('button');re.type='button';re.id='rebtn';re.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#ffd23a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>';re.setAttribute('aria-label','Refresh');
     re.style.cssText=top.style.cssText+';font-size:1rem;line-height:1.1';
     if(top.parentNode===document.body)re.style.right='96px';
-    re.onclick=()=>location.reload();top.before(re);
+    const spin=document.createElement('style');spin.textContent='#rebtn{display:inline-flex!important;align-items:center;justify-content:center;transition:transform .12s}#rebtn>svg{width:19px!important;height:19px!important;margin:0!important;flex:none}#rebtn:active{transform:scale(.9)}#rebtn.spin svg{animation:respin .6s linear infinite}@keyframes respin{to{transform:rotate(360deg)}}';document.head.appendChild(spin);
+    re.onclick=()=>{
+      /* without internet a reload gains nothing, so say why */
+      if(!navigator.onLine)return alert(bangla()?'ইন্টারনেট নেই। সংযোগ এলে আবার চাপুন।':'No internet. Press again when you are connected.');
+      re.classList.add('spin');re.disabled=true;navigator.vibrate&&navigator.vibrate(30);setTimeout(()=>location.reload(),350);
+    };top.before(re);
     /* a newly published version is picked up by itself, but never during a match or while something is being filled in */
     const page=()=>fetch(location.pathname,{cache:'no-store'}).then(r=>r.ok?r.text():null).catch(()=>null);
     let first=null,newer=false;page().then(t=>first=t);
