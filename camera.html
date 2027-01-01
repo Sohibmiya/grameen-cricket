@@ -5,6 +5,7 @@
 html,body{margin:0;height:100%;background:#000;color:#fff;font:16px sans-serif;overflow:hidden}
 #stage,#stage iframe,#catch{position:fixed;inset:0;width:100%;height:100%;border:0}
 #stage iframe{visibility:hidden}#stage iframe.on{visibility:visible}
+#stage{overflow:hidden}#stage iframe{transform:scale(var(--fill,1))}
 #bar{position:fixed;top:24%;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;z-index:3}
 button{font:inherit;font-weight:700;padding:10px 14px;border-radius:8px;border:0;background:#fffd;color:#000}
 button.on{background:#f2c14e}
@@ -212,7 +213,11 @@ window.addEventListener('message',e=>{
   const i=frames.findIndex(f=>f.contentWindow===e.source);if(i<0)return;
   conn[i]=!!e.data.value;mode==='ctl'?paintCtl():paintPrg();beat();
 });
-const frame=(n,extra)=>{const f=document.createElement('iframe');f.allow='autoplay; fullscreen';f.src=`https://vdo.ninja/?view=${cfg.cam}c${n}&cleanoutput&autoplay${extra}${rp?'&nochunked':''}`;return f};
+/* picture size on the live screen: 0 is automatic (the player fills whatever screen this phone has), the rest are by hand */
+const SIZES=[0,1,1.15,1.3,1.5,1.75];let fill=0;try{fill=+localStorage.getItem('gramFill')||0}catch(e){}
+if(SIZES[fill]===undefined)fill=0;
+const cover=()=>mode==='prg'&&!SIZES[fill]?'&cover':'';
+const frame=(n,extra)=>{const f=document.createElement('iframe');f.allow='autoplay; fullscreen';f.src=`https://vdo.ninja/?view=${cfg.cam}c${n}&cleanoutput&autoplay${extra}${rp?'&nochunked':''}${cover()}`;return f};
 function show(){$('bar').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('bar').hidden=true,3000)}
 function btn(t,fn){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;$('bar').appendChild(b)}
 function paintPrg(){
@@ -372,7 +377,7 @@ $('set').onsubmit=e=>{
   e.preventDefault();if(!begin('prg'))return;
   /* every camera starts silent: a phone may refuse to start a video that has sound, and the speaker feeds the camera's microphone */
   const startVideo=()=>{frames=[1,2,3,4].map(n=>{const f=frame(n,'&noaudio');$('stage').appendChild(f);return f});
-    if(rp){late=document.createElement('iframe');late.id='late';late.allow='autoplay; fullscreen';late.src=`https://vdo.ninja/?view=${cfg.cam}c1&cleanoutput&autoplay&noaudio&chunkbuffer=${RPDELAY}&chunkbufferadaptive=0`;$('stage').appendChild(late);
+    if(rp){late=document.createElement('iframe');late.id='late';late.allow='autoplay; fullscreen';late.src=`https://vdo.ninja/?view=${cfg.cam}c1&cleanoutput&autoplay&noaudio&chunkbuffer=${RPDELAY}&chunkbufferadaptive=0${cover()}`;$('stage').appendChild(late);
       document.fonts?.load('40px Anton');document.fonts?.load('900 20px Montserrat')}
     paintPrg()};
   if(navigator.userActivation&&navigator.userActivation.hasBeenActive)startVideo();
@@ -387,6 +392,15 @@ $('set').onsubmit=e=>{
   btn(L('Touch video','ভিডিওতে চাপ দিন'),()=>{$('catch').hidden=true;$('bar').hidden=true;setTimeout(()=>$('catch').hidden=false,6000)});
   btn(L('← Back','← পিছনে'),leave);
   btn(L('Full screen','ফুল স্ক্রিন'),()=>document.documentElement.requestFullscreen?.().catch(()=>{}));
+  const size=document.createElement('button');size.type='button';size.id='fill';
+  const sized=()=>{$('stage').style.setProperty('--fill',SIZES[fill]||1);size.textContent='🔍 '+L('Picture: ','ছবি: ')+(SIZES[fill]?Math.round(SIZES[fill]*100)+'%':L('auto','অটো'))};
+  size.onclick=()=>{
+    const was=cover();fill=(fill+1)%SIZES.length;try{localStorage.setItem('gramFill',fill)}catch(e){}sized();show();
+    /* going into or out of automatic needs the players loaded again */
+    if(cover()!==was)[...$('stage').querySelectorAll('iframe')].forEach(f=>{const u=f.src.replace(/&cover(?=&|$)/,'');f.src=u+cover()});
+    if(cover()!==was){conn.fill(false);paintPrg()}
+  };
+  sized();$('bar').appendChild(size);
   Board.draw($('board'),null);paintPrg();show();listen(cfg.code,scoreFeed);
   beat();setInterval(beat,5000);
 };
