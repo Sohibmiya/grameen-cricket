@@ -315,11 +315,12 @@ body:not(.playing):not(.welcome):not(.nonav) .shell{padding-bottom:calc(84px + e
 <script src="theme.js?v=2"></script>
 <script src="tourney.js?v=13"></script>
 <script src="rental.js?v=6"></script>
-<script src="home.js?v=17"></script>
+<script src="home.js?v=18"></script>
 <script src="board.js?v=5"></script>
 <script src="tvmore.js?v=1"></script>
 <script src="themeui.js?v=1"></script>
 <script src="scsave.js?v=2"></script>
+<script src="quick.js?v=1"></script>
 <script>
 const KEY='gramCricket1';
 let lang='en';
@@ -1022,6 +1023,7 @@ function fixView(){
   ${af('date','First match date (optional)','প্রথম ম্যাচের তারিখ (ইচ্ছা হলে)','date')}${af('time','First match time','প্রথম ম্যাচের সময়','time')}${af('perDay','Matches per day','দিনে কয়টি ম্যাচ','number')}${af('venue','Ground','মাঠ','text')}${af('overs','Overs (empty = tournament overs)','ওভার (খালি = টুর্নামেন্টের ওভার)','number')}
   ${btn(L('Make fixtures','সূচি তৈরি করুন'),'fxauto','main')}</details>`:loginCard()}
   ${xmsg&&!fxDraft&&!fxToss?`<div class="info gold">${xmsg}</div>`:''}
+  ${list.length?scheduleButtons():''}
   <div class="tours">${list.map(card).join('')||`<div class="card">${L('No matches yet.','এখনো কোনো ম্যাচ নেই।')}</div>`}</div>`;
 }
 /* ---- toss card for any match, and showing it on the live video ---- */
@@ -1264,7 +1266,7 @@ function render(){
     const on=tab==='score'||tab==='fix'?tab:tab==='teams'||tab==='groups'?'teams':['welcome','tours','hub','newm'].includes(tab)?'welcome':'more';
     document.getElementById('tabs').innerHTML=[['welcome','🏠',L('Home','হোম')],['score','🏏',L('Score','স্কোর')],['teams','👥',L('Teams','দল')],['fix','📅',L('Fixtures','সূচি')],['more','☰',L('More','আরও')]].map(([k,e,t])=>btn('<i>'+e+'</i>'+t,'tab:'+k,on===k?'sel':'')).join('');
   }
-  document.getElementById('view').innerHTML=tab==='welcome'?welcomeView():tab==='score'?scoreView():tab==='card'?cardView():tab==='teams'?teamsView():tab==='groups'?groupsView():tab==='fix'?fixView():tab==='results'?resultsView():tab==='dash'?dashView():tab==='panel'?panelView():tab==='tform'?formView():tab==='rent'?rentView():tab==='tours'?toursView():tab==='hub'?hubView():tab==='sc'?scView():tab==='link'?linkView():tab==='settings'?settingsView():tab==='newm'?newmView():tab==='more'?moreView():tab==='adv'?syncView():THEME_PAGES.includes(tab)?themeView():teamPick()+setupView();
+  document.getElementById('view').innerHTML=tab==='welcome'?welcomeView():tab==='score'?scoreView():tab==='card'?cardView():tab==='teams'?teamsView():tab==='groups'?groupsView():tab==='fix'?fixView():tab==='results'?resultsView():tab==='dash'?dashView():tab==='panel'?panelView():tab==='tform'?formView():tab==='rent'?rentView():tab==='tours'?toursView():tab==='hub'?hubView():tab==='sc'?scView():tab==='link'?linkView():tab==='settings'?settingsView():tab==='quick'?quickView():tab==='newm'?newmView():tab==='more'?moreView():tab==='adv'?syncView():THEME_PAGES.includes(tab)?themeView():teamPick()+setupView();
 }
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
 document.addEventListener('click',ev=>{

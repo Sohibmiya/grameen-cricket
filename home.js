@@ -1,5 +1,5 @@
 /* Home screen, tournament list, one tournament's steps, viewer link, settings and saved scorecards. */
-const HOME_PAGES=['tours','hub','newm','more','adv','link','settings','sc','themes','themeedit','themeup','themeperm'];
+const HOME_PAGES=['tours','hub','newm','more','adv','link','settings','sc','themes','themeedit','themeup','themeperm','quick'];
 const icon=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICONS={
   cup:'<path d="M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4c0 3 1.5 4.5 3.4 4.8M17 6h3c0 3-1.5 4.5-3.4 4.8M12 14v4M8 21h8M9.5 18h5"/>',
@@ -63,6 +63,7 @@ function hubView(){
   return `<div class="card hubhead"><h3>🏆 ${tourName(t)}</h3></div>
   <button class="goldbtn" data-a="nmopen">➕ ${L('Start a new match','নতুন ম্যাচ শুরু করুন')}</button>
   ${live?`<div class="card livebox"><small>${L('Match in progress','চলমান খেলা')}</small><div class="vsline">${versus(live.m)}</div><div class="gold">${scoreLine(live.m)}</div>${btn('🏏 '+L('Score now','স্কোর দিন'),'tlive:'+t.id+':'+live.fx,'main')}</div>`:''}
+  ${isAdmin()?`<button class="step" data-q="open" data-id="${t.id}"><i class="ok">⚡</i><span><b>${L('Easy schedule','সহজ সূচি')}</b><small>${L('Write team names, get all matches','দলের নাম দিন, সব ম্যাচ তৈরি হবে')}</small></span><em>›</em></button>`:''}
   ${row('👥',L('Teams and players','দল ও খেলোয়াড়'),L(teams().length+' teams',teams().length+'টি দল'),'tteams:'+t.id)}
   ${row('📅',L('Fixtures','ম্যাচ সূচি'),L(fixtures().length+' matches',fixtures().length+'টি ম্যাচ'),'tfix:'+t.id)}
   ${row('🏆',L('Results and points','ফলাফল ও পয়েন্ট'),'','tres:'+t.id)}
