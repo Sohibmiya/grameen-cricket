@@ -15,6 +15,7 @@ function scPicture(){
     for(const l of out)add(size+14,y=>text(l,P+15,y+size,size,color,'left',false));
   };
   add(76,y=>text('GRAMEEN CRICKET',W/2,y+52,46,'#ffd23a','center'));
+  add(44,y=>text(tourName(tour()),W/2,y+30,28,'#a9bbe0','center',false,W-2*P));
   add(64,y=>text(tname(0)+'  VS  '+tname(1),W/2,y+44,40,'#fff','center',true,W-2*P));
   const res=result();
   if(res)add(76,y=>{band(y+6,62,'#ffd23a');text(res,W/2,y+49,36,'#06142f','center',true,W-2*P-20)});
@@ -42,19 +43,30 @@ function scPicture(){
   let y=P;for(const r of rows){r.draw(y);y+=r.h}
   return c;
 }
-document.addEventListener('click',e=>{
-  const el=e.target.closest&&e.target.closest('[data-sc]');if(!el)return;
+/* every match of the open tournament, one picture for each */
+const scAllButtons=()=>`<div class="g g2">${btn('💾 '+L('Save all','সব সেভ করুন'),'x','blue').replace('data-a="x"','data-sc="saveall"')}${btn('📤 '+L('Share all','সব শেয়ার'),'x').replace('data-a="x"','data-sc="shareall"')}</div>`;
+const scFile=(m,no)=>new Promise(done=>withM(m,()=>{
+  const name=((no?no+' ':'')+'scorecard '+plain(tname(0))+' vs '+plain(tname(1))).replace(/[^\p{L}\p{M}\p{N} _-]/gu,'')+'.png';
+  scPicture().toBlob(blob=>done(blob&&new File([blob],name,{type:'image/png'})),'image/png');
+}));
+const scDownload=f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+let scBusy=false;
+document.addEventListener('click',async e=>{
+  const el=e.target.closest&&e.target.closest('[data-sc]');if(!el||scBusy)return;
+  const kind=el.dataset.sc,all=kind.endsWith('all'),list=matchesOf(tour()).filter(v=>v.m.inns.length);
   /* an old match opened from the list is not the one being scored */
-  const v=tab==='sc'?matchesOf(tour()).find(v=>v.fx===(panelId||'')):null,m=v?v.m:M;
-  if(!m.inns.length)return;
-  const how_=el.dataset.sc;
-  withM(m,()=>{
-    const name=('scorecard '+plain(tname(0))+' vs '+plain(tname(1))).replace(/[^\p{L}\p{M}\p{N} _-]/gu,'')+'.png';
-    scPicture().toBlob(blob=>{
-      if(!blob)return alert('ছবি বানানো যায়নি / Could not make the picture');
-      const file=new File([blob],name,{type:'image/png'});
-      if(how_==='share'&&navigator.canShare&&navigator.canShare({files:[file]}))return void navigator.share({files:[file]}).catch(()=>{});
-      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
-    },'image/png');
-  });
+  const old=tab==='sc'?list.find(v=>v.fx===(panelId||'')):null;
+  const chosen=all?list.map((v,i)=>[v.m,i+1]):[[old?old.m:M,0]];
+  if(!chosen.length||!chosen[0][0].inns.length)return;
+  scBusy=true;
+  try{
+    const files=[];
+    for(const [m,no] of chosen){const f=await scFile(m,no);if(!f)throw 0;files.push(f)}
+    if(kind.startsWith('share')&&navigator.canShare&&navigator.canShare({files})){
+      try{await navigator.share({files});return}catch(err){if(err.name==='AbortError')return}
+    }
+    /* a short gap, or the phone keeps only the last of several files */
+    for(const f of files){scDownload(f);if(all)await new Promise(r=>setTimeout(r,600))}
+  }catch(err){alert('ছবি বানানো যায়নি / Could not make the picture')}
+  finally{scBusy=false}
 });

@@ -66,7 +66,7 @@ function hubView(){
   ${row('👥',L('Teams and players','দল ও খেলোয়াড়'),L(teams().length+' teams',teams().length+'টি দল'),'tteams:'+t.id)}
   ${row('📅',L('Fixtures','ম্যাচ সূচি'),L(fixtures().length+' matches',fixtures().length+'টি ম্যাচ'),'tfix:'+t.id)}
   ${row('🏆',L('Results and points','ফলাফল ও পয়েন্ট'),'','tres:'+t.id)}
-  <div class="card saved"><h3>📋 ${L('Scorecards','স্কোরকার্ড')}</h3>${saved||`<small>${L('No match has been played yet.','এখনো কোনো খেলা হয়নি।')}</small>`}</div>`;
+  <div class="card saved"><h3>📋 ${L('Scorecards','স্কোরকার্ড')}</h3>${saved||`<small>${L('No match has been played yet.','এখনো কোনো খেলা হয়নি।')}</small>`}${list.some(v=>v.m.inns.length)?scAllButtons():''}</div>`;
 }
 /* ---- new match: teams, overs and toss on one page, then the players ---- */
 let nm=null,nmNote='';
