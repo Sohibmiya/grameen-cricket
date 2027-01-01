@@ -1,0 +1,56 @@
+/* Premium finish for the inner pages. Applies only to the original design; a chosen colour theme keeps its own colours. */
+/* stadium night background */
+html:not([data-colors]) body:not(.welcome){background:radial-gradient(ellipse 70% 30% at 0 0,#2a6fe055,transparent 70%),radial-gradient(ellipse 70% 30% at 100% 0,#2a6fe055,transparent 70%),radial-gradient(ellipse at 50% 105%,#0f7a2e66,transparent 45%),#030b20!important;background-attachment:fixed!important}
+/* cards with a gold rim like the home page */
+html:not([data-colors]) body:not(.welcome) #view .card,html:not([data-colors]) body:not(.welcome) #view details.card{border:1.5px solid transparent!important;border-radius:20px!important;background:linear-gradient(165deg,#14306b,#081845 55%,#06102f) padding-box,linear-gradient(160deg,#ffe27a,#8a6a07 30%,#1e3f8f 65%,#caa018) border-box!important;box-shadow:0 14px 30px #000a,inset 0 1px 0 #ffffff1f!important;padding:14px 12px}
+/* headings as a broadcast ribbon */
+html:not([data-colors]) body:not(.welcome) #view h3{margin:2px 0 10px;font-size:1.02rem;letter-spacing:.02em}
+html:not([data-colors]) body:not(.welcome) #view .card>h3{padding:8px 12px;border-radius:12px;background:linear-gradient(90deg,#c9970855,#1d4ab055 55%,transparent);border-left:4px solid #ffd23a}
+html:not([data-colors]) body:not(.welcome) #view h3::before{display:none}
+html:not([data-colors]) body:not(.welcome) #view>h3{padding:10px 14px;border-radius:14px;border:1px solid #c9a51c;background:linear-gradient(100deg,#0b5a2a,#0c2d73 65%,#08163c);box-shadow:0 8px 18px #0008;text-shadow:0 2px 4px #000}
+/* glossy buttons with a lower edge */
+html:not([data-colors]) body:not(.welcome) #view button:not(.plrow):not(.tick):active{transform:translateY(3px);box-shadow:0 1px 0 #02081c!important}
+/* run buttons */
+html:not([data-colors]) body:not(.welcome) .pad>button{font-size:1.55rem!important;font-weight:900!important;min-height:52px}
+html:not([data-colors]) body:not(.welcome) .pad>button:not(.blue):not(.red){background-color:#173a86}
+html:not([data-colors]) body:not(.welcome) .pad>[data-a="run:4"]{background:linear-gradient(#5fc0ff,#1668e0 55%,#0a3f99)!important;border-color:#a8dcff!important}
+html:not([data-colors]) body:not(.welcome) .pad>[data-a="run:5"],html:not([data-colors]) body:not(.welcome) .pad>[data-a="run:6"]{background:linear-gradient(#fff3a6,#ffcf1f 50%,#c98a00)!important;border-color:#fff2b0!important;color:#2a1a00!important;text-shadow:0 1px 0 #fff8!important}
+html:not([data-colors]) body:not(.welcome) .keys button.red{background:radial-gradient(circle at 50% 25%,#ff7a7f,#e0151f 55%,#86040c)!important;border-color:#ffb3b6!important;font-size:1.4rem;font-weight:900;letter-spacing:.06em}
+html:not([data-colors]) body:not(.welcome) .players .who{border-radius:14px;border:1px solid #2f5fc4;background:linear-gradient(100deg,#0f2a63,#081640);box-shadow:inset 3px 0 0 #ffd23a}
+/* the team strip and the score above the keys */
+html:not([data-colors]) body:not(.welcome) main>div:not(#view) .teams>*,html:not([data-colors]) body:not(.welcome) .vsrow>button{border-radius:16px!important;box-shadow:0 5px 0 #02081c,0 10px 18px #0007,inset 0 1px 0 #ffffff40!important}
+html:not([data-colors]) body:not(.welcome) .vs{font-size:1.5rem;text-shadow:0 0 12px #ffd23a99}
+html:not([data-colors]) body:not(.welcome) .strip{border:1.5px solid transparent!important;border-radius:18px!important;background:linear-gradient(180deg,#102a66,#050e2b) padding-box,linear-gradient(90deg,#8a6a07,#ffe27a,#8a6a07) border-box!important;box-shadow:0 10px 24px #000a,inset 0 0 30px #1d4ab055!important;padding:12px!important}
+html:not([data-colors]) body:not(.welcome) .strip b,html:not([data-colors]) body:not(.welcome) .strip .big{font-size:2.5rem!important;background:linear-gradient(#fff6b8,#ffcf1f 55%,#d99400);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 10px #ffd23a66);line-height:1.1}
+html:not([data-colors]) body:not(.welcome) .balls span{background:radial-gradient(circle at 35% 30%,#3d6fd6,#0c2159)!important;border:1.5px solid #ffd23a!important;box-shadow:0 3px 8px #0008}
+/* team rows */
+html:not([data-colors]) body:not(.welcome) #view .thead{display:flex;align-items:center;gap:12px;min-height:62px;background:linear-gradient(100deg,#1a3f8f,#0a1c50)!important;border-color:#3f6fd0!important}
+html:not([data-colors]) body:not(.welcome) #view .thead .pic{width:46px;height:46px;border:2px solid #ffd23a;box-shadow:0 0 12px #ffd23a77}
+html:not([data-colors]) body:not(.welcome) #view .thead b{font-size:1.08rem}
+html:not([data-colors]) body:not(.welcome) #view .thead small{border:1px solid #c9a51c;border-radius:20px;padding:3px 10px;color:#ffd96a;background:#0a1736}
+/* points table */
+html:not([data-colors]) body:not(.welcome) table.pts{border-collapse:separate;border-spacing:0 5px}
+html:not([data-colors]) body:not(.welcome) table.pts tr:first-child>*{background:linear-gradient(#ffe27a,#d99a06);color:#231800;font-weight:800;border:0}
+html:not([data-colors]) body:not(.welcome) table.pts tr:not(:first-child)>*{background:#0d2257;border:0;padding-block:10px}
+html:not([data-colors]) body:not(.welcome) table.pts tr:nth-child(2)>*,html:not([data-colors]) body:not(.welcome) table.pts tr:nth-child(3)>*{background:linear-gradient(#11602a,#0a3f1c)}
+html:not([data-colors]) body:not(.welcome) table.pts tr>*:first-child{border-radius:10px 0 0 10px}
+/* bottom bar */
+html:not([data-colors]) body:not(.welcome) #tabs{background:linear-gradient(#0e255c,#050d28)!important;border-top:2px solid #c9a51c!important;box-shadow:0 -8px 22px #000a}
+html:not([data-colors]) body:not(.playing):not(.welcome) #tabs button.sel{background:linear-gradient(#ffe27a,#d99a06)!important;color:#231800!important;border-radius:14px!important;box-shadow:0 0 16px #ffd23a88}
+html:not([data-colors]) body:not(.welcome) #view button.blue{background:linear-gradient(#3f94ff,#1459cc 55%,#0b3a8c)!important;border-color:#8cc2ff!important}
+html:not([data-colors]) body:not(.welcome) #view button.purple{background:linear-gradient(#a463f0,#6a22b8 55%,#45127e)!important;border-color:#cfa5ff!important}
+html:not([data-colors]) body:not(.welcome) #view button.main{background:linear-gradient(#3fd65a,#149a2c 55%,#0b6a1d)!important;border-color:#9dffac!important}
+html:not([data-colors]) body:not(.welcome) #view button.orange{background:linear-gradient(#ffa33f,#e06a08 55%,#a04700)!important;border-color:#ffd0a0!important}
+html:not([data-colors]) body:not(.welcome) #view button.gold,html:not([data-colors]) body:not(.welcome) #view button.goldbtn,html:not([data-colors]) body:not(.welcome) #view .fxa>button:first-child,html:not([data-colors]) body:not(.welcome) #view button.sel[data-a^="rtab"]{background:linear-gradient(#fff3a6,#ffcf1f 50%,#c98a00)!important;border-color:#fff2b0!important;color:#2a1a00!important;text-shadow:0 1px 0 #fff8!important;font-weight:800}
+html:not([data-colors]) body:not(.welcome) #view .card:has(>button.thead){padding:4px!important}
+html:not([data-colors]) body:not(.welcome) #view .card>button.thead{border:0!important;box-shadow:none!important;border-radius:16px!important;background:linear-gradient(100deg,#1a3f8f99,#0a1c5000)!important}
+/* auto schedule */
+.auhead{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-size:1.05rem;font-weight:800}
+.auhead span{margin-left:auto;color:#ffd23a}
+.aulabel{font-weight:700;margin:12px 0 6px;color:#ffd96a}
+.chips5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.chips2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.chips4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#view .chips5 button,#view .chips4 button,#view .chips2 button{min-height:44px;padding:6px 2px;font-weight:800}
+.ausum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 10px;text-align:center}
+.ausum div{border:1px solid #c9a51c;border-radius:14px;padding:8px 2px;background:#0a1736;color:#fff}
+.ausum b{display:block;font-size:1.6rem;color:#ffd23a;line-height:1.2}
+.dayhead{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;padding:8px 14px;border-radius:12px;font-weight:800;color:#231800;background:linear-gradient(90deg,#ffe27a,#d99a06)}

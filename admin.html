@@ -302,6 +302,7 @@ body:not(.playing):not(.welcome):not(.nonav) .shell{padding-bottom:calc(84px + e
 #savebar.ok{background:#0c3b1c;border-color:#2fbf4a;color:#b9ffc6}#savebar.wait{background:#3a300a;border-color:#ffd23a;color:#ffe79a}
 #savebar.warn{background:#46270a;border-color:#ff9a2e;color:#ffd7a8}#savebar.off{background:#4a0d12;border-color:#ff4a52;color:#ffd0d2}
 </style>
+<link rel="stylesheet" href="premium.css?v=1">
 </head><body>
 <header><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="none" stroke="#3fe02c" stroke-width="4"/><path d="M19 45 40 16l6 4-21 29z" fill="#fff"/><circle cx="19" cy="22" r="7" fill="#e3141c"/></svg><div class="brand">GRAMEEN<span>CRICKET</span></div><div class="slogan">গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</div><div id="status"></div><button id="lang" data-a="lang"></button></header>
 <div class="shell">
@@ -895,7 +896,7 @@ function groupsView(){
   <div class="tours">${cards}</div>${btn('👥 '+L('Teams','দল'),'tab:teams')}`;
 }
 /* ---- fixtures and toss (phase 3) ---- */
-let fxMore='',plOpen='',fxDraft=null,fxToss='',tossDraft=null,xmsg='',auto={rounds:1,date:'',time:'09:00',perDay:2,venue:'',overs:''};
+let fxMore='',plOpen='',fxDraft=null,fxToss='',tossDraft=null,xmsg='',auto={rounds:1,date:'',time:'09:00',perDay:2,venue:'',overs:''},auOpen=null;
 const fixtures=(t=tour())=>koView(t);
 const activeFx=()=>fixtures().find(x=>x.id===curFx(T.cur).split('~')[0]);
 const superOver=()=>curFx(T.cur).includes('~');
@@ -948,15 +949,43 @@ function pairs(ids){
   for(let r=0;r<a.length-1;r++){for(let i=0;i<a.length/2;i++){const p=a[i],q=a[a.length-1-i];if(p&&q)out.push([p,q])}a.splice(1,0,a.pop())}
   return out;
 }
+function planFixtures(t,sets){
+  const rounds=+auto.rounds===2?2:1,overs=Math.min(50,Math.max(1,parseInt(auto.overs)||info(t).overs));
+  const have=(p,q)=>fixtures().filter(x=>x.status!=='cancelled'&&!x.ko&&!x.stage&&((x.a===p&&x.b===q)||(x.a===q&&x.b===p))).length;
+  const todo=[];for(let r=0;r<rounds;r++)for(const s_ of sets)for(const [p,q] of pairs(s_.ids))if(have(p,q)<=r)todo.push({a:r?q:p,b:r?p:q,group:s_.g});
+  return {todo,overs};
+}
+/* the whole schedule in one card: a few big buttons, and what will be made shown before it is made */
+function autoCard(t,count){
+  const i=info(t),knock=i.format==='knockout',byGroup=['group','gk','glk'].includes(i.format),open=auOpen===null?!count:auOpen;
+  const head=`<button type="button" class="auhead" data-a="auopen">⚡ ${L('Make the whole schedule','পুরো টুর্নামেন্টের সূচি এক চাপে')}<span>${open?'▲':'▼'}</span></button>`;
+  if(!open)return `<div class="card">${head}</div>`;
+  const teamsIn=active().length;
+  if(teamsIn<2)return `<div class="card">${head}<p>${L('Add at least two teams first.','আগে অন্তত ২টি দল যোগ করুন।')}</p>${btn('👥 '+L('Add teams','দল যোগ করুন'),'gteams','blue')}</div>`;
+  if(byGroup&&!groups().length)return `<div class="card">${head}<p>${L('Make the groups first.','আগে গ্রুপ তৈরি করুন।')}</p>${btn('🔢 '+L('Make groups','গ্রুপ তৈরি'),'tab:groups','blue')}</div>`;
+  if(knock)return `<div class="card">${head}<p>${L('Knockout tournament: the first round is made from the teams.','নকআউট টুর্নামেন্ট: দলগুলো থেকে প্রথম রাউন্ড তৈরি হবে।')}</p>${btn('✨ '+L('Make fixtures','সূচি তৈরি করুন'),'fxauto','goldbtn')}</div>`;
+  const sets=byGroup?groups().map(g=>({g,ids:active().filter(v=>v.group===g).map(v=>v.id)})):[{g:'',ids:active().map(v=>v.id)}];
+  const {todo,overs}=planFixtures(t,sets),per=Math.max(1,parseInt(auto.perDay)||1);
+  const chips=(cls,key,cur,list)=>`<div class="${cls}">${list.map(([v,text])=>btn(text,'auset:'+key+':'+v,+cur===v?'gold':'')).join('')}</div>`;
+  const label=(en,bn)=>`<div class="aulabel">${L(en,bn)}</div>`;
+  const overList=[...new Set([5,6,8,10,12,15,16,20,i.overs,overs])].filter(v=>v>0).sort((a,b)=>a-b);
+  const af=(k,en,bn,type)=>`<label>${L(en,bn)}<input id="au_${k}" data-au="${k}" type="${type}" value="${esc(auto[k])}"></label>`;
+  return `<div class="card">${head}
+  ${label('Each pair plays','প্রতি দুই দল খেলবে')}${chips('chips2','rounds',+auto.rounds===2?2:1,[[1,L('Once','একবার')],[2,L('Twice','দুইবার')]])}
+  ${label('Overs','কত ওভার')}${chips('chips5','overs',overs,overList.map(v=>[v,String(v)]))}
+  ${label('Matches per day','দিনে কয়টা ম্যাচ')}${chips('chips4','perDay',per,[1,2,3,4].map(v=>[v,String(v)]))}
+  ${label('When and where (optional)','কবে আর কোথায় (ইচ্ছা হলে)')}
+  ${af('date','First match date','প্রথম ম্যাচের তারিখ','date')}${af('time','First match time','প্রথম ম্যাচের সময়','time')}${af('venue','Ground','মাঠের নাম','text')}
+  <div class="ausum"><div><b>${teamsIn}</b>${L('teams','দল')}</div><div><b>${todo.length}</b>${L('new matches','নতুন ম্যাচ')}</div><div><b>${todo.length?Math.ceil(todo.length/per):0}</b>${L('days','দিন')}</div></div>
+  ${todo.length?btn('✨ '+L('Make '+todo.length+' matches',todo.length+'টি ম্যাচের সূচি তৈরি করুন'),'fxauto','goldbtn'):`<div class="gold">${L('All these matches are already in the list.','সব ম্যাচ আগেই তালিকায় আছে।')}</div>`}</div>`;
+}
 function autoFixtures(){
   const t=tour(),i=info(t),fail=m=>{xmsg=m;render()};
   if(i.format==='knockout')return makeKnockout(1);
   const byGroup=['group','gk','glk'].includes(i.format);
   if(byGroup&&!groups().length)return fail(L('Make the groups first.','আগে গ্রুপ তৈরি করুন।'));
   const sets=byGroup?groups().map(g=>({g,ids:active().filter(v=>v.group===g).map(v=>v.id)})):[{g:'',ids:active().map(v=>v.id)}];
-  const rounds=+auto.rounds===2?2:1,overs=Math.min(50,Math.max(1,parseInt(auto.overs)||i.overs));
-  const have=(p,q)=>fixtures().filter(x=>x.status!=='cancelled'&&!x.ko&&!x.stage&&((x.a===p&&x.b===q)||(x.a===q&&x.b===p))).length;
-  const todo=[];for(let r=0;r<rounds;r++)for(const s_ of sets)for(const [p,q] of pairs(s_.ids))if(have(p,q)<=r)todo.push({a:r?q:p,b:r?p:q,group:s_.g});
+  const {todo,overs}=planFixtures(t,sets);
   if(!todo.length)return fail(L('All these matches are already in the list, or there are fewer than 2 teams.','সব ম্যাচ আগেই তালিকায় আছে, অথবা ২টির কম দল।'));
   const per=Math.max(1,parseInt(auto.perDay)||1),step=dur(overs);
   if(auto.date&&auto.time&&mins(auto.time)+(per-1)*step>=24*60)return fail(L('That many matches do not fit in one day.','এক দিনে এতগুলো ম্যাচ ধরবে না।'));
@@ -1017,15 +1046,12 @@ function fixView(){
     <div class="gold">${text}</div>${x.toss?`<small>${esc(tossText(t,x))}</small>`:''}
     ${fxToss===x.id?tossBox(x):''}
     ${can?fxActions(x,{on,begun,known,done_}):''}${begun||done_||fxMore===x.id?resultBox(t,x,can):''}</div>`};
-  const af=(k,en,bn,type)=>`<label>${L(en,bn)}<input id="au_${k}" data-au="${k}" type="${type}" value="${esc(auto[k])}"></label>`;
   return `<h3>📅 ${tourName(t)} — ${L('Fixtures','ম্যাচ সূচি')} (${list.length})</h3>
-  ${can?(fxDraft?fxForm():`<button class="goldbtn" data-a="nmopen">➕ ${L('Start a new match now','এখনই নতুন ম্যাচ শুরু করুন')}</button>`+btn('➕ '+L('Add a match by hand','হাতে ম্যাচ যোগ করুন'),'fxnew','blue'))+`<details class="card" ${list.length?'':'open'}><summary>⚙️ ${L('Automatic fixtures','স্বয়ংক্রিয় সূচি')}</summary>
-  <label>${L('Each pair plays','প্রতি জোড়া খেলবে')}<select id="au_rounds" data-au="rounds"><option value="1">${L('Once','একবার')}</option><option value="2" ${+auto.rounds===2?'selected':''}>${L('Twice','দুইবার')}</option></select></label>
-  ${af('date','First match date (optional)','প্রথম ম্যাচের তারিখ (ইচ্ছা হলে)','date')}${af('time','First match time','প্রথম ম্যাচের সময়','time')}${af('perDay','Matches per day','দিনে কয়টি ম্যাচ','number')}${af('venue','Ground','মাঠ','text')}${af('overs','Overs (empty = tournament overs)','ওভার (খালি = টুর্নামেন্টের ওভার)','number')}
-  ${btn(L('Make fixtures','সূচি তৈরি করুন'),'fxauto','main')}</details>`:loginCard()}
+  ${can?(fxDraft?fxForm():`<button class="goldbtn" data-a="nmopen">➕ ${L('Start a new match now','এখনই নতুন ম্যাচ শুরু করুন')}</button>`+btn('➕ '+L('Add a match by hand','হাতে ম্যাচ যোগ করুন'),'fxnew','blue'))+autoCard(t,list.length):loginCard()}
   ${xmsg&&!fxDraft&&!fxToss?`<div class="info gold">${xmsg}</div>`:''}
   ${list.length?scheduleButtons():''}
-  <div class="tours">${list.map(card).join('')||`<div class="card">${L('No matches yet.','এখনো কোনো ম্যাচ নেই।')}</div>`}</div>`;
+  <div class="tours">${list.map((x,n)=>{const days=[...new Set(list.map(v=>v.date).filter(Boolean))];
+    return (x.date&&(!n||list[n-1].date!==x.date)?`<div class="dayhead"><span>${L('Day ','দিন ')}${days.indexOf(x.date)+1}</span><span>📅 ${esc(x.date)}</span></div>`:'')+card(x)}).join('')||`<div class="card">${L('No matches yet.','এখনো কোনো ম্যাচ নেই।')}</div>`}</div>`;
 }
 /* ---- toss card for any match, and showing it on the live video ---- */
 let qd={w:'',c:''},tmsg='';
@@ -1314,7 +1340,7 @@ document.addEventListener('click',ev=>{
     else if(a==='fxsave')submitFx();
     else if(a==='fxmore'){fxMore=fxMore===x?'':x;del=null;render()}
     else if(a==='fxclose'){fxDraft=null;fxToss='';render()}
-    else if(a==='fxauto')autoFixtures();
+    else if(a==='fxauto'){autoFixtures();auOpen=false;render()}
     else if(a==='toss'&&f){fxToss=x;fxDraft=null;tossDraft=Object.assign({},f.toss);render()}
     else if(a==='tosssave'&&f){if(!tossDraft.winner||!tossDraft.choice){xmsg=L('Choose the winner and batting or bowling.','জয়ী দল এবং ব্যাটিং বা বোলিং বাছুন।')}else if(!started_(f)){saveFx(Object.assign(f,{toss:{winner:tossDraft.winner,choice:tossDraft.choice,ta:f.a,tb:f.b}}));fxToss=''}render()}
     else if(a==='fxcancel'&&f&&!started_(f)){
@@ -1351,6 +1377,8 @@ document.addEventListener('click',ev=>{
   if(a==='tdel'){const id=x||'';if(del!==id){del=id;render();return}
     del=null;T.list=T.list.filter(t=>t.id!==id);(T.gone=T.gone||{})[id]=Date.now();try{localStorage.removeItem(mkey(id,''))}catch(e){}
     if(T.cur===id){T.cur='?';openTour(T.list[0].id)}saveT();render();return}
+  if(a==='auopen'){auOpen=!(auOpen===null?!sorted(tour()).length:auOpen);render();return}
+  if(a==='auset'){auto[x]=+y;render();return}
   if(a==='lang'){lang=L('bn','en');try{localStorage.setItem('gramLang',lang)}catch(e){}}
   else if(a==='tab'){tab=x;sheet=null}
   else if(a==='start'){
