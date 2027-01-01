@@ -313,7 +313,7 @@ body:not(.playing):not(.welcome):not(.nonav) .shell{padding-bottom:calc(84px + e
 </div>
 <script src="tenant.js?v=1"></script>
 <script src="theme.js?v=2"></script>
-<script src="tourney.js?v=13"></script>
+<script src="tourney.js?v=14"></script>
 <script src="rental.js?v=6"></script>
 <script src="home.js?v=18"></script>
 <script src="board.js?v=5"></script>
@@ -1013,7 +1013,7 @@ function fixView(){
     const side=i=>`<div>${pic(teamOf(t,i?x.b:x.a)?.logo,'🛡️')}<b>${esc(sideName(t,x,i))}</b></div>`,known=!!(x.a&&x.b);
     return `<div class="card fx ${st}"><div class="r"><small>${L('Match ','ম্যাচ ')+fxNo(x)}${x.group?' • '+L('Group ','গ্রুপ ')+x.group:''}${x.ko?' • '+koName(x):''}${x.stage==='L'?' • '+L('League stage','লিগ পর্ব'):''}</small><small>${x.overs} ${L('overs','ওভার')}</small></div>
     <div class="vsrow">${side(0)}<span class="vs">VS</span>${side(1)}</div>
-    <small>📅 ${x.date||L('Date not set','তারিখ নেই')} ${x.time?'⏰ '+x.time:''} ${x.venue?'📍 '+esc(x.venue):''}</small>
+    <small>📅 ${esc(x.date||L('Date not set','তারিখ নেই'))} ${x.time?'⏰ '+esc(x.time):''} ${x.venue?'📍 '+esc(x.venue):''}</small>
     <div class="gold">${text}</div>${x.toss?`<small>${esc(tossText(t,x))}</small>`:''}
     ${fxToss===x.id?tossBox(x):''}
     ${can?fxActions(x,{on,begun,known,done_}):''}${begun||done_||fxMore===x.id?resultBox(t,x,can):''}</div>`};

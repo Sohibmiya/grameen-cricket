@@ -275,7 +275,7 @@ function knockoutHtml(t,can){
   }
   h+=Object.keys(ROUNDS).map(r=>{const g=ko.filter(x=>x.ko===r).sort((a,b)=>a.n-b.n);if(!g.length)return '';
     return `<div class="card"><h3>${L(...ROUNDS[r])}</h3>${g.map(x=>{const o=outcome(t,x);
-      return `<div class="info"><small>${koName(x)} ${x.date||''} ${x.time||''}</small>${[0,1].map(i=>{const s=i?'b':'a';return `<div class="r"><b class="${o.adv===s?'gold':''}">${esc(sideName(t,x,i))}${o.adv===s?' ✅':''}</b></div>`}).join('')}${o.done?`<small>${esc(outcomeText(t,x,o))}</small>`:''}</div>`}).join('')}</div>`}).join('');
+      return `<div class="info"><small>${koName(x)} ${esc(x.date||'')} ${esc(x.time||'')}</small>${[0,1].map(i=>{const s=i?'b':'a';return `<div class="r"><b class="${o.adv===s?'gold':''}">${esc(sideName(t,x,i))}${o.adv===s?' ✅':''}</b></div>`}).join('')}${o.done?`<small>${esc(outcomeText(t,x,o))}</small>`:''}</div>`}).join('')}</div>`}).join('');
   if(!ko.length&&!can)h+=`<div class="card">${L('The knockout bracket is not made yet.','নকআউট ব্র্যাকেট এখনো তৈরি হয়নি।')}</div>`;
   if(can&&(ko.length||league.length))h+=`<small>${L('To change who meets whom, open Fixtures and press Edit on that match.','কে কার সাথে খেলবে বদলাতে সূচিতে গিয়ে ওই ম্যাচের সম্পাদনা চাপুন।')}</small>
     ${ko.length?btn(del==='kodel'?L('Tap again','আবার চাপুন'):'🗑 '+L('Delete the bracket','ব্র্যাকেট মুছুন'),'kodel','red'):''}
