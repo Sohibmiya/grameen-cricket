@@ -6,7 +6,7 @@ const TV_ITEMS=[
   ['squads','👥','Team lists','খেলোয়াড় তালিকা'],['result','🏆','Result','ফলাফল'],
   ['pom','⭐','Player of match','ম্যান অব দ্য ম্যাচ'],['points','📊','Points table','পয়েন্ট টেবিল'],
   ['top','🔥','Top batters, bowlers','সেরা ব্যাটার ও বোলার'],['partner','🤝','Partnership','পার্টনারশিপ'],
-  ['next','📅','Next match','পরের ম্যাচ'],['break:drinks','🥤','Drinks break','ড্রিংকস বিরতি'],
+  ['next','📅','Next match','পরের ম্যাচ'],['committee','👥','Committee','পরিচালনা কমিটি'],['break:drinks','🥤','Drinks break','ড্রিংকস বিরতি'],
   ['break:rain','🌧️','Rain stop','বৃষ্টি বিরতি'],['break:innings','⏸','Innings break','ইনিংস বিরতি']
 ];
 /* what is on the TV now; a finished match shows its winner by itself until it is closed */
@@ -61,6 +61,8 @@ function playerOfMatch(){
 /* undefined: one of the older screens, drawn by the scoring page itself; null: nothing to show */
 function tvExtra(k){
   if(!k)return null;
+  if(k==='committee'){const people=cmOf(tour()).slice(0,CM_MAX).map(m=>({post:m.post,name:m.name,photo:m.photo}));
+    return people.length?{k,type:'committee',head:'👥 '+L('Organising committee','পরিচালনা কমিটি'),sub:tour().name||'',people}:null}
   if(k==='squads')return {k,type:'lists',head:L('Playing teams','খেলোয়াড় তালিকা'),cols:[0,1].map(t=>({title:plain(tname(t)),logo:logoOf(t),rows:picked(t).map(i=>plain(pname(t,i)))}))};
   if(k==='result'){
     const w=winnerNow();if(w===null)return null;
@@ -93,6 +95,7 @@ function tvReady(k){
   if(k==='top')return topTables().length>0;
   if(k==='partner')return !!partnership();
   if(k==='next')return !!nextFixture();
+  if(k==='committee')return cmOf(tour()).length>0;
   if(k==='break:innings')return firstOver();
   return true;
 }

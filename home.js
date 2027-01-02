@@ -10,7 +10,7 @@ const ICONS={
 };
 const tileIn=(k,name)=>`<span class="ring">${icon(ICONS[k])}</span><span>${name}</span>`;
 const tile=(k,color,name,action,more='')=>`<button class="tile ${more}" style="--a:${color}" data-a="${action}">${tileIn(k,name)}</button>`;
-const version=()=>`<small style="text-align:center">${L('Version 59','সংস্করণ ৫৯')}</small>`;
+const version=()=>`<small style="text-align:center">${L('Version 60','সংস্করণ ৬০')}</small>`;
 
 /* every match of one tournament that has been started: '' is the match outside the fixtures */
 const matchesOf=t=>['',...(t.fixtures||[]).map(x=>x.id)].map(fx=>{
@@ -53,6 +53,7 @@ function hubView(){
   <button class="goldbtn tp-2" data-a="nmopen">➕ ${L('Start a new match','নতুন ম্যাচ শুরু করুন')}</button>`
   :`${tpNext(t)}<button class="tp-go" data-a="nmopen">🏏 ${L('Start a new match','নতুন ম্যাচ শুরু করুন')}</button>`}
   ${tpTiles(t)}
+  ${cmSection(t)}
   ${isAdmin()?`<button class="step" data-q="open" data-id="${t.id}"><i class="ok">⚡</i><span><b>${L('Easy schedule','সহজ সূচি')}</b><small>${L('Write team names, get all matches','দলের নাম দিন, সব ম্যাচ তৈরি হবে')}</small></span><em>›</em></button>`:''}
   <details class="tp-more tp-sc"><summary>📋 ${L('Scorecards','স্কোরকার্ড')} (${list.filter(v=>v.m.inns.length).length})</summary>${saved||`<small>${L('No match has been played yet.','এখনো কোনো খেলা হয়নি।')}</small>`}${list.some(v=>v.m.inns.length)?scAllButtons():''}</details>
   ${tpMore(t)}

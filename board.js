@@ -144,6 +144,12 @@ const css2=`
 @keyframes gc-fall{to{transform:translateY(62em) rotate(720deg)}}
 .gc-full.lists,.gc-full.table{justify-content:flex-start;gap:.7em;padding:2.5%;font-size:min(1.9cqw,calc(94cqh / (var(--rows) * 1.75 + 9)))}
 .gc-full.table{justify-content:center;font-size:min(2.7cqw,calc(92cqh / (var(--rows) * 1.75 + 9)))}
+.gc-full.committee{justify-content:center;gap:.6em;padding:2.5%;font-size:min(1.9cqw,calc(92cqh / (var(--rows) * 4.6 + 8)))}
+.gc-full.committee .head{letter-spacing:0}
+.gc-com{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:.6em;width:100%}
+.gc-com>div{display:flex;align-items:center;gap:.6em;padding:.45em .6em;background:#06153acc;border:.08em solid #ffd23a88;border-radius:.7em;text-align:left;overflow:hidden}
+.gc-com img{width:3.2em;height:3.2em;flex:none;border-radius:50%;object-fit:cover}
+.gc-com span{min-width:0;overflow-wrap:anywhere;line-height:1.25}.gc-com small{display:block;color:#ffd23a;font-size:.85em}.gc-com b{display:block;font-size:1.15em}
 .gc-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2em;width:100%}
 .gc-lists h4,.gc-table h4{margin:0;display:flex;align-items:center;justify-content:center;gap:.6em;padding:.35em .6em;font-size:1.35em;font-style:italic;background:linear-gradient(90deg,#0f6b33,#173f9e);border:.1em solid #ffd23a;border-radius:.6em;overflow-wrap:anywhere}
 .gc-lists ol{margin:.4em 0 0;padding:0;list-style:none;counter-reset:n;text-align:left}
@@ -186,6 +192,10 @@ function screen(tv,cls,img){
     const colors=['#ffd23a','#3fe06b','#3aa0ff','#ff5fa2','#fff','#ff7a2f'];
     const party=tv.party?`<div class="confetti">${Array.from({length:40},(_,i)=>`<i style="left:${(i*37)%100}%;background:${colors[i%6]};animation-duration:${3+(i%5)*.7}s;animation-delay:-${(i%9)*.6}s"></i>`).join('')}</div>`:'';
     return `<div class="gc-full win${cls}">${party}<div class="cup">🏆</div>${head}${tv.party?img(tv.logo,tv.name,'gc-logo logo-big'):''}<div class="title">${esc(tv.name)}</div><div class="line">${esc(tv.line)}</div><div class="sub">${esc(tv.sub)}</div></div>`;
+  }
+  if(tv.type==='committee'){
+    const n=tv.people.length,cols=n<=6?2:n<=12?3:4;
+    return `<div class="gc-full committee${cls}" style="--cols:${cols};--rows:${Math.max(3,Math.ceil(n/cols))}">${head}${tv.sub?`<div class="sub">${esc(tv.sub)}</div>`:''}<div class="gc-com">${tv.people.map(m=>`<div>${img(m.photo,m.name,'gc-logo')}<span><small>${esc(m.post)}</small><b>${esc(m.name)}</b></span></div>`).join('')}</div></div>`;
   }
   if(tv.type==='lists'){
     const rows=Math.max(6,...tv.cols.map(c=>c.rows.length));
