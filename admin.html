@@ -303,6 +303,18 @@ body:not(.playing):not(.welcome):not(.nonav) .shell{padding-bottom:calc(84px + e
 #savebar.warn{background:#46270a;border-color:#ff9a2e;color:#ffd7a8}#savebar.off{background:#4a0d12;border-color:#ff4a52;color:#ffd0d2}
 </style>
 <link rel="stylesheet" href="premium.css?v=1">
+<style>
+.tp-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:2px 0}.tp-head>:first-child{grid-row:span 2;width:46px;height:46px;object-fit:cover;border-radius:12px}.tp-head h2{margin:0;font-size:1.15rem;overflow-wrap:anywhere}.tp-head p{grid-column:2/4;margin:0;opacity:.75;font-size:.78rem}.tp-cup{font-size:2rem;display:grid;place-items:center}
+.tp-next{margin:8px 0;padding:8px 12px;border-radius:16px;background:linear-gradient(135deg,#14306e,#0a1740);border:1px solid #f5c83855;text-align:center;display:grid;gap:1px}
+.tp-next small{color:#ffd23f;font-weight:700}.tp-next b{font-size:1.12rem}.tp-next em{color:#ffd23f;font-style:normal;padding:0 6px}.tp-next span{color:#a9bbe6;font-size:.85rem}
+html body button.tp-go{width:100%;min-height:0;margin:0 0 8px;padding:12px;font-size:1.05rem;font-weight:800;border-radius:16px;border:0;color:#fff;background:linear-gradient(180deg,#27c452,#0f7a2c)}
+.tp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html body button.tp-tile{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;justify-items:start;text-align:left;gap:0 9px;padding:10px;min-height:0;border-radius:18px;background:#0d1f4f;border:1px solid #ffffff1f;color:#fff;margin:0}
+.tp-tile i{grid-row:span 2;font-style:normal;font-size:1.15rem;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,transparent);border:1.5px solid var(--c)}
+.tp-tile b{font-size:.92rem;line-height:1.25}.tp-tile small{color:#a9bbe6;font-size:.72rem;font-weight:400;line-height:1.25}
+.tp-more{margin:8px 0;padding:10px 12px;border-radius:14px;color:#fff;background:#0a1740;border:1px solid #ffffff1f}.tp-more summary{cursor:pointer;font-weight:700}
+.tp-foot{display:flex;gap:10px;justify-content:center}.tp-foot button{width:auto;min-height:0;padding:7px 18px;font-size:.92rem;border-radius:12px;background:transparent;border:1px solid #8899bb77;color:inherit;margin:0}.tp-foot .tp-del{border-color:#ff6b6b;color:#ef4444}
+</style>
 </head><body>
 <header><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="none" stroke="#3fe02c" stroke-width="4"/><path d="M19 45 40 16l6 4-21 29z" fill="#fff"/><circle cx="19" cy="22" r="7" fill="#e3141c"/></svg><div class="brand">GRAMEEN<span>CRICKET</span></div><div class="slogan">গ্রামের ক্রিকেট, সবার জন্য লাইভ সম্প্রচার!</div><div id="status"></div><button id="lang" data-a="lang"></button></header>
 <div class="shell">
@@ -316,7 +328,7 @@ body:not(.playing):not(.welcome):not(.nonav) .shell{padding-bottom:calc(84px + e
 <script src="theme.js?v=2"></script>
 <script src="tourney.js?v=14"></script>
 <script src="rental.js?v=6"></script>
-<script src="home.js?v=19"></script>
+<script src="home.js?v=20"></script>
 <script src="board.js?v=5"></script>
 <script src="tvmore.js?v=1"></script>
 <script src="themeui.js?v=1"></script>
@@ -1180,12 +1192,28 @@ function dashView(){
 function panelView(){
   const t=T.list.find(x=>x.id===panelId);if(!t)return dashView();
   const i=info(t),row=(k,v)=>v?`<div class="r"><small>${k}</small><b>${v}</b></div>`:'';
+  const teams=(t.teams||[]),fx=(t.fixtures||[]).filter(x=>x.status!=='cancelled');
+  const team=id=>esc((teams.find(y=>y.id===id)||{}).name||'—');
+  const next=fx.filter(x=>x.status!=='completed').sort((p,q)=>((p.date||'9')+(p.time||'')).localeCompare((q.date||'9')+(q.time||'')))[0];
+  const day=d=>d?new Date(d+'T00:00').toLocaleDateString(lang==='bn'?'bn-BD':'en-GB',{day:'numeric',month:'short'}):'';
+  const when=[day(i.start),day(i.end)].filter(Boolean).join(' – ');
+  const tile=(icon,label,sub,act,c)=>`<button class="tp-tile" style="--c:${c}" data-a="${act}:${t.id}"><i>${icon}</i><b>${label}</b><small>${sub}</small></button>`;
   return `${i.banner?`<img class="banner" alt="" data-img="${esc(i.banner)}">`:''}
-  <div class="card control">${i.logo?pic(i.logo,'','big'):''}<h3>${tourName(t)}</h3>
-  ${row(L('Status','অবস্থা'),L(...STATUS[i.status]))}${row(L('Season','সিজন'),esc(i.season))}${row(L('Location','স্থান'),esc(i.location))}${row(L('Start','শুরু'),esc(i.start))}${row(L('End','শেষ'),esc(i.end))}${row(L('Overs','ওভার'),+i.overs)}${row(L('Match format','ম্যাচ ফরম্যাট'),esc(i.matchFormat))}${row(L('Tournament format','টুর্নামেন্ট ফরম্যাট'),L(...FORMATS[i.format]))}${row(L('Number of teams','দলের সংখ্যা'),+i.teamCount)}${row(L('Teams added','যোগ করা দল'),(t.teams||[]).length)}${row(L('Organizer','আয়োজক'),esc(i.organizer))}
-  ${i.rules?`<small>${L('Rules','নিয়ম')}</small><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(i.rules)}</div>`:''}</div>
-  <div class="g g2">${btn('👥 '+L('Teams','দল'),'tteams:'+t.id,'blue')}${btn('🔢 '+L('Groups','গ্রুপ'),'tgroups:'+t.id,'yel')}${btn('📅 '+L('Fixtures','সূচি'),'tfix:'+t.id,'orange')}${btn('🏏 '+L('Scoring','স্কোরিং'),'topen:'+t.id,'main')}${btn('🏆 '+L('Points, knockout, stats','পয়েন্ট, নকআউট, পরিসংখ্যান'),'tres:'+t.id,'blue')}${isAdmin()?btn('✏️ '+L('Edit','সম্পাদনা'),'tedit:'+t.id,'purple'):''}${btn('← '+L('Dashboard','ড্যাশবোর্ড'),'tab:dash')}</div>
-  ${isAdmin()&&T.list.length>1?btn(del===t.id?L('Tap again to delete','মুছতে আবার চাপুন'):'🗑 '+L('Delete tournament','টুর্নামেন্ট মুছুন'),'tdel:'+t.id,'red'):''}`;
+  <div class="tp-head">${i.logo?pic(i.logo,'','big'):'<span class="tp-cup">🏆</span>'}<h2>${tourName(t)}</h2>
+    <span class="chip ${i.status}">${L(...STATUS[i.status])}</span>
+    <p>${[L(...FORMATS[i.format]),+i.overs+' '+L('overs','ওভার'),esc(i.location),when].filter(Boolean).join(' • ')}</p></div>
+  ${next?`<div class="tp-next"><small>${L('Next match','পরের খেলা')}</small><b>${team(next.a)} <em>vs</em> ${team(next.b)}</b><span>${[day(next.date),esc(next.time),esc(next.venue)].filter(Boolean).join(' • ')}</span></div>`:''}
+  <button class="tp-go" data-a="topen:${t.id}">🏏 ${L('Start scoring','স্কোরিং শুরু করুন')}</button>
+  <div class="tp-grid">
+    ${tile('👥',L('Teams','দল'),teams.length+' '+L('teams','টি দল'),'tteams','#4aa3ff')}
+    ${tile('📅',L('Fixtures','সূচি'),fx.length+' '+L('matches','টি খেলা'),'tfix','#ff9b3d')}
+    ${tile('🏆',L('Points table','পয়েন্ট টেবিল'),L('knockout, stats','নকআউট, পরিসংখ্যান'),'tres','#ffd23f')}
+    ${tile('🔢',L('Groups','গ্রুপ'),L('divide teams','দল ভাগ'),'tgroups','#3ddc84')}
+  </div>
+  <details class="tp-more"><summary>ℹ️ ${L('Tournament details','টুর্নামেন্টের বিস্তারিত')}</summary>
+    ${row(L('Season','সিজন'),esc(i.season))}${row(L('Match format','ম্যাচ ফরম্যাট'),esc(i.matchFormat))}${row(L('Number of teams','দলের সংখ্যা'),+i.teamCount)}${row(L('Organizer','আয়োজক'),esc(i.organizer))}
+    ${i.rules?`<small>${L('Rules','নিয়ম')}</small><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(i.rules)}</div>`:''}</details>
+  ${isAdmin()?`<div class="tp-foot"><button data-a="tedit:${t.id}">✏️ ${L('Edit','সম্পাদনা')}</button>${T.list.length>1?`<button class="tp-del" data-a="tdel:${t.id}">🗑 ${del===t.id?L('Tap again','আবার চাপুন'):L('Delete','মুছুন')}</button>`:''}</div>`:''}`;
 }
 function formView(){
   if(!draft)return dashView();
