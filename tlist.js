@@ -13,7 +13,6 @@ html body .tl-ic{position:relative;width:auto;min-height:0;margin:0;padding:8px 
 .tl-name div{min-width:0}.tl-name b{display:block;overflow-wrap:anywhere;font-size:1.05rem}.tl-name small{color:#a9bbe6}
 .tl-facts{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:9px 0;font-size:.8rem;color:#c3d0f5;overflow-wrap:anywhere}
 .tl-acts{display:flex;gap:6px}html body .tl-acts button{min-height:0;margin:0;padding:10px 12px;font-size:.9rem;border-radius:12px;background:#ffffff12;color:#fff;border:1px solid #ffffff2e;width:auto}
-html body .tl-acts button.red{border-color:#ff6b6b;color:#ff9a9a}html body .tl-acts button.arm{background:#b3121f;color:#fff;font-weight:800}
 html body .tl-acts button.go{flex:1;background:linear-gradient(180deg,#27c452,#0f7a2c);border:0;font-weight:800}
 .tl-menu{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}html body .tl-menu button{min-height:0;margin:0;padding:9px 6px;font-size:.82rem;border-radius:10px;background:#ffffff12;color:#fff;border:1px solid #ffffff2e}
 html body .tl-menu button.red{border-color:#ff6b6b;color:#ff9a9a}.tl-menu small{grid-column:1/3;color:#a9bbe6}
@@ -50,14 +49,15 @@ function tlCard(t,big){
     <small>${L('Change status','অবস্থা বদলান')}</small>
     ${Object.entries(STATUS).filter(([k])=>k!==i.status).map(([k,v])=>act(L(...v),'tstat:'+t.id+':'+k)).join('')}
     ${act(i.arch?'📤 '+L('Unarchive','ফেরত আনুন'):'🗄️ '+L('Archive','আর্কাইভ'),'tarch:'+t.id)}
-    ${big?'':act('⭐ '+L('Make featured','ফিচার্ড করুন'),'tfeat:'+t.id)}</div>`:'';
+    ${big?'':act('⭐ '+L('Make featured','ফিচার্ড করুন'),'tfeat:'+t.id)}
+    ${act(del===t.id?'🗑 '+L('Tap again to delete','মুছতে আবার চাপুন'):'🗑 '+L('Delete','ডিলিট'),'tdel:'+t.id,'red')}</div>`:'';
   const fact=(icon,v)=>v?`<span>${icon} ${v}</span>`:'';
   return `<div class="tl-feat" data-name="${esc((t.name||'')+' '+i.season+' '+i.location+' '+i.organizer).toLowerCase()}">
     <div class="tl-cover">${i.banner?`<img alt="" data-img="${esc(i.banner)}">`:''}${big?`<em>⭐ ${L('Featured','ফিচার্ড')}</em>`:''}<span class="chip ${i.status}">${i.arch?L('Archived','আর্কাইভ'):L(...STATUS[i.status])}</span></div>
     <div class="tl-body"><div class="tl-name">${i.logo?pic(i.logo,'',''):'<i>🏆</i>'}<div><b>${tourName(t)}</b><small>${season}</small></div></div>
     ${live?`<div class="gold">🔴 ${live}</div>`:''}
     <div class="tl-facts">${fact('👥',L((t.teams||[]).length+' teams',(t.teams||[]).length+' টি দল'))}${fact('🏏',L(tpFx(t).length+' matches',tpFx(t).length+' টি ম্যাচ'))}${fact('📅',tpDay(i.start))}${fact('📍',esc(i.location))}${big?fact('🎗️',esc(i.organizer)):''}</div>
-    <div class="tl-acts">${act(big?L('View tournament','টুর্নামেন্ট দেখুন'):L('View details','বিস্তারিত'),'thub:'+t.id,'go')}${isAdmin()?act('✏️','tedit:'+t.id)+act(del===t.id?'🗑 '+L('Tap again','আবার চাপুন'):'🗑','tdel:'+t.id,'red'+(del===t.id?' arm':''))+act('⋮','tmore:'+(big?'*':'')+t.id):''}</div>${menu}</div></div>`;
+    <div class="tl-acts">${act(big?L('View tournament','টুর্নামেন্ট দেখুন'):L('View details','বিস্তারিত'),'thub:'+t.id,'go')}${isAdmin()?act('✏️','tedit:'+t.id)+act('⋮','tmore:'+(big?'*':'')+t.id):''}</div>${menu}</div></div>`;
 }
 function tlRows(){
   /* the featured one is already shown above */
