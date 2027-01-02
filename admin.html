@@ -325,11 +325,14 @@ html body button.tp-tile{display:grid;grid-template-columns:auto minmax(0,1fr);a
 <div id="view" style="display:grid;gap:12px;min-width:0"></div>
 </main>
 </div>
+<script>/* a customer's phone that lands on the owner's address (an old installed app, a typed /admin) goes to the customer's own panel */
+(()=>{try{if(/[?&](c|db)=/.test(location.search)||localStorage.getItem('gramAuth'))return;const t=localStorage.getItem('gramLastTenant');
+if(/^c[a-z0-9]{12}$/.test(t)&&localStorage.getItem('t:'+t+':gramAuth'))location.replace('admin.html?c='+t+location.hash)}catch(e){}})()</script>
 <script src="tenant.js?v=1"></script>
 <script src="theme.js?v=2"></script>
 <script src="tourney.js?v=15"></script>
 <script src="rental.js?v=6"></script>
-<script src="home.js?v=23"></script>
+<script src="home.js?v=24"></script>
 <script src="tlist.js?v=1"></script>
 <script src="board.js?v=5"></script>
 <script src="tvmore.js?v=1"></script>
@@ -1165,7 +1168,7 @@ async function token(){
   }catch(e){return ''}
 }
 const authQ=async()=>{const t=await token();return t?'?auth='+t:''};
-const loginCard=()=>`<div class="card control"><h3>🔐 ${L('Admin login','অ্যাডমিন লগইন')}</h3><input id="aemail" type="email" autocomplete="username" placeholder="Email"><input id="apass" type="password" autocomplete="current-password" placeholder="Password">${btn(L('Log in','লগইন'),'alogin','main')}<div class="gold">${amsg}</div></div>`;
+const loginCard=()=>`<div class="card control"><h3>🔐 ${L('Admin login','অ্যাডমিন লগইন')}</h3><input id="aemail" type="email" autocomplete="username" placeholder="Email"><input id="apass" type="password" autocomplete="current-password" placeholder="Password">${btn(L('Log in','লগইন'),'alogin','main')}<div class="gold">${amsg}</div>${TENANT?'':`<small>${L('Customer? This box is not for your username.','গ্রাহক? আপনার ইউজারনেম এখানে চলবে না।')}</small><a class="step" href="./"><i class="ok">👤</i><span><b>${L('Customer login','গ্রাহক লগইন')}</b><small>${L('Log in with your username to open your own panel','ইউজারনেম দিয়ে নিজের প্যানেলে ঢুকুন')}</small></span><em>›</em></a>`}</div>`;
 async function adminLogin(email,password){
   try{
     const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+ADMIN.apiKey,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
