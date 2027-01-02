@@ -49,6 +49,11 @@ async function rentLoad(){
   }catch(e){rentNote=e===401||e===403?rulesMsg():L('No connection. Try again.','সংযোগ নেই। আবার চেষ্টা করুন।')}
   if(tab==='rent')render();
 }
+/* going to the page we came from steps back, so the Back button never returns to a finished form */
+function rentGo(page){
+  if(nav&&nav.d>0&&nav.from===page){history.back();return}
+  rentPage=page;render();scrollTo(0,0);
+}
 function rentOpen(page){rentPage=page||'list';rentDone=null;tab='rent';render();scrollTo(0,0);rentLoad()}
 const rentAll=()=>Object.entries(rent&&rent.tenants||{}).map(([id,c])=>Object.assign({id},c)).sort((a,b)=>b.at-a.at);
 const rentList=()=>rentAll().filter(c=>!c.deleted);
@@ -213,7 +218,7 @@ async function rentCreate(){
     const rec={cid,name:d.name.trim(),mobile:d.mobile.trim(),user,panel,logo,amount:+d.amount,days:+d.days,start:span.start,expiry:span.expiry,billed:+d.amount,blocked:d.status==='blocked',at:Date.now()};
     const w=await fetch(DB_ROOT+'/rent.json?auth='+t,{method:'PATCH',body:JSON.stringify({['tenants/'+tid]:rec,['users/'+uid]:tid,['logins/'+user]:1,seq,['history/'+tid+'/'+entryId()]:{at:Date.now(),kind:'create',days:+d.days,expiry:span.expiry},
       ...(+d.paid>0?{['payments/'+tid+'/'+entryId()]:{at:Date.now(),amount:+d.paid,method:d.method,txn:d.txn.trim()}}:{})})});if(!w.ok)throw w.status;
-    rentDone={cid,user,pass:d.pass};rentDraft=null;rentPage='list';rentBusy=false;render();scrollTo(0,0);rentLoad();
+    rentDone={cid,user,pass:d.pass};rentDraft=null;rentBusy=false;rentGo('list');rentLoad();
   }catch(e){
     const m=e&&e.message||'';
     stop(e===401||e===403?rulesMsg():/OPERATION_NOT_ALLOWED|ADMIN_ONLY/.test(m)?L('Firebase does not allow new accounts. Turn on Email/Password sign-up in Firebase Authentication.','Firebase নতুন অ্যাকাউন্ট খুলতে দিচ্ছে না। Firebase Authentication-এ Email/Password sign-up চালু করুন।')
@@ -244,7 +249,7 @@ async function rentAct(what,arg){
     await rentLoad();if(rentNote)return stop(rentNote);
     const c=rentAll().find(v=>v.id===id);if(!c)return stop(L('Customer not found.','গ্রাহক পাওয়া যায়নি।'));
     const d=rentForm||{},T='tenants/'+id+'/';
-    const done=m=>{rentBusy=false;rentForm=null;rentPage=id;render();scrollTo(0,0);toast(m||L('✓ Saved','✓ সেভ হয়েছে'))};
+    const done=m=>{rentBusy=false;rentForm=null;rentGo(id);toast(m||L('✓ Saved','✓ সেভ হয়েছে'))};
     render();
     if(what==='block'){const to=!c.blocked;await rentSave({[T+'blocked']:to,...logged(c,to?'block':'unblock')});return done()}
     if(what==='delete'){await rentSave({[T+'deleted']:true,...logged(c,'delete')});return done(L('✓ Deleted. Data is kept.','✓ মুছে ফেলা হয়েছে। ডেটা রাখা আছে।'))}
@@ -293,7 +298,7 @@ async function rentAct(what,arg){
       }
       const old=Object.entries(rent.users||{}).filter(([,v])=>v===id).map(([k])=>['users/'+k,null]);
       await rentSave({...Object.fromEntries(old),['users/'+uid]:id,['logins/'+user]:n,...(user!==c.user?{['logins/'+c.user]:null}:{}),[T+'user']:user,...logged(c,'login')});
-      rentBusy=false;rentForm=null;rentPage=id;rentDone={cid:c.cid,user,pass:d.pass,changed:true};render();scrollTo(0,0);return;
+      rentBusy=false;rentForm=null;rentPage=id;rentDone={cid:c.cid,user,pass:d.pass,changed:true};rentGo(id);return;
     }
     rentBusy=false;
   }catch(e){stop(fail(e))}
@@ -309,8 +314,8 @@ function rentClick(x,y){
   else if(x==='void'){if(rentArm!=='void'+y){rentArm='void'+y;render();setTimeout(()=>rentArm='',5000)}else{rentArm='';rentAct(x,y)}}
   else if(/^do(renew|pay|date|edit|login)$/.test(x))rentAct(x.slice(2));
   else if(x==='new'){rentDraft=rentDraft||newDraft();rentNote='';rentPage='new';render();scrollTo(0,0)}
-  else if(x==='list'){rentPage='list';rentDone=null;rentNote='';render();scrollTo(0,0)}
-  else if(x==='see'){rentForm=null;rentNote='';rentArm='';rentPage=y;render();scrollTo(0,0)}
+  else if(x==='list'){rentDone=null;rentNote='';rentGo('list')}
+  else if(x==='see'){rentForm=null;rentNote='';rentArm='';rentGo(y)}
   else if(x==='logo'){photoFor=['rent'];chooser.click()}
   else if(x==='create')rentCreate();
   else if(x==='copy'||x==='share'){
