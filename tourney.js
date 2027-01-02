@@ -335,9 +335,11 @@ async function publish(){
     const put=async(k,v)=>{const s=JSON.stringify(v);if(pubSent[k]===s)return;const r=await fetch(baseUrl()+'/live/'+k+'.json'+q,{method:'PUT',body:s});if(!r.ok)throw 0;pubSent[k]=s};
     const list=T.list.filter(t=>t.name||(t.teams||[]).length||(t.fixtures||[]).length);
     if(TENANT&&panelInfo&&panelInfo.panel)await put('panelbrand0',{name:panelInfo.panel,logo:panelInfo.logo||''});
-    for(const t of list)await put(pubKey(t),{data:JSON.stringify(publicData(t))});
+    /* drafts and archived tournaments are not shown to viewers */
+    const hidden=t=>{const i=info(t);return i.arch||i.status==='draft'};
+    for(const t of list)await put(pubKey(t),hidden(t)?null:{data:JSON.stringify(publicData(t))});
     for(const id in T.gone||{})if(!T.list.some(t=>t.id===id))await put(pubKey({id}),null);
-    await put(PUB_INDEX,{data:JSON.stringify(list.map(t=>({key:pubKey(t),name:t.name||'',status:info(t).status,logo:info(t).logo||''})))});
+    await put(PUB_INDEX,{data:JSON.stringify(list.filter(t=>!hidden(t)).map(t=>({key:pubKey(t),name:t.name||'',status:info(t).status,logo:info(t).logo||''})))});
     pubNote='';
   }catch(e){pubNote=L('The public page could not be updated. Check the internet.','পাবলিক পেজ আপডেট হয়নি। ইন্টারনেট দেখুন।')}
   pubBusy=false;

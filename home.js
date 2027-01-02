@@ -10,7 +10,7 @@ const ICONS={
 };
 const tileIn=(k,name)=>`<span class="ring">${icon(ICONS[k])}</span><span>${name}</span>`;
 const tile=(k,color,name,action,more='')=>`<button class="tile ${more}" style="--a:${color}" data-a="${action}">${tileIn(k,name)}</button>`;
-const version=()=>`<small style="text-align:center">${L('Version 53','সংস্করণ ৫৩')}</small>`;
+const version=()=>`<small style="text-align:center">${L('Version 54','সংস্করণ ৫৪')}</small>`;
 
 /* every match of one tournament that has been started: '' is the match outside the fixtures */
 const matchesOf=t=>['',...(t.fixtures||[]).map(x=>x.id)].map(fx=>{
@@ -42,19 +42,6 @@ function welcomeView(){
   ${tile('cup','#ffc928',L('Tournament','টুর্নামেন্ট'),'tab:tours','wide')}
   <div class="tiles ${owner?'':'three'}"><a class="tile" style="--a:#ff7a2f" href="${camera}">${tileIn('cam',L('Camera','ক্যামেরা'))}</a>${tile('link','#22d6c0',L('Viewer link','দর্শক লিংক'),'tab:link')}${owner?tile('bag','#3fe06b',L('Rental','ভাড়া'),'rent:open'):''}${tile('gear','#a760ff',L('Settings','সেটিংস'),'tab:settings')}</div>
   ${version()}`;
-}
-function toursView(){
-  const cards=T.list.map(t=>{
-    const m=t.id===T.cur?M:load(t.id),I=m.inns[m.cur];
-    const state=I?withM(m,()=>tname(I.bat))+' '+I.runs+'/'+I.wk+' ('+ov(I.legal)+')':L('Match not started','ম্যাচ শুরু হয়নি');
-    return `<div class="card tour${t.id===T.cur?' now':''}">
-    <input aria-label="${L('Tournament name','টুর্নামেন্টের নাম')}" id="tn_${t.id}" data-tn="${t.id}" readonly value="${esc(t.name)}" placeholder="${tourName(t)}" maxlength="40">
-    <small style="text-align:center;opacity:.65">${L('Double tap the name to edit','নাম বদলাতে দুইবার চাপুন')}</small>
-    <div class="vsline">${versus(m)}</div><div class="gold">${state}</div>
-    <div class="acts">${btn('🏏 '+L('Open','খুলুন'),'thub:'+t.id,'main')}${T.list.length>1?btn(del===t.id?L('Tap again','আবার চাপুন'):'🗑','tdel:'+t.id,'red'):''}</div></div>`}).join('');
-  return `<h3>🏆 ${L('My tournaments','আমার টুর্নামেন্ট')} (${T.list.length})</h3>
-  <div class="add"><input id="newt" maxlength="40" placeholder="${L('New tournament name','নতুন টুর্নামেন্টের নাম')}">${btn('➕ '+L('Add','যোগ'),'tadd','blue')}</div>
-  <div class="tours">${cards}</div>${btn('📊 '+L('Tournament dashboard','টুর্নামেন্ট ড্যাশবোর্ড'),'tab:dash')}`;
 }
 const row=(mark,name,note,action,href='')=>{const inner=`<i class="ok">${mark}</i><span><b>${name}</b>${note?`<small>${note}</small>`:''}</span><em>›</em>`;return href?`<a class="step" href="${href}">${inner}</a>`:`<button class="step" data-a="${action}">${inner}</button>`};
 function hubView(){
@@ -175,6 +162,7 @@ function settingsView(){
 /* buttons that belong to these pages */
 function homeClick(a,x,y){
   if(a.startsWith('nm'))return nmClick(a,x);
+  if(tlClick(a,x,y))return true;
   if(a==='appget'||a==='appsend')return appClick(a);
   if(a==='thub'){openTour(x);del=null;tab='hub';}
   else if(a==='tsc'){panelId=x||'';tab='sc';}

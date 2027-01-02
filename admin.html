@@ -327,9 +327,10 @@ html body button.tp-tile{display:grid;grid-template-columns:auto minmax(0,1fr);a
 </div>
 <script src="tenant.js?v=1"></script>
 <script src="theme.js?v=2"></script>
-<script src="tourney.js?v=14"></script>
+<script src="tourney.js?v=15"></script>
 <script src="rental.js?v=6"></script>
-<script src="home.js?v=22"></script>
+<script src="home.js?v=23"></script>
+<script src="tlist.js?v=1"></script>
 <script src="board.js?v=5"></script>
 <script src="tvmore.js?v=1"></script>
 <script src="themeui.js?v=1"></script>
@@ -509,7 +510,7 @@ async function cloudSync(first){
       if(!o){map.set(t.id,{t,m});continue}
       const squad=(t.teamsAt||0)>(o.t.teamsAt||0)?t:o.t,win=(t.at||0)>(o.t.at||0)?{t,m}:o;
       const meta=(t.infoAt||0)>(o.t.infoAt||0)?t:o.t;
-      map.set(t.id,{t:Object.assign({},win.t,mergeFx(o.t,t),{teams:squad.teams,groups:squad.groups,teamsAt:squad.teamsAt,info:meta.info,infoAt:meta.infoAt,name:meta.infoAt?meta.name:win.t.name}),m:win.m});
+      map.set(t.id,{t:Object.assign({},win.t,mergeFx(o.t,t),{teams:squad.teams,groups:squad.groups,teamsAt:squad.teamsAt,info:meta.info,infoAt:meta.infoAt,log:tlMergeLog(o.t,t),name:meta.infoAt?meta.name:win.t.name}),m:win.m});
     }
     for(const id in gone){const e=map.get(id);if(e&&!(e.t.restored>gone[id]))map.delete(id)}
     const before=JSON.stringify([T.list,M,T.ads]);
@@ -1174,7 +1175,7 @@ async function adminLogin(email,password){
   }catch(e){amsg=L('Login failed. Check email, password and internet.','লগইন হয়নি। ইমেইল, পাসওয়ার্ড ও ইন্টারনেট দেখুন।')}
   render();
 }
-const STATUS={upcoming:['Upcoming','আসন্ন'],running:['Running','চলমান'],completed:['Completed','সম্পন্ন']};
+const STATUS={upcoming:['Upcoming','আসন্ন'],running:['Running','চলমান'],completed:['Completed','সম্পন্ন'],draft:['Draft','খসড়া']};
 const FORMATS={league:['League','লিগ'],group:['Group stage','গ্রুপ পর্ব'],knockout:['Knockout','নকআউট'],gk:['Group + Knockout','গ্রুপ + নকআউট'],lk:['League + Knockout','লিগ + নকআউট'],glk:['Group + League + Knockout','গ্রুপ + লিগ + নকআউট']};
 const info=t=>Object.assign({season:'',location:'',start:'',end:'',overs:10,matchFormat:'T10',format:'league',teamCount:8,rules:'',organizer:'',fb:'',status:'upcoming',logo:'',banner:'',winner:''},t.info);
 const started=t=>(t.id===T.cur?M:load(t.id)).inns.length?1:0;
@@ -1258,6 +1259,8 @@ function saveTournament(){
   let id=editId;
   if(id===null){id='t'+newCode();T.list.push({id,name,code:newCode(),at:Date.now()})}
   const t=T.list.find(x=>x.id===id);if(!t)return;
+  const was=editId===null?null:info(t).status;
+  tlLog(t,was===null?'new':was===data.status?'edit':data.status==='completed'?'done':'status',was===null||was===data.status?'':data.status);
   t.name=name;t.info=data;t.infoAt=Date.now();
   /* new overs apply to a match that has not started yet */
   const m=id===T.cur&&!curFx(id)?M:load(id,'');
@@ -1415,7 +1418,7 @@ document.addEventListener('click',ev=>{
   if(a!=='end'&&a!=='new'&&a!=='pen')arm=false;
   if(!['tdel','teamdel','gdel','gauto','fxcancel','fxdel'].includes(a))del=null;
   if(a==='tadd'){const n=val('newt').trim();if(!n){document.getElementById('newt').focus();return}
-    const id='t'+Date.now().toString(36);T.list.push({id,name:n,code:newCode(),at:Date.now()});saveT();openTour(id);push();tab='hub';render();scrollTo(0,0);return}
+    const id='t'+Date.now().toString(36);T.list.push({id,name:n,code:newCode(),at:Date.now()});tlLog(T.list[T.list.length-1],'new');saveT();openTour(id);push();tab='hub';render();scrollTo(0,0);return}
   if(a==='tteams'){openTour(x||'');tab='teams';render();scrollTo(0,0);return}
   if(a==='gteams'){tab='teams';render();scrollTo(0,0);return}
   if(a==='topen'){openTour(x||'');tab='score';push();render();return}
