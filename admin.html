@@ -332,8 +332,8 @@ if(/^c[a-z0-9]{12}$/.test(t)&&localStorage.getItem('t:'+t+':gramAuth'))location.
 <script src="theme.js?v=2"></script>
 <script src="tourney.js?v=15"></script>
 <script src="rental.js?v=6"></script>
-<script src="home.js?v=24"></script>
-<script src="tlist.js?v=1"></script>
+<script src="home.js?v=25"></script>
+<script src="tlist.js?v=2"></script>
 <script src="board.js?v=5"></script>
 <script src="tvmore.js?v=1"></script>
 <script src="themeui.js?v=1"></script>
@@ -1230,7 +1230,7 @@ function panelView(){
   return `${tpHead(t)}${tpNext(t)}
   <button class="tp-go" data-a="topen:${t.id}">🏏 ${L('Start scoring','স্কোরিং শুরু করুন')}</button>
   ${tpTiles(t)}${tpMore(t)}
-  ${isAdmin()?`<div class="tp-foot"><button data-a="tedit:${t.id}">✏️ ${L('Edit','সম্পাদনা')}</button>${T.list.length>1?`<button class="tp-del" data-a="tdel:${t.id}">🗑 ${del===t.id?L('Tap again','আবার চাপুন'):L('Delete','মুছুন')}</button>`:''}</div>`:''}`;
+  ${isAdmin()?`<div class="tp-foot"><button data-a="tedit:${t.id}">✏️ ${L('Edit','সম্পাদনা')}</button><button class="tp-del" data-a="tdel:${t.id}">🗑 ${del===t.id?L('Tap again','আবার চাপুন'):L('Delete','মুছুন')}</button></div>`:''}`;
 }
 function formView(){
   if(!draft)return dashView();
@@ -1426,7 +1426,9 @@ document.addEventListener('click',ev=>{
   if(a==='gteams'){tab='teams';render();scrollTo(0,0);return}
   if(a==='topen'){openTour(x||'');tab='score';push();render();return}
   if(a==='tdel'){const id=x||'';if(del!==id){del=id;render();return}
-    del=null;T.list=T.list.filter(t=>t.id!==id);(T.gone=T.gone||{})[id]=Date.now();try{localStorage.removeItem(mkey(id,''))}catch(e){}
+    del=null;T.list=T.list.filter(t=>t.id!==id);(T.gone=T.gone||{})[id]=Date.now();
+    /* deleting the last one leaves an empty slot, which the list does not show */
+    if(!T.list.length)T.list.push({id:'t'+newCode(),name:'',code:newCode(),blank:1});try{localStorage.removeItem(mkey(id,''))}catch(e){}
     if(T.cur===id){T.cur='?';openTour(T.list[0].id)}saveT();render();return}
   if(a==='auopen'){auOpen=!(auOpen===null?!sorted(tour()).length:auOpen);render();return}
   if(a==='auset'){auto[x]=+y;render();return}

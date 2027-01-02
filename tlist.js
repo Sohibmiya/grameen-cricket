@@ -13,6 +13,7 @@ html body .tl-ic{position:relative;width:auto;min-height:0;margin:0;padding:8px 
 .tl-name div{min-width:0}.tl-name b{display:block;overflow-wrap:anywhere;font-size:1.05rem}.tl-name small{color:#a9bbe6}
 .tl-facts{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:9px 0;font-size:.8rem;color:#c3d0f5;overflow-wrap:anywhere}
 .tl-acts{display:flex;gap:6px}html body .tl-acts button{min-height:0;margin:0;padding:10px 12px;font-size:.9rem;border-radius:12px;background:#ffffff12;color:#fff;border:1px solid #ffffff2e;width:auto}
+html body .tl-acts button.red{border-color:#ff6b6b;color:#ff9a9a}html body .tl-acts button.arm{background:#b3121f;color:#fff;font-weight:800}
 html body .tl-acts button.go{flex:1;background:linear-gradient(180deg,#27c452,#0f7a2c);border:0;font-weight:800}
 .tl-menu{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}html body .tl-menu button{min-height:0;margin:0;padding:9px 6px;font-size:.82rem;border-radius:10px;background:#ffffff12;color:#fff;border:1px solid #ffffff2e}
 html body .tl-menu button.red{border-color:#ff6b6b;color:#ff9a9a}.tl-menu small{grid-column:1/3;color:#a9bbe6}
@@ -33,9 +34,11 @@ const tlWhen=at=>new Date(at).toLocaleString(lang==='bn'?'bn-BD':'en-GB',{day:'n
 const tlEvents=()=>T.list.flatMap(t=>(t.log||[]).map(e=>({t,e}))).sort((a,b)=>b.e.at-a.e.at);
 const tlSeen=()=>{try{return +localStorage.getItem('gramSeenLog')||0}catch(e){return 0}};
 /* ---- */
+const tlBlank=t=>!!t.blank&&!t.name&&!t.info&&!(t.teams||[]).length&&!(t.fixtures||[]).length&&!(t.id===T.cur?M:load(t.id,'')).inns.length;
+const tlAll=()=>T.list.filter(t=>!tlBlank(t));
 const tlIs={all:i=>!i.arch,running:i=>!i.arch&&i.status==='running',upcoming:i=>!i.arch&&i.status==='upcoming',completed:i=>!i.arch&&i.status==='completed',draft:i=>!i.arch&&i.status==='draft',arch:i=>!!i.arch};
 function tlFeatured(){
-  const open=T.list.filter(t=>!info(t).arch),pick=open.filter(t=>info(t).feat).sort((a,b)=>info(b).feat-info(a).feat)[0];
+  const open=tlAll().filter(t=>!info(t).arch),pick=open.filter(t=>info(t).feat).sort((a,b)=>info(b).feat-info(a).feat)[0];
   return pick||open.find(t=>info(t).status==='running')||open.find(t=>t.id===T.cur)||open[0];
 }
 function tlCard(t,big){
@@ -47,23 +50,23 @@ function tlCard(t,big){
     <small>${L('Change status','অবস্থা বদলান')}</small>
     ${Object.entries(STATUS).filter(([k])=>k!==i.status).map(([k,v])=>act(L(...v),'tstat:'+t.id+':'+k)).join('')}
     ${act(i.arch?'📤 '+L('Unarchive','ফেরত আনুন'):'🗄️ '+L('Archive','আর্কাইভ'),'tarch:'+t.id)}
-    ${big?'':act('⭐ '+L('Make featured','ফিচার্ড করুন'),'tfeat:'+t.id)}
-    ${T.list.length>1?act(del===t.id?L('Tap again to delete','মুছতে আবার চাপুন'):'🗑 '+L('Delete','মুছুন'),'tdel:'+t.id,'red'):''}</div>`:'';
+    ${big?'':act('⭐ '+L('Make featured','ফিচার্ড করুন'),'tfeat:'+t.id)}</div>`:'';
   const fact=(icon,v)=>v?`<span>${icon} ${v}</span>`:'';
   return `<div class="tl-feat" data-name="${esc((t.name||'')+' '+i.season+' '+i.location+' '+i.organizer).toLowerCase()}">
     <div class="tl-cover">${i.banner?`<img alt="" data-img="${esc(i.banner)}">`:''}${big?`<em>⭐ ${L('Featured','ফিচার্ড')}</em>`:''}<span class="chip ${i.status}">${i.arch?L('Archived','আর্কাইভ'):L(...STATUS[i.status])}</span></div>
     <div class="tl-body"><div class="tl-name">${i.logo?pic(i.logo,'',''):'<i>🏆</i>'}<div><b>${tourName(t)}</b><small>${season}</small></div></div>
     ${live?`<div class="gold">🔴 ${live}</div>`:''}
     <div class="tl-facts">${fact('👥',L((t.teams||[]).length+' teams',(t.teams||[]).length+' টি দল'))}${fact('🏏',L(tpFx(t).length+' matches',tpFx(t).length+' টি ম্যাচ'))}${fact('📅',tpDay(i.start))}${fact('📍',esc(i.location))}${big?fact('🎗️',esc(i.organizer)):''}</div>
-    <div class="tl-acts">${act(big?L('View tournament','টুর্নামেন্ট দেখুন'):L('View details','বিস্তারিত'),'thub:'+t.id,'go')}${isAdmin()?act('✏️','tedit:'+t.id)+act('⋮','tmore:'+(big?'*':'')+t.id):''}</div>${menu}</div></div>`;
+    <div class="tl-acts">${act(big?L('View tournament','টুর্নামেন্ট দেখুন'):L('View details','বিস্তারিত'),'thub:'+t.id,'go')}${isAdmin()?act('✏️','tedit:'+t.id)+act(del===t.id?'🗑 '+L('Tap again','আবার চাপুন'):'🗑','tdel:'+t.id,'red'+(del===t.id?' arm':''))+act('⋮','tmore:'+(big?'*':'')+t.id):''}</div>${menu}</div></div>`;
 }
 function tlRows(){
-  const list=T.list.filter(t=>tlIs[tlFilter](info(t)));
+  /* the featured one is already shown above */
+  const feat=tlFeatured(),list=tlAll().filter(t=>(!feat||t.id!==feat.id)&&tlIs[tlFilter](info(t)));
   const by={new:(a,b)=>T.list.indexOf(b)-T.list.indexOf(a),name:(a,b)=>(a.name||'').localeCompare(b.name||''),date:(a,b)=>(info(b).start||'').localeCompare(info(a).start||'')}[tlSort];
   return list.sort(by).map(t=>tlCard(t)).join('');
 }
 function toursView(){
-  const all=T.list.map(info),n=k=>all.filter(tlIs[k]).length,feat=tlFeatured(),events=tlEvents(),fresh=events.filter(x=>x.e.at>tlSeen()).length;
+  const all=tlAll().map(info),n=k=>all.filter(tlIs[k]).length,feat=tlFeatured(),events=tlEvents(),fresh=events.filter(x=>x.e.at>tlSeen()).length;
   const who=TENANT?panelBrand():signedIn()?L('Owner','মালিক'):L('Log in','লগইন');
   const stat=(icon,v,en,bn)=>`<div><i>${icon}</i><b>${v}</b><span>${L(en,bn)}</span></div>`;
   const chip=(k,en,bn)=>`<button class="${tlFilter===k?'on':''}" data-a="tfil:${k}">${L(en,bn)} ${n(k)}</button>`;
@@ -74,7 +77,7 @@ function toursView(){
     <p>${L('All your tournaments in one place.','আপনার সব টুর্নামেন্ট এক জায়গায়।')}</p></div>
   ${isAdmin()?btn('➕ '+L('Create tournament','নতুন টুর্নামেন্ট তৈরি'),'tnew','main'):loginCard()}
   <div class="tl-stats">${stat('🏆',n('all'),'Total','মোট')}${stat('🔴',n('running'),'Live','চলমান')}${stat('📅',n('upcoming'),'Upcoming','আসন্ন')}${stat('✅',n('completed'),'Completed','সম্পন্ন')}</div>
-  ${feat?tlCard(feat,true):''}
+  ${feat&&tlIs[tlFilter](info(feat))?tlCard(feat,true):''}
   <div class="tl-find"><input id="tsearch" type="search" placeholder="🔍 ${L('Search tournaments','টুর্নামেন্ট খুঁজুন')}" value="${esc(tlFind)}">
     <select id="tsort" aria-label="${L('Sort','সাজান')}">${opt('new','Newest','নতুন আগে')}${opt('name','Name','নাম')}${opt('date','Start date','শুরুর তারিখ')}</select></div>
   <div class="tl-chips">${chip('all','All','সব')}${chip('running','Live','চলমান')}${chip('upcoming','Upcoming','আসন্ন')}${chip('completed','Completed','সম্পন্ন')}${chip('draft','Draft','খসড়া')}${chip('arch','Archived','আর্কাইভ')}</div>
@@ -85,7 +88,7 @@ function toursView(){
 /* typing only hides cards, so the keyboard stays up */
 function tlSearch(){
   const box=document.getElementById('tlist');if(!box)return;let shown=0;
-  for(const c of box.children){c.hidden=!c.dataset.name.includes(tlFind.trim().toLowerCase());if(!c.hidden)shown++}
+  for(const c of document.querySelectorAll('#view .tl-feat')){c.hidden=!c.dataset.name.includes(tlFind.trim().toLowerCase());if(!c.hidden)shown++}
   document.getElementById('tnone').hidden=shown>0;
 }
 document.addEventListener('input',e=>{if(e.target.id==='tsearch'){tlFind=e.target.value;tlSearch()}});
