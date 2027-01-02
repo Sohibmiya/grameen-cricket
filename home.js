@@ -10,7 +10,7 @@ const ICONS={
 };
 const tileIn=(k,name)=>`<span class="ring">${icon(ICONS[k])}</span><span>${name}</span>`;
 const tile=(k,color,name,action,more='')=>`<button class="tile ${more}" style="--a:${color}" data-a="${action}">${tileIn(k,name)}</button>`;
-const version=()=>`<small style="text-align:center">${L('Version 51','সংস্করণ ৫১')}</small>`;
+const version=()=>`<small style="text-align:center">${L('Version 52','সংস্করণ ৫২')}</small>`;
 
 /* every match of one tournament that has been started: '' is the match outside the fixtures */
 const matchesOf=t=>['',...(t.fixtures||[]).map(x=>x.id)].map(fx=>{
@@ -60,14 +60,16 @@ const row=(mark,name,note,action,href='')=>{const inner=`<i class="ok">${mark}</
 function hubView(){
   const t=tour(),list=matchesOf(t),live=list.find(v=>v.fx===curFx(t.id)&&unfinished(v.m))||list.find(v=>unfinished(v.m));
   const saved=list.map(v=>`<div class="r"><span><b>${versus(v.m)}</b><small>${scoreLine(v.m)}</small></span><button class="small" data-a="tsc:${v.fx}">${L('Scorecard','স্কোরকার্ড')}</button></div>`).join('');
-  return `<div class="card hubhead"><h3>🏆 ${tourName(t)}</h3></div>
-  <button class="goldbtn" data-a="nmopen">➕ ${L('Start a new match','নতুন ম্যাচ শুরু করুন')}</button>
-  ${live?`<div class="card livebox"><small>${L('Match in progress','চলমান খেলা')}</small><div class="vsline">${versus(live.m)}</div><div class="gold">${scoreLine(live.m)}</div>${btn('🏏 '+L('Score now','স্কোর দিন'),'tlive:'+t.id+':'+live.fx,'main')}</div>`:''}
+  return `${tpHead(t)}
+  ${live?`<div class="card livebox"><small>${L('Match in progress','চলমান খেলা')}</small><div class="vsline">${versus(live.m)}</div><div class="gold">${scoreLine(live.m)}</div></div>
+  <button class="tp-go" data-a="tlive:${t.id}:${live.fx}">🏏 ${L('Score now','স্কোর দিন')}</button>
+  <button class="goldbtn tp-2" data-a="nmopen">➕ ${L('Start a new match','নতুন ম্যাচ শুরু করুন')}</button>`
+  :`${tpNext(t)}<button class="tp-go" data-a="nmopen">🏏 ${L('Start a new match','নতুন ম্যাচ শুরু করুন')}</button>`}
+  ${tpTiles(t)}
   ${isAdmin()?`<button class="step" data-q="open" data-id="${t.id}"><i class="ok">⚡</i><span><b>${L('Easy schedule','সহজ সূচি')}</b><small>${L('Write team names, get all matches','দলের নাম দিন, সব ম্যাচ তৈরি হবে')}</small></span><em>›</em></button>`:''}
-  ${row('👥',L('Teams and players','দল ও খেলোয়াড়'),L(teams().length+' teams',teams().length+'টি দল'),'tteams:'+t.id)}
-  ${row('📅',L('Fixtures','ম্যাচ সূচি'),L(fixtures().length+' matches',fixtures().length+'টি ম্যাচ'),'tfix:'+t.id)}
-  ${row('🏆',L('Results and points','ফলাফল ও পয়েন্ট'),'','tres:'+t.id)}
-  <div class="card saved"><h3>📋 ${L('Scorecards','স্কোরকার্ড')}</h3>${saved||`<small>${L('No match has been played yet.','এখনো কোনো খেলা হয়নি।')}</small>`}${list.some(v=>v.m.inns.length)?scAllButtons():''}</div>`;
+  <details class="tp-more tp-sc"><summary>📋 ${L('Scorecards','স্কোরকার্ড')} (${list.filter(v=>v.m.inns.length).length})</summary>${saved||`<small>${L('No match has been played yet.','এখনো কোনো খেলা হয়নি।')}</small>`}${list.some(v=>v.m.inns.length)?scAllButtons():''}</details>
+  ${tpMore(t)}
+  ${isAdmin()?`<div class="tp-foot"><button data-a="tedit:${t.id}">✏️ ${L('Edit','সম্পাদনা')}</button></div>`:''}`;
 }
 /* ---- new match: teams, overs and toss on one page, then the players ---- */
 let nm=null,nmNote='';
