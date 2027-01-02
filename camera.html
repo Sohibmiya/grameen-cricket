@@ -14,7 +14,7 @@ button.on{background:#f2c14e}
 #score b{font-size:1.3em}#info{color:#f2c14e}
 #big{position:fixed;left:8%;right:8%;top:50%;transform:translateY(-50%);z-index:2;pointer-events:none;background:#06153af2;border:3px solid #ffd60a;border-radius:16px;padding:18px;text-align:center}
 #big[hidden]{display:none}#rpc{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;z-index:2;pointer-events:none}#rpc[hidden]{display:none}
-#stage iframe#late{visibility:visible;z-index:-1}#stage.rp iframe#late{z-index:1}body.rp #board,body.rp #score{visibility:hidden}#big small,#big b,#big span{display:block}#big small{color:#ffd60a;font-size:1.2em;letter-spacing:3px}#big b{font-size:clamp(20px,5vw,40px);margin:6px 0}#big span{color:#ffd60a;font-weight:700;font-size:clamp(17px,3.5vw,28px)}.pp{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#fff}
+#snd{position:fixed;width:1px;height:1px;left:0;bottom:0;opacity:0;border:0;pointer-events:none}#stage iframe#late{visibility:visible;z-index:-1}#stage.rp iframe#late{z-index:1}body.rp #board,body.rp #score{visibility:hidden}#big small,#big b,#big span{display:block}#big small{color:#ffd60a;font-size:1.2em;letter-spacing:3px}#big b{font-size:clamp(20px,5vw,40px);margin:6px 0}#big span{color:#ffd60a;font-weight:700;font-size:clamp(17px,3.5vw,28px)}.pp{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#fff}
 #set{position:fixed;inset:0;background:#0d1710;overflow:auto;padding:16px;z-index:4;display:grid;gap:10px;align-content:start}
 #lost{position:fixed;left:0;right:0;top:34%;text-align:center;z-index:1;pointer-events:none;color:#ccc}
 #ctl{position:fixed;inset:0;overflow:auto;background:#04102a;z-index:5;padding:10px;display:grid;gap:8px;align-content:start;grid-template-columns:minmax(0,1fr)}
@@ -407,9 +407,11 @@ $('set').onsubmit=e=>{
     g.onclick=()=>{g.remove();startVideo();keepAwake();document.documentElement.requestFullscreen?.().catch(()=>{})};
     document.body.appendChild(g)}
   [0,1,2,3].forEach(i=>btn('',()=>choose(i)));
-  /* sound, when wanted, is camera 1's; its player has to be loaded again to change that */
+  /* sound, when wanted, is camera 1's. It comes through a second, audio-only player, so the picture is never reloaded
+     and stays up even if the phone refuses to play the sound */
   let sound=false;const soundText=()=>sound?'🔊 '+L('Sound on','শব্দ চালু আছে'):'🔇 '+L('Sound off','শব্দ বন্ধ');
-  btn(soundText(),()=>{if(!frames[0])return;sound=!sound;conn[0]=false;frames[0].src=frame(1,sound?'':'&noaudio').src;[...$('bar').children][4].textContent=soundText();paintPrg();show()});
+  btn(soundText(),()=>{if(!frames[0])return;sound=!sound;$('snd')?.remove();
+    if(sound){const a=document.createElement('iframe');a.id='snd';a.allow='autoplay';a.src=`https://vdo.ninja/?view=${cfg.cam}c1&cleanoutput&autoplay&novideo&nochunked`;document.body.appendChild(a)}[...$('bar').children][4].textContent=soundText();paintPrg();show()});
   btn(L('Touch video','ভিডিওতে চাপ দিন'),()=>{$('catch').hidden=true;$('bar').hidden=true;setTimeout(()=>$('catch').hidden=false,6000)});
   btn(L('← Back','← পিছনে'),leave);
   btn(L('Full screen','ফুল স্ক্রিন'),()=>document.documentElement.requestFullscreen?.().catch(()=>{}));
