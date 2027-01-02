@@ -316,7 +316,7 @@ body:not(.playing):not(.welcome):not(.nonav) .shell{padding-bottom:calc(84px + e
 <script src="theme.js?v=2"></script>
 <script src="tourney.js?v=14"></script>
 <script src="rental.js?v=6"></script>
-<script src="home.js?v=18"></script>
+<script src="home.js?v=19"></script>
 <script src="board.js?v=5"></script>
 <script src="tvmore.js?v=1"></script>
 <script src="themeui.js?v=1"></script>
@@ -379,8 +379,11 @@ function boardData(){
 function boardCard(){
   const sw=(k,en,bn)=>`<button data-a="ovt:${k}" class="${board[k]?'sel':''}" aria-pressed="${board[k]}">${L(en,bn)}: ${board[k]?L('On','চালু'):L('Off','বন্ধ')}</button>`;
   const sel=(k,en,bn,opts)=>`<label>${L(en,bn)}<select id="ov_${k}" data-ov="${k}">${opts.map(([v,a,b])=>`<option value="${v}" ${board[k]===v?'selected':''}>${L(a,b)}</option>`).join('')}</select></label>`;
+  /* not sent to the live screen until it is pressed here once, so a screen already set up by its link stays as it is */
+  let rpOn=board.replay;if(rpOn===undefined)try{rpOn=localStorage.getItem('gramReplay')==='1'}catch(e){}
   return `<div class="card" data-fold="board"><h3>📺 ${L('Video scoreboard','ভিডিও স্কোরবোর্ড')}</h3>
-  <div class="g g3">${sw('show','Scoreboard','স্কোরবোর্ড')}${sw('anim','Animation','অ্যানিমেশন')}${sw('compact','Compact','কমপ্যাক্ট')}${sw('big','Big 4 / 6 / OUT','বড় করে ৪ / ৬ / আউট')}</div>
+  <div class="g g3">${sw('show','Scoreboard','স্কোরবোর্ড')}${sw('anim','Animation','অ্যানিমেশন')}${sw('compact','Compact','কমপ্যাক্ট')}${sw('big','Big 4 / 6 / OUT','বড় করে ৪ / ৬ / আউট')}<button data-a="ovrp" class="${rpOn?'sel':''}" aria-pressed="${!!rpOn}">🎬 ${L('Replay','রিপ্লে')}: ${rpOn?L('On','চালু'):L('Off','বন্ধ')}</button></div>
+  ${rpOn?`<small>${L('Replay uses camera 1. Send its link again once from the Camera page while replay is on.','রিপ্লে হয় ক্যামেরা ১ দিয়ে। রিপ্লে চালু অবস্থায় ক্যামেরা পাতা থেকে ক্যামেরা ১-এর লিংক একবার নতুন করে পাঠান।')}</small>`:''}
   <div class="g g2">${sel('pos','Position','জায়গা',[['bottom','Bottom','নিচে'],['top','Top','উপরে']])}${sel('size','Size','মাপ',[['small','Small','ছোট'],['medium','Medium','মাঝারি'],['large','Large','বড়']])}</div>
   <small>${L('Preview (tap to enlarge)','প্রিভিউ (বড় করতে চাপ দিন)')}</small>
   <div class="pvbox"><div id="pv" data-a="ovbig" class="${pvBig?'full':''}"></div></div></div>`;
@@ -1309,6 +1312,7 @@ document.addEventListener('click',ev=>{
   if(a==='xi'){togglePlayer(+x);return}
   if(a==='zoom'){setZoom(zoom+(x==='up'?.1:-.1));render();return}
   if(a==='ovt'){setBoard(x,!board[x]);return}
+  if(a==='ovrp'){const on=!(el.getAttribute('aria-pressed')==='true');try{localStorage.setItem('gramReplay',on?'1':'0')}catch(e){}setBoard('replay',on);return}
   if(a==='ovbig'){pvBig=!pvBig;el.classList.toggle('full',pvBig);return}
   if(tourneyClick(a,x,y)||homeClick(a,x,y))return;
   if(a==='alogin'){adminLogin(val('aemail').trim(),val('apass'));return}
