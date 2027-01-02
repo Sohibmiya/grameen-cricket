@@ -247,6 +247,7 @@ function paintVids(){
   for(const v of vids){
     const row=document.createElement('div'),name=document.createElement('span'),del=document.createElement('button');
     row.className='cl';row.style.gridTemplateColumns='minmax(0,1fr) auto';name.textContent='🎬 '+v.name;del.type='button';del.textContent='🗑';
+    if(v.remote){del.hidden=true;name.textContent+=L(' (from the panel)',' (প্যানেল থেকে)')}
     del.onclick=async()=>{if(del.textContent==='🗑'){del.textContent=L('Tap again','আবার চাপুন');return}await vdo('readwrite',s=>s.delete(v.id));await loadVids();beat()};
     row.append(name,del);$('vidlist').appendChild(row);
   }
@@ -257,12 +258,33 @@ $('vidfile').onchange=async e=>{
   const say=t=>$('vidnote').textContent=t;
   if(!f.type.startsWith('video/'))return say(L('That is not a video.','এটা ভিডিও ফাইল নয়।'));
   if(f.size>150e6)return say(L('Too big. Use a video under 150 MB.','ফাইল অনেক বড়। ১৫০ MB-র ছোট ভিডিও দিন।'));
-  if(vids.length>=12)return say(L('12 videos at most. Delete one first.','সর্বোচ্চ ১২টা ভিডিও। আগে একটা মুছুন।'));
+  if(vids.filter(v=>!v.remote).length>=12)return say(L('12 videos at most. Delete one first.','সর্বোচ্চ ১২টা ভিডিও। আগে একটা মুছুন।'));
   say(L('Saving…','সেভ হচ্ছে…'));
   try{await vdo('readwrite',s=>s.put({id:'v'+Date.now().toString(36),name:f.name.replace(/\.[^.]+$/,'').slice(0,40),blob:f}));try{navigator.storage.persist()}catch(x){}await loadVids();say(L('✓ Saved on this phone.','✓ এই ফোনে সেভ হয়েছে।'));beat()}
   catch(x){say(L('Could not save. The phone may be out of space.','সেভ হয়নি। ফোনে জায়গা কম থাকতে পারে।'))}
 };
 loadVids();
+/* videos added in the score panel: fetched piece by piece and kept on this phone */
+let remote=null,pulling=false;
+async function pullVids(){
+  if(pulling||mode!=='prg'||!remote)return;pulling=true;
+  try{
+    let changed=false;
+    for(const v of vids)if(v.remote&&!remote.some(r=>r[0]===v.id)){await vdo('readwrite',s=>s.delete(v.id));changed=true}
+    if(changed){await loadVids();beat()}
+    for(const [id,name,n,type] of remote){
+      if(vids.some(v=>v.id===id)||!/^v[a-z0-9]{8,30}$/.test(id)||!(n>=1&&n<=20)||!/^video\//.test(type))continue;
+      const parts=[];
+      for(let i=0;i<n;i++){
+        const s=await (await fetch(`${cfg.db}/live/${id}p${i}.json`)).json();if(typeof s!=='string')throw 0;
+        parts.push(await (await fetch('data:application/octet-stream;base64,'+s)).blob());
+      }
+      await vdo('readwrite',s=>s.put({id,name:String(name).slice(0,40),blob:new Blob(parts,{type}),remote:1}));await loadVids();beat();
+    }
+  }catch(e){}
+  pulling=false;
+}
+setInterval(pullVids,20000);
 function stopVideo(){const v=$('advid');if(v){v.pause();URL.revokeObjectURL(v.src);v.remove()}}
 function playVideo(tv){
   const id=tv&&tv.type==='video'?tv.id+':'+tv.at:'';
@@ -396,7 +418,7 @@ function scoreFeed(d){
   $('title').textContent=(d.title||'')+(d.bowl?' '+L('vs','বনাম')+' '+d.bowl:'');
   for(const k of ['logo','photo']){const e=$(k),id=d[k]||'';if(e.dataset.id===id)continue;e.dataset.id=id;e.hidden=true;
     if(/^i[a-z0-9]+$/.test(id))fetch(`${cfg.db}/live/${id}.json`).then(r=>r.json()).then(v=>{if(v&&e.dataset.id===id){e.src=v;e.hidden=false}}).catch(()=>{e.dataset.id=''})}
-  if(mode==='prg')playVideo(d.tv);
+  if(mode==='prg'){if(Array.isArray(d.vads)){remote=d.vads.filter(Array.isArray).slice(0,3);pullVids()}playVideo(d.tv)}
   $('bigvs').textContent=d.vs||'';$('bigtext').textContent=d.big||'';$('big').hidden=!d.big||!!d.tv;
   /* an older scoring page sends no board data: keep the plain bar for it */
   $('score').style.display=d.o?'none':'block';

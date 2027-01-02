@@ -332,10 +332,10 @@ if(/^c[a-z0-9]{12}$/.test(t)&&localStorage.getItem('t:'+t+':gramAuth'))location.
 <script src="theme.js?v=2"></script>
 <script src="tourney.js?v=15"></script>
 <script src="rental.js?v=6"></script>
-<script src="home.js?v=27"></script>
+<script src="home.js?v=28"></script>
 <script src="tlist.js?v=3"></script>
 <script src="board.js?v=5"></script>
-<script src="tvmore.js?v=1"></script>
+<script src="tvmore.js?v=2"></script>
 <script src="themeui.js?v=1"></script>
 <script src="scsave.js?v=2"></script>
 <script src="quick.js?v=2"></script>
@@ -409,7 +409,7 @@ const drawPreview=()=>{const e=document.getElementById('pv');if(e)Board.draw(e,{
 function summary(){
   const I=inn();
   const toss=plain(tossLine()),big=M.showToss&&curToss()?toss:'',vs=plain(tname(0)+'  vs  '+tname(1));
-  const extra={ui:board,o:boardData(),tv:tvData(),banner:bannerData(),menu:tvMenu()};
+  const extra={ui:board,vads:vidList(),o:boardData(),tv:tvData(),banner:bannerData(),menu:tvMenu()};
   if(!I)return {...extra,big,vs,toss,title:plain(tname(0)+' '+L('vs','বনাম')+' '+tname(1)),score:'',batters:'',bowler:'',info:L(M.cfg.overs+' over match',M.cfg.overs+' ওভারের ম্যাচ'),balls:''};
   const p=(i,star)=>i===null?'':pname(I.bat,i)+star+' '+(I.bats[i]?I.bats[i].r:0)+'('+(I.bats[i]?I.bats[i].b:0)+')';
   const bw=I.bw!==null?I.bw:I.last,B=I.bowl[bw],t=target();
@@ -516,8 +516,8 @@ async function cloudSync(first){
       map.set(t.id,{t:Object.assign({},win.t,mergeFx(o.t,t),{teams:squad.teams,groups:squad.groups,teamsAt:squad.teamsAt,info:meta.info,infoAt:meta.infoAt,log:tlMergeLog(o.t,t),name:meta.infoAt?meta.name:win.t.name}),m:win.m});
     }
     for(const id in gone){const e=map.get(id);if(e&&!(e.t.restored>gone[id]))map.delete(id)}
-    const before=JSON.stringify([T.list,M,T.ads]);
-    if(c&&(c.T.adsAt||0)>(T.adsAt||0)){T.ads=c.T.ads;T.adsAt=c.T.adsAt}
+    const before=JSON.stringify([T.list,M,T.ads,T.vads]);
+    if(c&&(c.T.adsAt||0)>(T.adsAt||0)){T.ads=c.T.ads;if(c.T.vads)T.vads=c.T.vads;T.adsAt=c.T.adsAt}
     if(map.size){T.list=[...map.values()].map(x=>x.t);for(const [id,x] of map)localStorage.setItem(mkey(id,''),JSON.stringify(x.m))}
     T.gone=gone;
     if(!T.list.some(t=>t.id===T.cur))T.cur=T.list[0].id;
@@ -531,14 +531,14 @@ async function cloudSync(first){
     bust();const next=load(T.cur);
     if(JSON.stringify(next)!==JSON.stringify(M)){M=next;hist=[];sheet=null}
     sync.code=tour().code;keep();localStorage.setItem(TK,JSON.stringify(T));
-    const data=JSON.stringify({T:{list:T.list,gone,ads:T.ads,adsAt:T.adsAt},m:Object.fromEntries(T.list.map(t=>[t.id||'_',load(t.id,'')])),f});
+    const data=JSON.stringify({T:{list:T.list,gone,ads:T.ads,vads:T.vads,adsAt:T.adsAt},m:Object.fromEntries(T.list.map(t=>[t.id||'_',load(t.id,'')])),f});
     if(!c||data!==j.data){if(t_&&j&&j.data)await dailyBackup(j.data);const w=await fetch(url,{method:'PUT',body:JSON.stringify({data})});if(!w.ok)throw w.status;
       if(revUrl){rev=Date.now();const q=await fetch(revUrl,{method:'PUT',body:JSON.stringify(rev)});if(!q.ok)throw q.status}}
     lastRev=rev;synced=true;cfail=false;if(!cdirty&&!cagain)cwait=false;
     cnote=signedIn()?L('✓ Saved online with your admin account.','✓ আপনার অ্যাডমিন অ্যাকাউন্টে অনলাইনে সেভ আছে।'):first===true&&!c?L('✓ New password saved. If you expected old data, check the spelling.','✓ নতুন পাসওয়ার্ডে সেভ হলো। আগের তথ্য আশা করলে বানান মিলিয়ে দেখুন।'):L('✓ Saved online. Same data on every phone with your password.','✓ অনলাইনে সেভ আছে। পাসওয়ার্ড দিলে সব ফোনে একই তথ্য পাবেন।');
     const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName);
     bust();publishSoon();
-    if(before!==JSON.stringify([T.list,M,T.ads])&&!typing)render();
+    if(before!==JSON.stringify([T.list,M,T.ads,T.vads])&&!typing)render();
   }catch(e){cdirty=true;cfail=true;if(TENANT&&(e===401||e===403))panelCheck();
     cnote=e===401||e===403?L('✗ Permission refused. Publish the new Firebase rules.','✗ অনুমতি নেই। Firebase-এ নতুন Rules Publish করুন।'):L('✗ No connection. Saved on this phone, will upload later.','✗ সংযোগ নেই। এই ফোনে সেভ আছে, পরে অনলাইনে যাবে।')}
   cbusy=false;showC();

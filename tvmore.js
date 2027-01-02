@@ -108,7 +108,9 @@ function tvCard(){
   const b=([k,icon,en,bn])=>`<button class="${now===k?'on':''}" data-a="tvk:${k.replace(':','~')}" aria-pressed="${now===k}" ${tvReady(k)?'':'disabled'}><i>${icon}</i>${L(en,bn)}</button>`;
   const ads=adList().map(a=>`<div class="adrow">${a.img?pic(a.img,'','') :'<span class="pic">📢</span>'}<b>${esc(a.name)}</b>
     <div><button class="${now==='ad:'+a.id?'sel':'blue'}" data-a="adfull:${a.id}">${L('Full screen','পুরো স্ক্রিন')}</button><button class="${M.banner===a.id?'sel':'blue'}" data-a="adstrip:${a.id}">${M.banner===a.id?L('✖ Remove strip','✖ ছোটটা সরান'):L('Small strip','নিচে ছোট')}</button><button class="red" data-a="addel:${a.id}">${adDel===a.id?L('Tap again','আবার চাপুন'):'🗑'}</button></div></div>`).join('');
-  const vrows=vids.map(([id,name])=>`<div class="adrow"><span class="pic">🎬</span><b>${esc(name)}</b><div><button class="${now==='vid:'+id?'sel':'blue'}" data-a="advid:${id}">▶ ${L('Play','চালান')}</button></div></div>`).join('');
+  const own=T.vads||[],vrows=own.map(v=>{const ready=vids.some(x=>x[0]===v.id);return `<div class="adrow"><span class="pic">🎬</span><b>${esc(v.name)}<br><small>${ready?L('✓ On the live phone','✓ লাইভ ফোনে তৈরি'):L('Keep the live screen open, then press Play','লাইভ স্ক্রিন খোলা রেখে চালান চাপুন')}</small></b>
+    <div><button class="${now==='vid:'+v.id?'sel':'blue'}" data-a="advid:${v.id}">▶ ${L('Play','চালান')}</button><button class="red" data-a="vdel:${v.id}">${adDel===v.id?L('Tap again','আবার চাপুন'):'🗑'}</button></div></div>`}).join('')
+  +vids.filter(x=>!own.some(v=>v.id===x[0])).map(([id,name])=>`<div class="adrow"><span class="pic">🎬</span><b>${esc(name)}</b><div><button class="${now==='vid:'+id?'sel':'blue'}" data-a="advid:${id}">▶ ${L('Play','চালান')}</button></div></div>`).join('');
   return `<div class="card tvcard" data-fold="tv"><h3>🖥️ ${L('Show on TV','টিভিতে দেখান')}</h3>
   <div class="tvgrid">${TV_ITEMS.map(b).join('')}</div>
   ${now?btn('✖ '+L('Close the big screen','বড় স্ক্রিন বন্ধ করুন'),'tvoff','red'):''}
@@ -119,8 +121,10 @@ function tvCard(){
     <label class="filebtn">🖼️ ${adDraft.img?L('Picture chosen. Change','ছবি নেওয়া হয়েছে। বদলান'):L('Choose a picture (optional)','ছবি বাছুন (না দিলেও হবে)')}<input type="file" id="adfile" accept="image/*" hidden></label>
     ${adDraft.img?pic(adDraft.img,'','adpre'):''}
     <div class="g g2">${btn(L('Save advert','সেভ করুন'),'adsave','main')}${btn(L('Cancel','বাতিল'),'adcancel')}</div></div>`:btn('➕ '+L('New advert','নতুন বিজ্ঞাপন'),'adnew','purple')}
+  ${vup?`<div class="gold">⏳ ${L('Sending the video','ভিডিও পাঠানো হচ্ছে')} ${vup}%. ${L('Keep this page open.','এই পাতা খোলা রাখুন।')}</div>`
+    :signedIn()?`<label class="filebtn">🎬 ${L('Add a video advert','ভিডিও বিজ্ঞাপন যোগ করুন')}<input type="file" id="vadfile" accept="video/*" hidden></label>`:''}
   ${adNote?`<div class="gold">${adNote}</div>`:''}
-  <small>${L('Video adverts are added on the live phone: Camera page → Video adverts.','ভিডিও বিজ্ঞাপন যোগ করতে হয় লাইভ ফোনে: ক্যামেরা পাতা → ভিডিও বিজ্ঞাপন।')}</small></div>`;
+  <small>${L('Up to 3 videos of 30 MB each from here. A bigger one: Camera page → Video adverts, on the live phone.','এখান থেকে ৩০ MB-র ৩টা ভিডিও রাখা যায়। এর বড় হলে লাইভ ফোনে: ক্যামেরা পাতা → ভিডিও বিজ্ঞাপন।')}</small></div>`;
 }
 function tvClick(a,x){
   if(a==='tvk'){showTv(x.replace('~',':'));return true}
@@ -128,6 +132,11 @@ function tvClick(a,x){
   if(a==='adfull'){showTv('ad:'+x);return true}
   if(a==='adstrip'){setBanner(M.banner===x?'':x);return true}
   if(a==='advid'){showTv('vid:'+x);return true}
+  if(a==='vdel'){
+    if(adDel!==x){adDel=x;render();setTimeout(()=>{adDel=''},4000);return true}
+    adDel='';const v=(T.vads||[]).find(v=>v.id===x);if(!v)return true;
+    T.vads=T.vads.filter(y=>y!==v);T.adsAt=Date.now();saveT();if(M.tv==='vid:'+x)setTv('');vidDrop(v.id,v.n);save();render();return true;
+  }
   if(a==='adnew'){adForm=true;adNote='';adDraft={name:'',text:'',img:''};render();return true}
   if(a==='adcancel'){adForm=false;adNote='';render();return true}
   if(a==='adsave'){
@@ -149,6 +158,32 @@ document.addEventListener('change',async e=>{
   try{adDraft.img=await savePicture(e.target.files[0],'ad');adNote=''}catch(x){adNote=L('This picture cannot be used.','এই ছবিটা নেওয়া যাচ্ছে না।')}
   render();
 });
+
+/* ---- video adverts added in the panel: kept online in pieces, the live phone fetches and keeps them ---- */
+const VAD_MAX=30e6,VAD_COUNT=3,VAD_PART=2e6;
+let vup=0;
+const vidUrl=async(id,i)=>baseUrl()+'/live/'+id+'p'+i+'.json'+await authQ();
+async function vidDrop(id,n){for(let i=0;i<n;i++)try{await fetch(await vidUrl(id,i),{method:'DELETE'})}catch(e){}}
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader;r.onload=()=>res(r.result.slice(r.result.indexOf(',')+1));r.onerror=rej;r.readAsDataURL(blob)});
+const vidSay=t=>{adNote=t;if(tab==='score')render()};
+async function vidAdd(f){
+  if(vup)return;
+  if(!f.type.startsWith('video/'))return vidSay(L('That is not a video.','এটা ভিডিও ফাইল নয়।'));
+  if(f.size>VAD_MAX)return vidSay(L('Too big: '+Math.ceil(f.size/1e6)+' MB. The limit here is 30 MB.','ভিডিওটা '+Math.ceil(f.size/1e6)+' MB, অনেক বড়। এখানে সর্বোচ্চ ৩০ MB।'));
+  if((T.vads||[]).length>=VAD_COUNT)return vidSay(L('3 videos at most. Delete one first.','সর্বোচ্চ ৩টা ভিডিও। আগে একটা মুছুন।'));
+  const id='v'+newCode(),n=Math.max(1,Math.ceil(f.size/VAD_PART));adNote='';vup=1;render();
+  try{
+    for(let i=0;i<n;i++){
+      const r=await fetch(await vidUrl(id,i),{method:'PUT',body:JSON.stringify(await b64(f.slice(i*VAD_PART,(i+1)*VAD_PART)))});
+      if(!r.ok)throw 0;vup=Math.max(1,Math.round((i+1)*100/n));if(tab==='score')render();
+    }
+    T.vads=[...(T.vads||[]),{id,n,type:f.type.slice(0,40),name:f.name.replace(/\.[^.]+$/,'').slice(0,40)||'Video'}];T.adsAt=Date.now();vup=0;saveT();push();
+    vidSay(L('✓ Video added.','✓ ভিডিও যোগ হয়েছে।'));
+  }catch(e){vup=0;vidDrop(id,n);vidSay(L('The video did not go. Check the internet and try again.','ভিডিও যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।'))}
+}
+const vidList=()=>(T.vads||[]).map(v=>[v.id,v.name,v.n,v.type]);
+document.addEventListener('change',e=>{if(e.target.id==='vadfile'&&e.target.files[0])vidAdd(e.target.files[0])});
+addEventListener('beforeunload',e=>{if(vup)e.preventDefault()});
 
 /* ---- orders from the camera controller, and the videos the live phone holds ---- */
 let tvKey='',tvFeed=null;const tvSeen={};
@@ -183,7 +218,7 @@ async function tvVideos(){
   if(tab!=='score'||document.hidden||!sync.db||!sync.code)return;
   try{
     const j=await (await fetch(baseUrl()+'/live/'+sync.code+'_prg.json',{cache:'no-store'})).json();
-    const list=(j&&Array.isArray(j.vids)?j.vids:[]).filter(v=>Array.isArray(v)&&/^v[a-z0-9]+$/.test(v[0])).slice(0,12);
+    const list=(j&&Array.isArray(j.vids)?j.vids:[]).filter(v=>Array.isArray(v)&&/^v[a-z0-9]+$/.test(v[0])).slice(0,16);
     if(JSON.stringify(list)===JSON.stringify(vids))return;
     vids=list;if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName))render();
   }catch(e){}
